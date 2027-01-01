@@ -1,0 +1,55 @@
+/// A prompt box whose send action fills the whole lower corner once there is something to send.
+namespace reduikit.components
+
+pub fn ai_composer<Msg>(
+    mut v: ui.View<Msg>, key: str, placeholder: str, model: str, ready: bool,
+    p: reduikit.Palette, move send: Msg
+) {
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let foot_sid = v.style(ui.Style { bg: .Some(p.raised) })
+    let bead_sid = v.style(ui.Style { bg: .Some(p.cool), radii: .Some(reduikit.drop(7.0)) })
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.accent, p.on_accent)
+    // Square against the shell on two sides, rounded towards the writing area.
+    let send_look = ui.Style {
+        bg: .Some(if ready { p.accent } else { p.selected })
+        hover_bg: if ready { hover_bg } else { .None }
+        pressed_bg: if ready { pressed_bg } else { .None }
+        color: .Some(if ready { p.on_accent } else { p.faint })
+        radii: .Some(ui.CornerRadii.new(20.0, 0.0, reduikit.R_PANEL, 0.0))
+        pad: ui.Insets.xy(20.0, reduikit.mid(56.0, 16.0))
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+        focus_for: v.scope_id().child(key).child("footer").child("send")
+        animate: true
+    }
+    let send_sid = v.style(send_look)
+    let shown = if placeholder.is_empty() { "What do you want to know?" } else { placeholder }
+    let shown_model = if model.is_empty() { "Default model" } else { model }
+    let send_w: f32 = if ready { 116.0 } else { 92.0 }
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug }) { mut v =>
+        v.col("prompt", ui.Box { w: .Fill, h: .Hug, min_h: 92.0, pad: ui.Insets.xy(24.0, 22.0) }) { mut v =>
+            v.text("placeholder", shown, v.style(reduikit.ink(18.0, ui.FACE_REGULAR, p.muted)))
+        }
+        v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, align: .Center, gap: 10.0, style: foot_sid }) { mut v =>
+            v.spacer("edge", .Fixed { pt: 14.0 }, .Fixed { pt: 1.0 })
+            v.rect("bead", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }, style: bead_sid })
+            v.decorative()
+            v.text("model", shown_model, v.style(reduikit.ink(14.0, ui.FACE_MEDIUM, p.text)))
+            v.spacer("flex", .Fill, .Fixed { pt: 1.0 })
+            if ready {
+                v.button_box("send", "Send", .Fixed { pt: send_w }, .Fixed { pt: 56.0 }, send_sid, move send)
+            } else {
+                let _ = move send
+                reduikit.chip(mut v, "send", "Send", send_w, 56.0, send_look)
+                v.describe(ui.DISABLED, "")
+            }
+            v.spring_size()
+        }
+    }
+}

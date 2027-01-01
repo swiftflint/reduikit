@@ -1,0 +1,62 @@
+/// A card with a comet that loops behind and in front of a planet.
+/// `tick` is a frame counter; pass a growing value to animate it.
+namespace reduikit.components
+
+priv fn comet_scene(mut c: ui.canvas.Ctx, w: f32, h: f32, tick: u64, p: reduikit.Palette) {
+    let x0 = w * 0.5
+    let y0 = h * 0.52
+    let head = (tick % 6283u64).to_f32() * 0.04
+    let dark = reduikit.fx.deep(p)
+    for i in 0..9u64 {
+        let f = i.to_f32()
+        reduikit.fx.disc(mut c, reduikit.fx.fract(f * 0.7549 + 0.1) * w, reduikit.fx.fract(f * 0.5698 + 0.2) * h, 1.6 + reduikit.fx.fract(f * 0.53) * 2.0, p.on_accent)
+    }
+    // Two passes: the far half of the orbit, the planet, then the near half.
+    for pass in 0..2u64 {
+        for k in 0..34u64 {
+            let j = 33u64 - k
+            let a = head - j.to_f32() * 0.045
+            let near = reduikit.fx.sin(a) > 0.0
+            if near == (pass == 1u64) {
+                let u = 1.0 - j.to_f32() / 34.0
+                let ox = reduikit.fx.cos(a) * w * 0.41
+                let oy = reduikit.fx.sin(a) * h * 0.17
+                let depth = 1.0 + reduikit.fx.sin(a) * 0.28
+                let r = (1.5 + 10.0 * u * u) * depth
+                reduikit.fx.disc(mut c, x0 + ox * 0.94 - oy * 0.34, y0 + oy * 0.94 + ox * 0.34, r, if j == 0u64 { p.on_accent } else { reduikit.fx.blend(p.spark, p.on_accent, (u - 0.7) * 2.0) })
+            }
+        }
+        if pass == 0u64 {
+            let r = h * 0.27
+            reduikit.fx.disc(mut c, x0, y0, r, reduikit.fx.blend(p.accent, dark, 0.35))
+            reduikit.fx.disc(mut c, x0 - r * 0.1, y0 - r * 0.1, r * 0.86, p.accent)
+            reduikit.fx.disc(mut c, x0 - r * 0.36, y0 - r * 0.34, r * 0.2, reduikit.fx.blend(p.accent, p.on_accent, 0.4))
+        }
+    }
+}
+
+pub fn comet_card<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, tick: u64, p: reduikit.Palette,
+    body: |mut ui.View<Msg>| -> ()
+) {
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 340.0) } else { 340.0 }
+    let h: f32 = 230.0
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(10.0)
+    })
+    let sky_sid = v.style(ui.Style { bg: .Some(p.cool), radii: .Some(reduikit.drop(reduikit.R_CARD)), clip_children: true })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, style: card_sid }) { mut v =>
+        v.stack("sky", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: sky_sid }) { mut v =>
+            v.canvas("orbit", ui.Size { w: w - 20.0, h }, |mut c, _| { comet_scene(mut c, w - 20.0, h, tick, p) })
+            v.decorative()
+        }
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 8.0, pad: ui.Insets.xy(10.0, 16.0) }) { mut v =>
+            v.text("title", if title == "" { "Once every 76 years" } else { title }, v.style(reduikit.ink(26.0, ui.FACE_BOLD, p.text)))
+            body(mut v)
+        }
+    }
+}

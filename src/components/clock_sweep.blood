@@ -1,0 +1,22 @@
+/// Twelve ticks light up behind a sweeping hand.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn clock_sweep<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..12u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 12.0
+            let k = reduikit.fx.fract(t * 0.8 - f / 12.0)
+            reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a) * w * 0.24, y0 + reduikit.fx.sin(a) * w * 0.24, x0 + reduikit.fx.cos(a) * w * (0.4 - 0.06 * k), y0 + reduikit.fx.sin(a) * w * (0.4 - 0.06 * k), w * 0.045, reduikit.fx.blend(p.accent, p.selected, k * 1.25))
+        }
+        let a = t * 0.8 * reduikit.fx.TAU
+        reduikit.fx.line(mut c, x0, y0, x0 + reduikit.fx.cos(a) * w * 0.17, y0 + reduikit.fx.sin(a) * w * 0.17, w * 0.025, p.text)
+        reduikit.fx.disc(mut c, x0, y0, w * 0.03, p.text)
+    })
+}

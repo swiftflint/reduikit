@@ -1,0 +1,42 @@
+/// A cascade of cards: the newest sits widest and red, older ones step inwards behind it.
+namespace reduikit.components
+
+pub fn animated_list<Msg>(mut v: ui.View<Msg>, key: str, items: [str], reveal: u64, p: reduikit.Palette) {
+    let count = std.num.min(reveal, items.len())
+    if count == 0u64 { return }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 5.0 }) { mut v =>
+        for i in 0..count {
+            let age = count - 1u64 - i
+            let fresh = age == 0u64
+            let inset = std.num.min(age, 4u64).to_f32() * 12.0
+            let row_sid = v.style(ui.Style {
+                bg: .Some(if fresh { p.accent } else if age < 3u64 { p.selected } else { p.raised })
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(18.0))
+                pad: ui.Insets.xy(18.0, if fresh { 15.0 } else { 9.0 })
+                fade_enter: true
+                enter_dy: 14.0
+                animate: true
+            })
+            let bead_sid = v.style(ui.Style {
+                bg: .Some(if fresh { p.spark } else { p.accent })
+                radii: .Some(reduikit.drop(if fresh { 8.0 } else { 4.0 }))
+                animate: true
+            })
+            let side: f32 = if fresh { 16.0 } else { 8.0 }
+            let ink_sid = v.style(reduikit.ink(if fresh { 17.0 } else { 14.0 }, ui.FACE_SEMIBOLD, if fresh { p.on_accent } else { p.text }))
+            v.row("line${i}", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                v.spacer("in_left", .Fixed { pt: inset }, .Fixed { pt: 1.0 })
+                v.spring_size()
+                v.row("card", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center, style: row_sid }) { mut v =>
+                    v.rect("bead", ui.Box { w: .Fixed { pt: side }, h: .Fixed { pt: side }, style: bead_sid })
+                    v.decorative()
+                    v.text("item", items[i], ink_sid)
+                }
+                v.spacer("in_right", .Fixed { pt: inset }, .Fixed { pt: 1.0 })
+                v.spring_size()
+            }
+        }
+    }
+}

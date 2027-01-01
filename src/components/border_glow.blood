@@ -1,0 +1,69 @@
+/// A card ringed with coloured rays. They reach outwards near one corner as `focus` (0 to 1) rises.
+namespace reduikit.components
+
+pub fn border_glow<Msg>(mut v: ui.View<Msg>, key: str, title: str, focus: f32, p: reduikit.Palette) {
+    let f = reduikit.unit(focus)
+    let w: f32 = 380.0
+    let h: f32 = 260.0
+    let m: f32 = 32.0
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(20.0))
+    })
+    let head = v.style(ui.Style { font: ui.Font.sized(28.0, ui.FACE_BOLD), color: .Some(p.text) })
+    let body = v.style(ui.Style { font: ui.Font.sized(15.5, ui.FACE_REGULAR), color: .Some(p.muted) })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.col("ray_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("rays", ui.Size { w, h }, |mut c, _| {
+                let iw = w - m * 2.0
+                let ih = h - m * 2.0
+                let n: u64 = 60u64
+                let round = (iw + ih) * 2.0
+                for i in 0..n {
+                    let s = (i.to_f32() + 0.5) * round / n.to_f32()
+                    let x = m
+                    let y = m
+                    let nx: f32 = 0.0
+                    let ny: f32 = 0.0
+                    if s < iw {
+                        x = m + s
+                        ny = -1.0
+                    } else if s < iw + ih {
+                        x = m + iw
+                        y = m + s - iw
+                        nx = 1.0
+                    } else if s < iw * 2.0 + ih {
+                        x = m + iw - (s - iw - ih)
+                        y = m + ih
+                        ny = 1.0
+                    } else {
+                        y = m + ih - (s - iw * 2.0 - ih)
+                        nx = -1.0
+                    }
+                    // Lean out at the corners so the rays fan round them.
+                    let lx = (x - w * 0.5) / (iw * 0.5)
+                    let ly = (y - h * 0.5) / (ih * 0.5)
+                    let fan: f32 = 0.55
+                    let dx = nx + if ny != 0.0 { lx * lx * lx * fan } else { 0.0 }
+                    let dy = ny + if nx != 0.0 { ly * ly * ly * fan } else { 0.0 }
+                    let hx = x - (w - m * 2.0)
+                    let hy = y - m
+                    let near = reduikit.fx.sat(1.0 - reduikit.fx.sqrt(hx * hx + hy * hy) / 250.0)
+                    let len = 5.0 + 19.0 * f * near * near * (0.7 + 0.3 * reduikit.agent_dots.seeded(i))
+                    let ink = if i % 3u64 == 0u64 { p.accent } else if i % 3u64 == 1u64 { p.spark } else { p.cool }
+                    reduikit.fx.line(mut c, x - dx * 4.0, y - dy * 4.0, x + dx * len, y + dy * len, 7.0, ink)
+                    reduikit.fx.disc(mut c, x + dx * len, y + dy * len, 3.5, ink)
+                }
+            })
+        }
+        v.col("frame", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(m) }) { mut v =>
+            v.col("card", ui.Box { w: .Fill, h: .Fill, gap: 8.0, justify: .End, pad: ui.Insets.all(24.0), style: card }) { mut v =>
+                v.text("title", if title == "" { "Bright at the edges" } else { title }, head)
+                v.text("copy", "Come close to any side and the rays reach out to meet you.", body)
+            }
+        }
+    }
+}

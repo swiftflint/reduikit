@@ -1,0 +1,98 @@
+// What an agent is doing, step by step, as liquid running down a tube.
+// status: 0 thinking, 1 waiting for approval, 2 done, 3 stopped. The steps show only when expanded.
+namespace reduikit.components
+
+priv fn agent_trace_step_y(i: f32, h: f32) -> f32 {
+    return h * (i + 0.5) / 4.0
+}
+
+pub fn agent_trace<Msg>(mut v: ui.View<Msg>, key: str, status: u64, label: str, seconds: f32, expanded: bool, p: reduikit.Palette) {
+    let s = reduikit.art.wrap(status, 4)
+    let t = reduikit.art.reach(seconds, 0.0, 86400.0)
+    let run = reduikit.fx.pick(s == 2.0, 4.0, reduikit.fx.least(0.6 + t * 0.55, 2.85))
+    let st = status % 4u64
+    let title = if st == 1u64 { "Waiting for you" } else if st == 2u64 { "Finished" } else if st == 3u64 { "Stopped" } else { label }
+    let tenths = (t * 10.0 + 0.5).to_u64()
+    let panel_sid = v.style(reduikit.surface_style(p, p.surface, reduikit.R_PANEL, 20.0))
+    let title_sid = v.style(reduikit.ink(20.0, ui.FACE_SEMIBOLD, p.text))
+    let time_sid = v.style(reduikit.ink(26.0, ui.FACE_SEMIBOLD, if st == 0u64 { p.accent_ink } else { p.text }))
+    let done_sid = v.style(reduikit.ink(16.0, ui.FACE_MEDIUM, p.text))
+    let wait_sid = v.style(reduikit.ink(16.0, ui.FACE_REGULAR, p.muted))
+    let ask_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(reduikit.R_CARD)), pad: ui.Insets.xy(18.0, 14.0) })
+    let ask_ink = v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, reduikit.fx.deep(p)))
+    let yes_sid = v.style(reduikit.pill_style(p, p.accent, p.on_accent))
+    let steps = ["Read the clinic calendar", "Found three free slots", "Matched donors by type", "Send the invitations"]
+
+    v.col(key, ui.Box { style: panel_sid, w: .Fill, h: .Hug, gap: 18.0 }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 14.0 }) { mut v =>
+            v.stack("badge", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 52.0 } }) { mut v =>
+                let w: f32 = 52.0
+                let h: f32 = 52.0
+                v.canvas("art", ui.Size { w, h }, |mut c, _| {
+                    reduikit.fx.disc(mut c, w * 0.5, h * 0.5, w * 0.5, reduikit.fx.tint(s == 1.0, p.spark, reduikit.fx.tint(s == 3.0, p.raised, p.accent)))
+                    if s == 0.0 {
+                        for i_n in 0..3u64 {
+                            let i = i_n.to_f32()
+                            let a = t * 3.2 + i * reduikit.fx.TAU / 3.0
+                            reduikit.fx.disc(mut c, w * 0.5 + reduikit.fx.cos(a) * w * 0.2, h * 0.5 + reduikit.fx.sin(a) * w * 0.2, w * (0.085 + 0.03 * reduikit.fx.sin(a)), p.on_accent)
+                        }
+                    }
+                    if s == 1.0 {
+                        reduikit.art.rod(mut c, w * 0.5, h * 0.27, w * 0.5, h * 0.54, w * 0.11, reduikit.fx.deep(p))
+                        reduikit.fx.disc(mut c, w * 0.5, h * 0.73, w * 0.065, reduikit.fx.deep(p))
+                    }
+                    if s == 2.0 {
+                        reduikit.art.rod(mut c, w * 0.3, h * 0.52, w * 0.44, h * 0.66, w * 0.1, p.on_accent)
+                        reduikit.art.rod(mut c, w * 0.44, h * 0.66, w * 0.71, h * 0.36, w * 0.1, p.on_accent)
+                    }
+                    if s == 3.0 {
+                        reduikit.art.rod(mut c, w * 0.39, h * 0.34, w * 0.39, h * 0.66, w * 0.11, p.text)
+                        reduikit.art.rod(mut c, w * 0.61, h * 0.34, w * 0.61, h * 0.66, w * 0.11, p.text)
+                    }
+                })
+            }
+            v.text("title", title, title_sid)
+            v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+            v.text("time", "${tenths / 10u64}.${tenths % 10u64} s", time_sid)
+        }
+        if expanded {
+            v.row("steps", ui.Box { w: .Fill, h: .Hug, gap: 16.0 }) { mut v =>
+                v.stack("tube", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 168.0 } }) { mut v =>
+                    let w: f32 = 52.0
+                    let h: f32 = 168.0
+                    v.canvas("art", ui.Size { w, h }, |mut c, _| {
+                        let x = w * 0.5
+                        let y0 = agent_trace_step_y(0.0, h)
+                        let y1 = reduikit.fx.least(agent_trace_step_y(run, h), agent_trace_step_y(3.0, h))
+                        let ink = reduikit.fx.tint(s == 3.0, p.faint, p.accent)
+                        reduikit.art.rod(mut c, x, y0, x, agent_trace_step_y(3.0, h), w * 0.42, p.raised)
+                        reduikit.art.rod(mut c, x, y0, x, y1, w * 0.42, ink)
+                        if s < 2.0 { reduikit.fx.disc(mut c, x + reduikit.fx.sin(t * 5.0) * w * 0.05, y1, w * (0.3 + 0.05 * reduikit.fx.sin(t * 6.0)), ink) }
+                        for i_n in 0..4u64 {
+                            let i = i_n.to_f32()
+                            let hit = reduikit.fx.smooth((run - i) * 4.0 + 0.5)
+                            reduikit.fx.disc(mut c, x, agent_trace_step_y(i, h), w * reduikit.fx.mix(0.17, 0.36, hit), reduikit.fx.tint(hit > 0.5, ink, reduikit.fx.blend(p.raised, p.text, 0.25)))
+                            if hit > 0.5 { reduikit.fx.disc(mut c, x, agent_trace_step_y(i, h), w * 0.15 * hit, p.on_accent) }
+                        }
+                    })
+                }
+                v.col("names", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    for i in 0..4u64 {
+                        v.row("s${i}", ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, align: .Center }) { mut v =>
+                            v.text("name", steps[i], if run + 0.1 > i.to_f32() { done_sid } else { wait_sid })
+                        }
+                    }
+                }
+            }
+            if st == 1u64 {
+                v.row("ask", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0, style: ask_sid }) { mut v =>
+                    v.text("question", "Send 3 invitations?", ask_ink)
+                    v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+                    v.row("yes", ui.Box { w: .Hug, h: .Hug, style: yes_sid }) { mut v =>
+                        v.text("words", "Approve", v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, p.on_accent)))
+                    }
+                }
+            }
+        }
+    }
+}

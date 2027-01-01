@@ -1,0 +1,71 @@
+// A paint whirlpool that carries the four card suits round its eye.
+namespace reduikit.components
+
+pub fn balatro<Msg>(mut v: ui.View<Msg>, key: str, swirl: f32, pixel_size: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let twist = 0.6 + reduikit.fx.sat(swirl) * 4.6
+    let rough = reduikit.fx.sat((pixel_size - 0.25) / 11.75)
+    let block = rough * rough
+    let x0 = w * 0.5
+    let y0 = h * 0.5
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("Card suits circling in swirled paint")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..6u64 {
+                let i = i_n.to_f32()
+                for j_n in 0..10u64 {
+                    let j = j_n.to_f32()
+                    let ra = 0.03 + j * 0.073
+                    let rb = ra + 0.073
+                    let mid = (ra + rb) * 0.5
+                    let qa = reduikit.fx.mix(ra, mid, block)
+                    let qb = reduikit.fx.mix(rb, mid, block)
+                    let base = i * reduikit.fx.TAU / 6.0 + t * 0.28
+                    let aa = base - twist * reduikit.fx.sqrt(qa) * 1.5
+                    let ab = base - twist * reduikit.fx.sqrt(qb) * 1.5
+                    let wa = 0.30 + 0.16 * reduikit.fx.sin(qa * 9.0 - t * 0.9 + i)
+                    let wb = 0.30 + 0.16 * reduikit.fx.sin(qb * 9.0 - t * 0.9 + i)
+                    let hue = reduikit.fx.tint(i % 3.0 == 0.0, p.spark, reduikit.fx.tint(i % 3.0 == 1.0, p.cool, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.5)))
+                    reduikit.fx.quad(mut c, x0 + reduikit.fx.cos(aa - wa) * ra * w, y0 + reduikit.fx.sin(aa - wa) * ra * w * 0.8, x0 + reduikit.fx.cos(ab - wb) * rb * w, y0 + reduikit.fx.sin(ab - wb) * rb * w * 0.8, x0 + reduikit.fx.cos(ab + wb) * rb * w, y0 + reduikit.fx.sin(ab + wb) * rb * w * 0.8, x0 + reduikit.fx.cos(aa + wa) * ra * w, y0 + reduikit.fx.sin(aa + wa) * ra * w * 0.8, hue)
+                }
+            }
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..16u64 {
+                let i = i_n.to_f32()
+                let u = reduikit.fx.fract(i / 16.0 + t * 0.035)
+                let r = (1.0 - u) * 0.48 + 0.14
+                let a = i * 2.399963 + t * 0.28 - twist * reduikit.fx.sqrt(r) * 1.5
+                let x = x0 + reduikit.fx.cos(a) * r * w
+                let y = y0 + reduikit.fx.sin(a) * r * w * 0.8
+                let s = h * (0.022 + 0.05 * r) * reduikit.fx.smooth(u * 8.0) * reduikit.fx.smooth((1.0 - u) * 7.0)
+                let ink = reduikit.fx.tint(i % 2.0 == 0.0, p.on_accent, reduikit.fx.deep(p))
+                let kind = i % 4.0
+                if kind == 0.0 { reduikit.fx.drop(mut c, x, y + s * 0.3, s * 0.85, ink) }
+                if kind == 1.0 { reduikit.fx.quad(mut c, x, y - s * 1.5, x + s * 1.05, y, x, y + s * 1.5, x - s * 1.05, y, ink) }
+                if kind == 2.0 {
+                    reduikit.fx.disc(mut c, x, y - s * 0.65, s * 0.62, ink)
+                    reduikit.fx.disc(mut c, x - s * 0.66, y + s * 0.3, s * 0.62, ink)
+                    reduikit.fx.disc(mut c, x + s * 0.66, y + s * 0.3, s * 0.62, ink)
+                    reduikit.fx.tri(mut c, x, y - s * 0.3, x + s * 0.5, y + s * 1.45, x - s * 0.5, y + s * 1.45, ink)
+                }
+                if kind == 3.0 {
+                    reduikit.fx.disc(mut c, x - s * 0.55, y - s * 0.35, s * 0.66, ink)
+                    reduikit.fx.disc(mut c, x + s * 0.55, y - s * 0.35, s * 0.66, ink)
+                    reduikit.fx.tri(mut c, x - s * 1.12, y - s * 0.02, x + s * 1.12, y - s * 0.02, x, y + s * 1.35, ink)
+                }
+            }
+            reduikit.fx.disc(mut c, x0, y0, h * 0.085, p.on_accent)
+            reduikit.fx.disc(mut c, x0, y0, h * (0.045 + 0.008 * reduikit.fx.sin(t * 2.0)), p.accent)
+        })
+    }
+}

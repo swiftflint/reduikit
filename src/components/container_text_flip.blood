@@ -1,0 +1,66 @@
+/// Two words on the faces of a solid block that rolls from one to the other.
+/// `progress` 0..1 is one full turn: front word, back word, front word again.
+namespace reduikit.components
+
+priv fn flip_face<Msg>(mut v: ui.View<Msg>, key: str, word: str, h: f32, bg: ui.Color, ink: ui.Color) {
+    if h < 1.0 { return }
+    let face_sid = v.style(ui.Style { bg: .Some(bg), clip_children: true, pad: ui.Insets.xy(22.0, 0.0) })
+    let word_sid = v.style(ui.Style { font: ui.Font.aligned(34.0, ui.FACE_BOLD, .Center), color: .Some(ink) })
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Center, justify: .Center, style: face_sid }) { mut v =>
+        v.text("word", word, word_sid)
+    }
+}
+
+priv fn flip_letters(s: str) -> f32 {
+    let n: u64 = 0u64
+    for b in 0..std.num.min(s.len(), 96u64) {
+        if s.is_char_boundary(b) { n += 1u64 }
+    }
+    n.to_f32()
+}
+
+priv fn flip_line<Msg>(mut v: ui.View<Msg>, front: str, back: str, at: f32, p: reduikit.Palette) {
+    let to_back = at < 0.5
+    let half = if to_back { at * 2.0 } else { at * 2.0 - 1.0 }
+    let roll = reduikit.fx.smooth((half - 0.55) / 0.45) * 1.5707963
+    let leave = reduikit.fx.cos(roll)
+    let enter = reduikit.fx.sin(roll)
+    let wide = reduikit.fx.mix(
+        flip_letters(if to_back { front } else { back }),
+        flip_letters(if to_back { back } else { front }), enter)
+    let limit: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 120.0, 420.0) } else { 420.0 }
+    let face: f32 = 66.0
+    let shade = reduikit.fx.deep(p)
+    let front_bg = reduikit.fx.blend(p.accent, shade, (1.0 - (if to_back { leave } else { enter })) * 0.45)
+    let back_bg = reduikit.fx.blend(p.text, p.accent, (1.0 - (if to_back { enter } else { leave })) * 0.35)
+    let lead_sid = v.style(reduikit.ink(34.0, ui.FACE_BOLD, p.text))
+
+    v.text("lead", "Made with", lead_sid)
+    v.col("block", ui.Box {
+        w: .Fixed { pt: std.num.clamp<f32>(wide * 19.0 + 48.0, 96.0, limit) }
+        h: .Fixed { pt: face * 1.42 }
+        justify: .Center
+    }) { mut v =>
+        if to_back {
+            flip_face(mut v, "front", front, face * leave, front_bg, p.on_accent)
+            flip_face(mut v, "back", back, face * enter, back_bg, p.bg)
+        } else {
+            flip_face(mut v, "back", back, face * leave, back_bg, p.bg)
+            flip_face(mut v, "front", front, face * enter, front_bg, p.on_accent)
+        }
+    }
+}
+
+pub fn container_text_flip<Msg>(
+    mut v: ui.View<Msg>, key: str, front: str, back: str, progress: f32, p: reduikit.Palette
+) {
+    let at = reduikit.unit(progress)
+    let a = if front == "" { "care" } else { front }
+    let b = if back == "" { "colour" } else { back }
+    // The line needs about 500pt; on narrow screens the block drops under the lead.
+    if v.width() > 0.0 && v.width() < 540.0 {
+        v.col(key, ui.Box { w: .Hug, h: .Hug, align: .Center }) { mut v => flip_line(mut v, a, b, at, p) }
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 14.0, align: .Center }) { mut v => flip_line(mut v, a, b, at, p) }
+    }
+}

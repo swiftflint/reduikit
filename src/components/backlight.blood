@@ -1,0 +1,42 @@
+/// A dark drop lit from behind by stepped bands of colour. The bands spread as `intensity` goes from 0 to 1.
+namespace reduikit.components
+
+// A drop made only of discs, so that bands can be layered in call order.
+priv fn lamp_drop(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, ink: ui.Color) {
+    for i in 0..18u64 {
+        let d = i.to_f32() / 18.0 * r * 1.9
+        reduikit.fx.disc(mut c, x, y - d, r - d * 0.5, ink)
+    }
+}
+
+pub fn backlight<Msg>(mut v: ui.View<Msg>, key: str, label: str, intensity: f32, p: reduikit.Palette) {
+    let t = reduikit.unit(intensity)
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 360.0) } else { 360.0 }
+    let h: f32 = 280.0
+    let stage_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, style: stage_sid }) { mut v =>
+        v.canvas("lamp", ui.Size { w, h }, |mut c, _| {
+            let x = w * 0.5
+            let y = h * 0.64
+            let step = 2.0 + 12.0 * t
+            lamp_drop(mut c, x, y, 28.0 + step * 5.0, p.selected)
+            lamp_drop(mut c, x, y, 28.0 + step * 4.0, p.cool)
+            lamp_drop(mut c, x, y, 28.0 + step * 3.0, p.accent)
+            lamp_drop(mut c, x, y, 28.0 + step * 2.0, reduikit.fx.blend(p.accent, p.spark, 0.55))
+            lamp_drop(mut c, x, y, 28.0 + step, p.spark)
+            lamp_drop(mut c, x, y, 28.0, reduikit.fx.deep(p))
+        })
+        v.decorative()
+        v.row("foot", ui.Box { w: .Fill, h: .Hug, align: .Center, pad: ui.Insets { left: 22.0, top: 4.0, right: 22.0, bottom: 20.0 } }) { mut v =>
+            v.text("label", if label == "" { "Evening light" } else { label }, v.style(reduikit.ink(18.0, ui.FACE_SEMIBOLD, p.text)))
+            v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+            v.text("value", "${(t * 100.0 + 0.5).to_u64()}%", v.style(reduikit.ink(24.0, ui.FACE_BOLD, p.accent_ink)))
+        }
+    }
+}

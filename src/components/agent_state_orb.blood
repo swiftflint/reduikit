@@ -1,0 +1,102 @@
+// Fourteen beads that rearrange themselves into a picture of what the agent is doing.
+// action: 0 thinking, 1 listening, 2 speaking, 3 searching, 4 working, 5 planning, 6 building, 7 analysing, 8 processing.
+namespace reduikit.components
+
+priv fn agent_state_orb_spot(s: f32, i: f32, t: f32) -> (f32, f32, f32) {
+    if s == 4.0 {
+        if i < 8.0 {
+            let a = i * reduikit.fx.TAU / 8.0 + t * 1.1
+            return (-0.3 + reduikit.fx.cos(a) * 0.52, 0.16 + reduikit.fx.sin(a) * 0.52, 0.125)
+        }
+        let b = i * reduikit.fx.TAU / 6.0 - t * 1.1 * 1.3333
+        return (0.55 + reduikit.fx.cos(b) * 0.33, -0.45 + reduikit.fx.sin(b) * 0.33, 0.105)
+    }
+    if s == 3.0 {
+        let sway = 0.13 * reduikit.fx.sin(t * 2.0)
+        if i < 10.0 {
+            let a = i * reduikit.fx.TAU / 10.0 + t * 0.5
+            return (-0.16 + reduikit.fx.cos(a) * 0.55 + sway, -0.16 + reduikit.fx.sin(a) * 0.55, 0.12)
+        }
+        let d = 0.5 + (i - 10.0) * 0.17
+        return (-0.16 + d + sway, -0.16 + d, 0.125)
+    }
+    if s == 2.0 {
+        if i < 2.0 { return (-0.86, (i - 0.5) * (0.2 + 0.3 * reduikit.fx.mag(reduikit.fx.sin(t * 5.0))), 0.13) }
+        let ring = reduikit.fx.pick(i < 5.0, 1.0, reduikit.fx.pick(i < 9.0, 2.0, 3.0))
+        let many = ring + 2.0
+        let first = reduikit.fx.pick(ring == 1.0, 2.0, reduikit.fx.pick(ring == 2.0, 5.0, 9.0))
+        let a = ((i - first) / (many - 1.0) - 0.5) * 1.75
+        let r = ring * 0.47 + 0.07 * reduikit.fx.sin(t * 5.0 - ring * 1.4)
+        return (-0.78 + reduikit.fx.cos(a) * r, reduikit.fx.sin(a) * r, 0.085 + 0.045 * reduikit.fx.most(reduikit.fx.sin(t * 5.0 - ring * 1.4), 0.0))
+    }
+    if s == 1.0 {
+        let x = (i - 6.5) / 6.5
+        let lift = reduikit.fx.mag(reduikit.fx.sin(t * 3.0 + i * 0.9)) * (1.0 - x * x)
+        return (x * 0.98, 0.0, 0.055 + 0.17 * lift)
+    }
+    if s == 5.0 {
+        let row = reduikit.fx.floor(i / 5.0)
+        let col = i % 5.0
+        let on = reduikit.fx.smooth((reduikit.fx.fract(t * 0.3) * 18.0 - i) * 1.5)
+        return ((col - 2.0) * 0.4, (row - 1.0) * 0.45, 0.05 + 0.09 * on)
+    }
+    if s == 7.0 {
+        let bar = reduikit.fx.pick(i < 2.0, 0.0, reduikit.fx.pick(i < 6.0, 1.0, reduikit.fx.pick(i < 9.0, 2.0, 3.0)))
+        let first = reduikit.fx.pick(bar == 0.0, 0.0, reduikit.fx.pick(bar == 1.0, 2.0, reduikit.fx.pick(bar == 2.0, 6.0, 9.0)))
+        let tall = 0.82 + 0.18 * reduikit.fx.sin(t * 1.8 + bar * 1.3)
+        return ((bar - 1.5) * 0.46, 0.72 - (i - first) * 0.34 * tall, 0.15)
+    }
+    if s == 6.0 {
+        let row = reduikit.fx.pick(i < 5.0, 0.0, reduikit.fx.pick(i < 9.0, 1.0, reduikit.fx.pick(i < 12.0, 2.0, 3.0)))
+        let first = reduikit.fx.pick(row == 0.0, 0.0, reduikit.fx.pick(row == 1.0, 5.0, reduikit.fx.pick(row == 2.0, 9.0, 12.0)))
+        let drop_in = reduikit.fx.smooth((reduikit.fx.fract(t * 0.24) * 22.0 - i) * 0.9)
+        let many = 5.0 - row
+        return ((i - first - (many - 1.0) * 0.5) * 0.37, 0.62 - row * 0.33 - (1.0 - drop_in) * 0.5, 0.175 * drop_in + 0.01)
+    }
+    if s == 0.0 {
+        if i < 3.0 { return ((i - 1.0) * 0.36, -0.14 - 0.14 * reduikit.fx.most(reduikit.fx.sin(t * 4.0 - i * 0.8), 0.0), 0.12) }
+        if i > 11.0 { return (-0.55 - (i - 12.0) * 0.2, 0.62 + (i - 12.0) * 0.2, 0.1 - (i - 12.0) * 0.035) }
+        let a = (i - 3.0) / 9.0 * reduikit.fx.TAU
+        return (reduikit.fx.cos(a) * 0.86, -0.12 + reduikit.fx.sin(a) * 0.56, 0.15)
+    }
+    let a = i / 14.0 * reduikit.fx.TAU + t * 0.8
+    return (reduikit.fx.sin(a) * 0.9, reduikit.fx.sin(a * 2.0) * 0.42, 0.1 + 0.04 * reduikit.fx.sin(a * 2.0 + t))
+}
+
+pub fn agent_state_orb<Msg>(mut v: ui.View<Msg>, key: str, action: u64, from: u64, morph: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 240.0)
+    let h = w * 0.9167
+    let t = reduikit.art.time(tick)
+    let to = reduikit.art.wrap(action, 9)
+    let was = reduikit.art.wrap(from, 9)
+    let k = reduikit.fx.sat(morph)
+    let u = h * 0.36
+    let x0 = w * 0.5
+    let y0 = h * 0.5
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("What the agent is doing, shown with beads")
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..14u64 {
+                let i = i_n.to_f32()
+                let wait = reduikit.art.seed(i + 2.0) * 0.4
+                let e = reduikit.fx.smooth((k - wait) / 0.6)
+                let (ax, ay, ar) = agent_state_orb_spot(was, i, t)
+                let (bx, by, br) = agent_state_orb_spot(to, i, t)
+                let arch = reduikit.fx.sin(e * 3.1415927) * 0.3
+                let x = x0 + reduikit.fx.mix(ax, bx, e) * u
+                let y = y0 + (reduikit.fx.mix(ay, by, e) - arch) * u
+                let r = reduikit.fx.mix(ar, br, e) * u
+                let ink = reduikit.fx.tint(i % 5.0 == 2.0, p.spark, reduikit.fx.tint(i % 7.0 == 4.0, p.cool, p.on_accent))
+                reduikit.fx.disc(mut c, x + r * 0.16, y + r * 0.34, r, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.34))
+                reduikit.fx.disc(mut c, x, y, r, ink)
+            }
+        })
+    }
+}

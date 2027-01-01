@@ -1,0 +1,77 @@
+/// Up to three story cards, each with its own drawing on a flat field of colour. The first is the widest.
+namespace reduikit.components
+
+priv fn story_art(mut c: ui.canvas.Ctx, which: u64, w: f32, h: f32, p: reduikit.Palette) {
+    let dark = reduikit.fx.deep(p)
+    if which == 0u64 {
+        // A drop landing in rings, which start clear of its tip.
+        let x = w * 0.58
+        for i in 0..5u64 {
+            let r = 64.0 + i.to_f32() * 28.0
+            reduikit.fx.arc(mut c, x, h * 0.62, r, 0.0, reduikit.fx.TAU, 9.0, reduikit.fx.blend(p.accent, dark, 0.34 - i.to_f32() * 0.06))
+        }
+        reduikit.fx.drop(mut c, x, h * 0.62, 26.0, p.on_accent)
+    } else if which == 1u64 {
+        // Steps built from cubes.
+        for i in 0..3u64 {
+            for j in 0..(i + 1u64) {
+                let s = h * 0.112
+                let x = w * 0.5 + (i.to_f32() - 1.0) * s * 2.84
+                let y = h * 0.8 - j.to_f32() * s * 1.76
+                reduikit.fx.cube(mut c, x, y, s, 0.5, -0.5, p.accent, p.on_accent, dark)
+            }
+        }
+    } else {
+        // Two tides crossing.
+        reduikit.fx.disc(mut c, w * 0.24, h * 1.04, h * 0.62, p.accent)
+        reduikit.fx.disc(mut c, w * 0.82, h * 1.16, h * 0.7, reduikit.fx.blend(p.accent, dark, 0.4))
+        reduikit.fx.disc(mut c, w * 0.66, h * 0.3, h * 0.15, p.spark)
+    }
+}
+
+priv fn story_card<Msg>(mut v: ui.View<Msg>, i: u64, title: str, body: str, w: f32, p: reduikit.Palette) {
+    let h: f32 = 178.0
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        hover_bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+        animate: true
+    })
+    let field_sid = v.style(ui.Style {
+        bg: .Some(if i == 0u64 { p.accent } else if i == 1u64 { p.spark } else { p.cool })
+        clip_children: true
+    })
+    v.col("card${i}", ui.Box { w: .Fixed { pt: w }, h: .Hug, style: card_sid }) { mut v =>
+        v.stack("field", ui.Box { w: .Fill, h: .Fixed { pt: h }, style: field_sid }) { mut v =>
+            v.canvas("art", ui.Size { w, h }, |mut c, _| { story_art(mut c, i, w, h, p) })
+            v.decorative()
+        }
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, min_h: 104.0, gap: 6.0, pad: ui.Insets.all(18.0) }) { mut v =>
+            v.text("title", title, v.style(reduikit.ink(if i == 0u64 { 22.0 } else { 17.0 }, ui.FACE_BOLD, p.text)))
+            v.text("body", body, v.style(reduikit.ink(14.0, ui.FACE_REGULAR, p.muted)))
+        }
+    }
+}
+
+pub fn cards_block<Msg>(
+    mut v: ui.View<Msg>, key: str, titles: [str], bodies: [str], p: reduikit.Palette
+) {
+    let n = std.num.min(std.num.min(titles.len(), bodies.len()), 3u64)
+    if n == 0u64 { return }
+    let avail: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 760.0) } else { 680.0 }
+    if avail < 600.0 {
+        v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 12.0 }) { mut v =>
+            for i in 0..n { story_card(mut v, i, titles[i], bodies[i], avail, p) }
+        }
+        return
+    }
+    let room = avail - (n - 1u64).to_f32() * 12.0
+    let first: f32 = if n == 1u64 { room } else if n == 2u64 { room * 0.58 } else { room * 0.42 }
+    let rest: f32 = if n > 1u64 { (room - first) / (n - 1u64).to_f32() } else { 0.0 }
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 12.0 }) { mut v =>
+        for i in 0..n { story_card(mut v, i, titles[i], bodies[i], if i == 0u64 { first } else { rest }, p) }
+    }
+}

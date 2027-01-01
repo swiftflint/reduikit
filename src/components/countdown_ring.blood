@@ -1,0 +1,25 @@
+/// A ring that empties as time runs out, with a tick on each second.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn countdown_ring<Msg>(mut v: ui.View<Msg>, key: str, seconds: f32, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let seconds = reduikit.fx.extent(seconds, 10.0, 0.1, 3600.0)
+    let w = reduikit.fx.extent(size, 200.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let k = reduikit.fx.sat(1.0 - t / reduikit.fx.most(seconds, 0.1))
+        let b = reduikit.fx.smooth(1.0 - reduikit.fx.fract(t) * 5.0)
+        for i in 0..60u64 {
+            let f = i.to_f32()
+            let a = -1.5707963 + f * reduikit.fx.TAU / 60.0
+            let on = f / 60.0 < k
+            reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a) * w * 0.34, y0 + reduikit.fx.sin(a) * w * 0.34, x0 + reduikit.fx.cos(a) * w * (0.41 + 0.02 * b), y0 + reduikit.fx.sin(a) * w * (0.41 + 0.02 * b), 3.0, reduikit.fx.tint(on, reduikit.fx.blend(p.accent, p.spark, k), p.selected))
+        }
+        let a = -1.5707963 + reduikit.fx.TAU * k
+        reduikit.fx.disc(mut c, x0 + reduikit.fx.cos(a) * w * 0.28, y0 + reduikit.fx.sin(a) * w * 0.28, w * 0.022, p.text)
+        reduikit.fx.drop(mut c, x0, y0 + h * 0.05, w * 0.09 * (0.35 + 0.65 * k) * (1.0 + 0.1 * b), p.accent)
+    })
+}

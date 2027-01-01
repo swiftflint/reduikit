@@ -1,0 +1,79 @@
+// Drawing helpers shared by the art components, on top of `reduikit.fx`.
+// In one canvas every triangle paints beneath every line, arc and disc, whatever the call order.
+// Artwork that needs another order is split across stacked canvases.
+namespace reduikit.art
+
+// Width for a fixed-ratio picture: `full`, or less when the window is narrow.
+pub fn fit(view_w: f32, full: f32) -> f32 {
+    if std.f32.is_finite(view_w) && view_w > 0.0 { std.num.clamp<f32>(view_w - 32.0, 160.0, full) } else { full }
+}
+
+// 60 ticks a second, wrapped every ten minutes so f32 stays precise.
+pub fn time(tick: u64) -> f32 { (tick % 36000u64).to_f32() * 0.0166667 }
+
+// A repeatable random number from 0 to 1.
+pub fn seed(i: f32) -> f32 { reduikit.fx.fract(reduikit.fx.sin(i * 12.99 + 4.1) * 437.5) }
+
+// A whole number held between `lo` and `hi`, ready for drawing maths.
+pub fn whole(n: u64, lo: u64, hi: u64) -> f32 { std.num.clamp(n, lo, hi).to_f32() }
+
+// A number held between `lo` and `hi`. Anything that is not a number becomes `lo`.
+pub fn reach(x: f32, lo: f32, hi: f32) -> f32 {
+    if std.f32.is_finite(x) { std.num.clamp<f32>(x, lo, hi) } else { lo }
+}
+
+// An index wrapped into 0..n.
+pub fn wrap(n: u64, of: u64) -> f32 { (n % std.num.max(of, 1u64)).to_f32() }
+
+// The direction of the point x, y seen from the origin, in radians.
+pub fn atan(y: f32, x: f32) -> f32 { std.f32.atan2(y, x) }
+
+// A rich dark field tinted with `tone`, for night skies and the shaded side of things.
+pub fn night(p: reduikit.Palette, tone: ui.Color, k: f32) -> ui.Color {
+    reduikit.fx.blend(reduikit.fx.deep(p), tone, k)
+}
+
+pub fn rod(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, ink: ui.Color) {
+    c.line(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.StrokeStyle { width: w, ink, caps: ui.CAP_ROUND })
+}
+
+pub fn curve(mut c: ui.canvas.Ctx, x0: f32, y0: f32, kx: f32, ky: f32, x1: f32, y1: f32, w: f32, ink: ui.Color) {
+    c.quad_bezier(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(kx, ky), ui.canvas.Pt.new(x1, y1),
+        ui.canvas.StrokeStyle { width: w, ink, caps: ui.CAP_ROUND })
+}
+
+// A four-sided shape that runs from `a` on its first edge to `b` on the opposite one. Two triangles.
+pub fn grad(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, x2: f32, y2: f32, x3: f32, y3: f32, a: ui.Color, b: ui.Color) {
+    let p0 = ui.canvas.Pt.new(x0, y0)
+    let p1 = ui.canvas.Pt.new(x1, y1)
+    let p2 = ui.canvas.Pt.new(x2, y2)
+    let p3 = ui.canvas.Pt.new(x3, y3)
+    c.tri(p0, p1, p2, a, a, b, 0u32)
+    c.tri(p0, p2, p3, a, b, b, 0u32)
+}
+
+// Light that fades to nothing at its rim. Sixteen triangles.
+pub fn glow(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let rim = ink.with_alpha(0.0)
+    for i in 0..16u64 {
+        let a = i.to_f32() * 0.3926991
+        let b = a + 0.3926991
+        c.tri(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(x + reduikit.fx.cos(a) * r, y + reduikit.fx.sin(a) * r),
+            ui.canvas.Pt.new(x + reduikit.fx.cos(b) * r, y + reduikit.fx.sin(b) * r), ink, rim, rim, 0u32)
+    }
+}
+
+// A filled ellipse. Eighteen triangles.
+pub fn oval(mut c: ui.canvas.Ctx, x: f32, y: f32, rx: f32, ry: f32, ink: ui.Color) {
+    for i in 1..19u64 {
+        let a = i.to_f32() * 0.3141593
+        let b = a + 0.3141593
+        reduikit.fx.tri(mut c, x + rx, y, x + reduikit.fx.cos(a) * rx, y + reduikit.fx.sin(a) * ry,
+            x + reduikit.fx.cos(b) * rx, y + reduikit.fx.sin(b) * ry, ink)
+    }
+}
+
+// A filled rectangle with its top left corner at x, y. Two triangles.
+pub fn slab(mut c: ui.canvas.Ctx, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    reduikit.fx.quad(mut c, x, y, x + w, y, x + w, y + h, x, y + h, ink)
+}

@@ -1,0 +1,75 @@
+/// A red sidebar that folds down to initials. The current item is cut out of it and joins the page.
+namespace reduikit.components
+
+priv fn side_initial(s: str) -> str {
+    if s.is_empty() { return "" }
+    for end in 1..(s.len() + 1u64) {
+        if s.is_char_boundary(end) { return s[0u64..end].clone() }
+    }
+    ""
+}
+
+pub fn collapsible_sidebar<Msg>(
+    mut v: ui.View<Msg>, key: str, items: [str], active: u64, expanded: bool,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let n = std.num.min(items.len(), 6u64)
+    let on: u64 = if n > 0u64 { std.num.min(active, n - 1u64) } else { 0u64 }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 600.0) } else { 600.0 }
+    let side_w: f32 = if expanded { std.num.min<f32>(196.0, w * 0.55) } else { 64.0 }
+    let page_w = w - side_w
+
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let side_sid = v.style(ui.Style { bg: .Some(p.accent), clip_children: true, animate: true })
+
+    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 340.0 }, style: shell_sid }) { mut v =>
+        v.col("side", ui.Box { w: .Fixed { pt: side_w }, h: .Fill, gap: 3.0, style: side_sid, pad: ui.Insets { left: 10.0, top: 18.0, right: 0.0, bottom: 14.0 } }) { mut v =>
+            v.spring_size()
+            v.row("top", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, pad: ui.Insets { left: 12.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.rect("mark", ui.Box {
+                    w: .Fixed { pt: 22.0 }, h: .Fixed { pt: 22.0 }
+                    style: v.style(ui.Style { bg: .Some(p.on_accent), radii: .Some(ui.CornerRadii.new(11.0, 2.0, 11.0, 11.0)) })
+                })
+                v.decorative()
+            }
+            for i in 0..n {
+                let sel = i == on
+                let item_sid = v.style(ui.Style {
+                    bg: .Some(if sel { p.surface } else { ui.Color.clear() })
+                    hover_bg: .Some(if sel { p.surface } else { p.on_accent.with_alpha(0.14) })
+                    radii: .Some(ui.CornerRadii.new(14.0, 0.0, 0.0, 4.0))
+                    pad: ui.Insets.xy(if expanded { 16.0 } else { 20.0 }, reduikit.mid(42.0, 16.0))
+                    font: ui.Font.sized(16.0, if sel { ui.FACE_BOLD } else { ui.FACE_MEDIUM })
+                    color: .Some(if sel { p.accent_ink } else { p.on_accent })
+                    animate: true
+                })
+                let name = if expanded { items[i].clone() } else { side_initial(items[i]) }
+                v.button_box("item${i}", name, .Fill, .Fixed { pt: 42.0 }, item_sid, pick(i))
+                v.describe(if sel { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, items[i])
+            }
+        }
+        // A stand-in page, so the cut-out tab has something to join.
+        v.col("page", ui.Box { w: .Fixed { pt: page_w }, h: .Fill, gap: 16.0, justify: .SpaceBetween, pad: ui.Insets.all(if page_w < 200.0 { 14.0 } else { 24.0 }) }) { mut v =>
+            if n > 0u64 { v.text("title", items[on], v.style(reduikit.ink(if page_w < 200.0 { 19.0 } else { 30.0 }, ui.FACE_BOLD, p.text))) }
+            v.row("bars", ui.Box { w: .Fill, h: .Fixed { pt: 190.0 }, gap: 8.0, align: .End }) { mut v =>
+                for b in 0..6u64 {
+                    let high = 46.0 + ((b * 53u64 + on * 37u64) % 140u64).to_f32()
+                    let bar_sid = v.style(ui.Style {
+                        bg: .Some(if b % 3u64 == 0u64 { p.accent } else if b % 3u64 == 1u64 { p.spark } else { p.cool })
+                        radii: .Some(reduikit.drop(10.0))
+                        animate: true
+                    })
+                    v.rect("b${b}", ui.Box { w: .Fill, h: .Fixed { pt: high }, style: bar_sid })
+                    v.spring_size()
+                    v.decorative()
+                }
+            }
+        }
+    }
+}

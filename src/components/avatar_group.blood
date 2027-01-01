@@ -1,0 +1,28 @@
+/// Row of initials with a count for anyone who does not fit.
+namespace reduikit.components
+
+pub fn avatar_group<Msg>(mut v: ui.View<Msg>, key: str, initials: [str], max_shown: u64, size: f32, p: reduikit.Palette) {
+    let d: f32 = if std.f32.is_finite(size) { std.num.clamp<f32>(size, 20.0, 96.0) } else { 36.0 }
+    let shown = std.num.min(initials.len(), std.num.max(max_shown, 1u64))
+    let rest = initials.len() - shown
+    let inks = [p.accent, p.link, p.ok, p.warn]
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+        for i in 0..shown {
+            let tone = inks[i % 4u64]
+            let sid = ui.Style {
+                bg: .Some(ui.Color.over_srgb(p.surface, tone, 0.26))
+                color: .Some(tone)
+                radii: .Some(reduikit.drop(d * 0.5))
+                font: ui.Font.aligned(d * 0.36, ui.FACE_SEMIBOLD, .Center)
+            }
+            reduikit.chip(mut v, "a${i}", initials[i], d, d, sid)
+        }
+        if rest > 0u64 {
+            let more_sid = ui.Style {
+                bg: .Some(p.selected), color: .Some(p.text), radii: .Some(reduikit.drop(d * 0.5))
+                font: ui.Font.aligned(d * 0.34, ui.FACE_SEMIBOLD, .Center)
+            }
+            reduikit.chip(mut v, "more", "+${rest}", d, d, more_sid)
+        }
+    }
+}

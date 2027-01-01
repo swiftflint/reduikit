@@ -1,0 +1,66 @@
+/// A card with a channel round its edge, where a bead of liquid runs and pulls a long tail.
+/// `phase` counts laps: 0.5 is half way round, 1.0 is back at the top left.
+namespace reduikit.components
+
+// A point on the channel's centre line. `s` is 0..1 clockwise from the top left corner.
+priv fn channel_at(s: f32, w: f32, h: f32, m: f32, r: f32, q: f32) -> (f32, f32) {
+    let bend: f32 = 1.5707963
+    let top = w - m * 2.0 - r * 2.0
+    let side = h - m * 2.0 - r * 2.0
+    let low = w - m * 2.0 - r - q
+    let left = h - m * 2.0 - r - q
+    let d = s * (top + side + low + left + bend * (r * 3.0 + q))
+    if d < top { return (m + r + d, m) }
+    d -= top
+    if d < bend * r { return (w - m - r + reduikit.fx.sin(d / r) * r, m + r - reduikit.fx.cos(d / r) * r) }
+    d -= bend * r
+    if d < side { return (w - m, m + r + d) }
+    d -= side
+    if d < bend * r { return (w - m - r + reduikit.fx.cos(d / r) * r, h - m - r + reduikit.fx.sin(d / r) * r) }
+    d -= bend * r
+    if d < low { return (w - m - r - d, h - m) }
+    d -= low
+    if d < bend * q { return (m + q - reduikit.fx.sin(d / q) * q, h - m - q + reduikit.fx.cos(d / q) * q) }
+    d -= bend * q
+    if d < left { return (m, h - m - q - d) }
+    d -= left
+    (m + r - reduikit.fx.cos(d / r) * r, m + r - reduikit.fx.sin(d / r) * r)
+}
+
+pub fn border_beam<Msg>(mut v: ui.View<Msg>, key: str, title: str, phase: f32, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ()) {
+    let lap: f32 = if std.f32.is_finite(phase) { reduikit.fx.fract(std.num.clamp<f32>(phase, 0.0, 100000.0)) } else { 0.0 }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 400.0) } else { 400.0 }
+    let h: f32 = 210.0
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(32.0))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: card_sid }) { mut v =>
+        v.canvas("channel", ui.Size { w, h }, |mut c, _| {
+            let m: f32 = 15.0
+            let r: f32 = 18.0
+            let q: f32 = 4.0
+            for i in 0..90u64 {
+                let (x, y) = channel_at(i.to_f32() / 90.0, w, h, m, r, q)
+                let (x1, y1) = channel_at((i.to_f32() + 1.0) / 90.0, w, h, m, r, q)
+                reduikit.fx.line(mut c, x, y, x1, y1, 12.0, p.selected)
+            }
+            for i in 0..120u64 {
+                let u = i.to_f32() / 119.0
+                let (x, y) = channel_at(reduikit.fx.fract(lap + 1.0 - (1.0 - u) * 0.42), w, h, m, r, q)
+                reduikit.fx.disc(mut c, x, y, 1.5 + 4.5 * u, reduikit.fx.blend(p.spark, p.accent, u * 1.8 - 0.3))
+            }
+            let (x, y) = channel_at(lap, w, h, m, r, q)
+            reduikit.fx.disc(mut c, x, y, 10.0, p.accent)
+            reduikit.fx.disc(mut c, x - 3.0, y - 3.0, 2.6, p.on_accent)
+        })
+        v.decorative()
+        v.col("content", ui.Box { w: .Fill, h: .Fill, gap: 10.0, justify: .Center, pad: ui.Insets.all(40.0) }) { mut v =>
+            v.text("title", if title == "" { "Going round" } else { title }, v.style(reduikit.ink(26.0, ui.FACE_BOLD, p.text)))
+            body(mut v)
+        }
+    }
+}

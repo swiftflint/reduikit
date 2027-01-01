@@ -1,0 +1,23 @@
+/// Chat message. The tight corner points at whoever sent it.
+namespace reduikit.components
+
+pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, key: str, text: str, meta: str, mine: bool, p: reduikit.Palette) {
+    let avail: f32 = if v.width() > 0.0 { v.width() * 0.72 } else { 360.0 }
+    let body_sid = v.style(ui.Style {
+        bg: .Some(if mine { p.accent } else { p.raised })
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(if mine { ui.CornerRadii.new(18.0, 18.0, 5.0, 18.0) } else { reduikit.drop(18.0) })
+        pad: ui.Insets.xy(15.0, 10.0)
+        fade_enter: true
+    })
+    let text_sid = v.style(reduikit.ink(14.0, ui.FACE_REGULAR, if mine { p.on_accent } else { p.text }))
+    let meta_sid = v.style(reduikit.ink(11.5, ui.FACE_MEDIUM, p.faint))
+    v.row(key, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+        if mine { v.spacer("push", .Fill, .Hug) }
+        v.col("stack", ui.Box { w: .Hug, h: .Hug, gap: 4.0, max_w: std.num.min<f32>(avail, 460.0), align: if mine { .End } else { .Start } }) { mut v =>
+            v.col("bubble", ui.Box { w: .Hug, h: .Hug, style: body_sid }) { mut v => v.text("text", text, text_sid) }
+            if meta != "" { v.text("meta", meta, meta_sid) }
+        }
+    }
+}

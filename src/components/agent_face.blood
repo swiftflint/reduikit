@@ -1,0 +1,92 @@
+// A blood drop with a face that looks at the pointer and changes its expression.
+// state: 0 idle, 1 listening, 2 thinking, 3 searching, 4 creating, 5 speaking.
+namespace reduikit.components
+
+priv fn agent_face_eye(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, gx: f32, gy: f32, open: f32, wide: f32, p: reduikit.Palette) {
+    if open < 0.2 {
+        reduikit.art.curve(mut c, x - r, y, x, y + r * 0.5, x + r, y, r * 0.3, reduikit.art.night(p, p.accent, 0.12))
+    } else {
+        reduikit.fx.disc(mut c, x, y, r * wide, p.on_accent)
+        reduikit.fx.disc(mut c, x + gx * r * 0.42, y + gy * r * 0.42, r * 0.56, reduikit.art.night(p, p.accent, 0.12))
+        reduikit.fx.disc(mut c, x + gx * r * 0.42 - r * 0.18, y + gy * r * 0.42 - r * 0.2, r * 0.17, p.on_accent)
+    }
+}
+
+pub fn agent_face<Msg>(mut v: ui.View<Msg>, key: str, state: u64, gaze_x: f32, gaze_y: f32, level: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 260.0)
+    let h = w * 1.0
+    let t = reduikit.art.time(tick)
+    let s = reduikit.art.wrap(state, 6)
+    let gx = reduikit.art.reach(gaze_x, -1.0, 1.0)
+    let gy = reduikit.art.reach(gaze_y, -1.0, 1.0)
+    let loud = reduikit.fx.sat(level)
+    let hop = reduikit.fx.pick(s == 4.0, reduikit.fx.mag(reduikit.fx.sin(t * 4.2)) * 0.05, 0.012 * reduikit.fx.sin(t * 2.0))
+    let squash = reduikit.fx.pick(s == 4.0, 0.05 * reduikit.fx.cos(t * 8.4), 0.012 * reduikit.fx.sin(t * 2.0 + 1.0))
+    let x0 = w * 0.5 + gx * w * 0.015
+    let y0 = h * (0.6 - hop)
+    let r = h * 0.27
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A friendly blood drop showing how the agent is doing")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            reduikit.art.oval(mut c, w * 0.5, h * 0.915, r * (0.85 - hop * 3.0), h * 0.026, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.24))
+            for i_n in 0..20u64 {
+                let i = i_n.to_f32()
+                let u = i / 20.0
+                let bow = reduikit.fx.sin(t * 1.6) * 0.10 - gx * 0.12
+                reduikit.fx.disc(mut c, x0 + bow * u * u * r * 1.6, y0 - u * r * 1.95 * (1.0 - squash), r * reduikit.fx.sqrt(1.0 - u) * (1.0 - u * 0.25) * (1.0 + squash), p.accent)
+            }
+            reduikit.art.curve(mut c, x0 - r * 0.72, y0 + r * 0.28, x0 - r * 0.82, y0 - r * 0.2, x0 - r * 0.5, y0 - r * 0.6, r * 0.11, reduikit.fx.fade(p.on_accent, 0.55))
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            let blink = reduikit.fx.pick(reduikit.fx.fract(t * 0.23) < 0.035, 0.0, 1.0)
+            let lx = reduikit.fx.pick(s == 2.0, 0.55, reduikit.fx.pick(s == 3.0, reduikit.fx.sin(t * 2.6) * 0.95, gx))
+            let ly = reduikit.fx.pick(s == 2.0, -0.9, reduikit.fx.pick(s == 3.0, 0.15, gy))
+            let wide = reduikit.fx.pick(s == 1.0, 1.16, 1.0)
+            let ex = x0 + gx * r * 0.14
+            let ey = y0 - r * 0.12 + gy * r * 0.1
+            let size = r * 0.27
+            agent_face_eye(mut c, ex - r * 0.36, ey, size, lx, ly, reduikit.fx.pick(s == 4.0, 0.0, blink), wide, p)
+            agent_face_eye(mut c, ex + r * 0.36, ey, size, lx, ly, reduikit.fx.pick(s == 4.0, 0.0, blink), wide, p)
+            let ink = reduikit.art.night(p, p.accent, 0.12)
+            let my = y0 + r * 0.42 + gy * r * 0.08
+            if s == 0.0 { reduikit.art.curve(mut c, ex - r * 0.2, my, ex, my + r * 0.2, ex + r * 0.2, my, r * 0.085, ink) }
+            if s == 1.0 { reduikit.fx.disc(mut c, ex, my + r * 0.03, r * (0.08 + 0.07 * loud), ink) }
+            if s == 2.0 { reduikit.art.curve(mut c, ex - r * 0.16, my + r * 0.06, ex, my - r * 0.02, ex + r * 0.2, my - r * 0.04, r * 0.085, ink) }
+            if s == 3.0 { reduikit.art.rod(mut c, ex - r * 0.13, my, ex + r * 0.13, my, r * 0.085, ink) }
+            if s == 4.0 {
+                reduikit.art.curve(mut c, ex - r * 0.27, my - r * 0.06, ex, my + r * 0.34, ex + r * 0.27, my - r * 0.06, r * 0.1, ink)
+                for i_n in 0..5u64 {
+                    let i = i_n.to_f32()
+                    let a = t * 1.3 + i * reduikit.fx.TAU / 5.0
+                    reduikit.fx.disc(mut c, x0 + reduikit.fx.cos(a) * r * 1.5, y0 - r * 0.3 + reduikit.fx.sin(a) * r * 0.85, r * (0.07 + 0.03 * reduikit.fx.sin(t * 5.0 + i)), reduikit.fx.tint(i % 2.0 == 0.0, p.cool, p.on_accent))
+                }
+            }
+            if s == 5.0 {
+                let say = (0.25 + 0.75 * loud) * reduikit.fx.mag(reduikit.fx.sin(t * 7.0) * reduikit.fx.sin(t * 4.3 + 1.0))
+                reduikit.art.rod(mut c, ex - r * 0.12, my + r * 0.04, ex + r * 0.12, my + r * 0.04, r * (0.09 + 0.3 * say), ink)
+                if say > 0.35 { reduikit.fx.disc(mut c, ex, my + r * 0.04 + r * 0.1 * say, r * 0.13 * say, p.accent) }
+            }
+            if s == 1.0 {
+                for i_n in 0..3u64 {
+                    let i = i_n.to_f32()
+                    let u = reduikit.fx.fract(t * 0.7 + i / 3.0)
+                    reduikit.fx.arc(mut c, x0, y0 - r * 0.1, r * (1.12 + u * 0.45), -0.55, 0.55, r * 0.06, reduikit.fx.fade(p.cool, (1.0 - u) * reduikit.fx.smooth(u * 5.0)))
+                    reduikit.fx.arc(mut c, x0, y0 - r * 0.1, r * (1.12 + u * 0.45), 2.5916, 3.6916, r * 0.06, reduikit.fx.fade(p.cool, (1.0 - u) * reduikit.fx.smooth(u * 5.0)))
+                }
+            }
+            if s == 2.0 {
+                for i_n in 0..3u64 {
+                    let i = i_n.to_f32()
+                    reduikit.fx.disc(mut c, x0 + r * (0.95 + i * 0.3), y0 - r * (0.95 + i * 0.28) - r * 0.06 * reduikit.fx.sin(t * 3.0 - i), r * (0.07 + i * 0.045), p.on_accent)
+                }
+            }
+        })
+    }
+}

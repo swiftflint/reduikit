@@ -1,0 +1,85 @@
+/// A picture made of characters that pours in from the bottom on a red field.
+/// `tick` is a frame counter; pass a growing value to animate it. Empty `rows` draws a drop.
+namespace reduikit.components
+
+priv const ASCII_COLS: u64 = 76u64
+
+// Byte length of the first 76 characters of a row, always on a character boundary.
+priv fn ascii_fit(row: str) -> (u64, u64) {
+    let cap = row.floor_char_boundary(std.num.min(row.len(), 240u64))
+    let n: u64 = 0u64
+    let end = cap
+    for b in 0..cap {
+        if row.is_char_boundary(b) {
+            if n == ASCII_COLS { end = b }
+            n += 1u64
+        }
+    }
+    (std.num.min(end, cap), std.num.min(n, ASCII_COLS))
+}
+
+priv fn ascii_pour<Msg>(mut v: ui.View<Msg>, key: str, rows: [str], tick: u64, p: reduikit.Palette) {
+    let n = std.num.min(rows.len(), 24u64)
+    let widest: u64 = 8u64
+    for r in 0..n {
+        let (_, chars) = ascii_fit(rows[r])
+        widest = std.num.max(widest, chars)
+    }
+    // Size the characters so the widest row fills the field.
+    let avail: f32 = if v.width() > 32.0 { std.num.min<f32>(v.width() - 32.0, 560.0) } else { 560.0 }
+    let size = std.num.clamp<f32>((avail - 48.0) / (widest.to_f32() * 0.61), 4.0, 18.0)
+    let line_h = size * 1.08
+
+    // Rows fill from the bottom, hold, then pour again.
+    let phase = tick % (n * 3u64 + 90u64)
+    let wet = std.num.min(phase / 3u64, n)
+    let crest = n - wet
+    let glide = if wet == n { phase % 30u64 } else { 99u64 }
+
+    let field_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(24.0)
+        clip_children: true
+    })
+    let font = ui.Font { line_height: line_h, letter_spacing: 0.0, ..ui.Font.sized(size, ui.FACE_TABULAR_MONO) }
+
+    v.col(key, ui.Box { w: .Fill, max_w: 560.0, h: .Hug, align: .Center, style: field_sid }) { mut v =>
+        for r in 0..n {
+            let (end, chars) = ascii_fit(rows[r])
+            let glow: f32 = if r < crest { 0.22 } else if r == crest || r == glide { 1.0 } else { 0.86 }
+            let row_sid = v.style(ui.Style { font, color: .Some(p.on_accent.with_alpha(glow)), animate: true })
+            if chars == 0u64 {
+                v.spacer("gap${r}", .Fill, .Fixed { pt: line_h })
+            } else {
+                v.text("r${r}", rows[r][0u64..end], row_sid)
+                v.decorative()
+            }
+        }
+    }
+}
+
+pub fn ascii_art<Msg>(mut v: ui.View<Msg>, key: str, rows: [str], tick: u64, p: reduikit.Palette) {
+    if rows.len() > 0u64 {
+        ascii_pour(mut v, key, rows, tick, p)
+        return
+    }
+    let drop: [str] = [
+        "             oo             ",
+        "            o88o            ",
+        "           o8888o           ",
+        "          o888888o          ",
+        "        o8888888888o        ",
+        "       o888888888888o       ",
+        "     o8888888888888888o     ",
+        "    o88==888888888888888    ",
+        "   o88==88888888888888888   ",
+        "   888==88888888888888888   ",
+        "   8888==8888888888888888   ",
+        "    8888==88888888888888    ",
+        "     888888888888888888     ",
+        "       88888888888888       ",
+        "          88888888          "
+    ]
+    ascii_pour(mut v, key, drop, tick, p)
+}

@@ -1,0 +1,29 @@
+/// Message that stays on the page until it is dealt with.
+namespace reduikit.components
+
+pub fn alert_banner<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, detail: str, tone: BadgeTone,
+    p: reduikit.Palette, action_label: str, move action: Msg
+) {
+    let tint = match tone {
+        .Accent => p.accent
+        .Neutral => p.muted
+        .Ok => p.ok
+        .Warn => p.warn
+        .Danger => p.danger
+        .Link => p.link
+    }
+    let fill = ui.Color.over_srgb(p.surface, tint, 0.16)
+    let shell_sid = v.style(ui.Style { bg: .Some(fill), border: .Some(tint), border_w: reduikit.edge(p), radii: .Some(reduikit.drop(18.0)), pad: ui.Insets.xy(18.0, 15.0) })
+    let title_sid = v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, tint))
+    let detail_sid = v.style(reduikit.ink(13.0, ui.FACE_REGULAR, p.text))
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 14.0, align: .Center, style: shell_sid }) { mut v =>
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+            v.text("title", title, title_sid)
+            if detail != "" { v.text("detail", detail, detail_sid) }
+        }
+        if action_label != "" {
+            v.button_box("action", action_label, .Hug, .Fixed { pt: 32.0 }, v.style(reduikit.pill_style(p, tint, p.bg)), move action)
+        }
+    }
+}

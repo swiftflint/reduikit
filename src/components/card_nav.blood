@@ -1,0 +1,71 @@
+/// A menu that opens into three big colour tiles of different sizes. The menu button emits `toggle`.
+namespace reduikit.components
+
+pub fn card_nav<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: reduikit.Palette, move toggle: Msg) {
+    let dark = reduikit.fx.deep(p)
+    let bar_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(20.0))
+        pad: ui.Insets { left: 20.0, top: 8.0, right: 8.0, bottom: 8.0 }
+    })
+    let menu_bg = if open { p.text } else { p.accent }
+    let menu_ink = if open { p.bg } else { p.on_accent }
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(menu_bg, menu_ink)
+    let menu_sid = v.style(ui.Style {
+        bg: .Some(menu_bg)
+        hover_bg
+        pressed_bg
+        radii: .Some(reduikit.drop(14.0))
+        color: .Some(menu_ink)
+        font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(0.0, reduikit.mid(46.0, 15.0))
+        animate: true
+    })
+    let name_sid = v.style(ui.Style { font: ui.Font.sized(19.0, ui.FACE_BOLD), color: .Some(p.text) })
+    let panel_sid = v.style(ui.Style { fade_enter: true, animate: true })
+    let fills = [p.accent, p.spark, p.cool]
+    let inks = [p.on_accent, dark, dark]
+    let titles = ["Give blood", "Find a centre", "Your results"]
+    let notes = ["Book a chair near you. It takes about ten minutes.", "Open late on Thursdays", "Ready after two days"]
+    v.col(key, ui.Box { w: .Fixed { pt: 440.0 }, h: .Hug, gap: 8.0 }) { mut v =>
+        v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 62.0 }, align: .Center, style: bar_sid }) { mut v =>
+            v.text("name", "Donor centre", name_sid)
+            v.spacer("push", .Fill, .Fixed { pt: 1.0 })
+            v.button_box("menu", if open { "Close" } else { "Menu" }, .Fixed { pt: 92.0 }, .Fill, menu_sid, toggle)
+            v.describe(if open { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+        if open {
+            v.row("tiles", ui.Box { w: .Fill, h: .Fixed { pt: 268.0 }, gap: 8.0, style: panel_sid }) { mut v =>
+                for side in 0..2u64 {
+                    v.col_ix(side, ui.Box { w: .Fill, h: .Fill, gap: 8.0 }) { mut v =>
+                        for i in side..(1u64 + side * 2u64) {
+                            let tile_sid = v.style(ui.Style {
+                                bg: .Some(fills[i])
+                                border: .Some(p.border)
+                                border_w: reduikit.edge(p)
+                                radii: .Some(reduikit.drop(24.0))
+                                pad: ui.Insets.all(20.0)
+                                clip_children: true
+                            })
+                            let title_sid = v.style(ui.Style { font: ui.Font.sized(if i == 0u64 { 34.0 } else { 22.0 }, ui.FACE_BOLD), color: .Some(inks[i]) })
+                            let note_sid = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(inks[i]) })
+                            v.col("tile${i}", ui.Box { w: .Fill, h: .Fill, gap: 6.0, justify: .End, style: tile_sid }) { mut v =>
+                                if i == 0u64 {
+                                    v.canvas("drop", ui.Size { w: 90.0, h: 96.0 }, |mut c, _| {
+                                        reduikit.fx.drop(mut c, 32.0, 62.0, 30.0, p.on_accent)
+                                        reduikit.fx.drop(mut c, 74.0, 78.0, 14.0, p.spark)
+                                    })
+                                    v.decorative()
+                                }
+                                v.text("title", titles[i], title_sid)
+                                v.text("note", notes[i], note_sid)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

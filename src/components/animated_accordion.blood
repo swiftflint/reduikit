@@ -1,0 +1,75 @@
+/// Questions on separate cards. The open one turns solid red and holds its answer.
+namespace reduikit.components
+
+pub fn animated_accordion<Msg>(
+    mut v: ui.View<Msg>, key: str, titles: [str], details: [str], expanded: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let count = std.num.min(titles.len(), details.len())
+    if count == 0u64 { return }
+    let sel = std.num.min(expanded, count - 1u64)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 7.0 }) { mut v =>
+        for i in 0..count {
+            let on = i == sel
+            let fg = if on { p.on_accent } else { p.text }
+            let card_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.surface })
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(if on { 24.0 } else { 18.0 }))
+                clip_children: true
+                animate: true
+            })
+            let mark_sid = v.style(ui.Style {
+                bg: .Some(if on { p.on_accent } else { p.selected })
+                radii: .Some(reduikit.drop(14.0))
+                animate: true
+            })
+            let stroke_sid = v.style(ui.Style { bg: .Some(if on { p.accent } else { p.text }), radius: 1.5, animate: true })
+            v.col("item${i}", ui.Box { w: .Fill, h: .Hug, style: card_sid }) { mut v =>
+                v.stack("row", ui.Box { w: .Fill, h: .Fixed { pt: 58.0 } }) { mut v =>
+                    let title_sid = v.style(ui.Style {
+                        font: ui.Font.sized(if on { 18.0 } else { 15.5 }, ui.FACE_SEMIBOLD)
+                        color: .Some(fg)
+                        bg: .Some(ui.Color.clear())
+                        hover_bg: .Some(fg.with_alpha(0.07))
+                        pressed_bg: .Some(fg.with_alpha(0.14))
+                        pad: ui.Insets { left: 22.0, top: reduikit.mid(58.0, if on { 18.0 } else { 15.5 }), right: 64.0, bottom: 0.0 }
+                        radii: .Some(reduikit.drop(18.0))
+                        focus_for: v.scope_id().child("hit")
+                        animate: true
+                    })
+                    v.button_box("hit", titles[i], .Fill, .Fill, title_sid, pick(i))
+                    v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                    v.row("mark_rail", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                        v.decorative()
+                        v.spacer("air", .Fill, .Fixed { pt: 1.0 })
+                        v.stack("mark", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, style: mark_sid }) { mut v =>
+                            v.decorative()
+                            v.row("flat", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                                v.rect("bar", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 3.0 }, style: stroke_sid })
+                            }
+                            if !on {
+                                v.row("tall", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                                    v.rect("bar", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 12.0 }, style: stroke_sid })
+                                }
+                            }
+                        }
+                        v.spacer("edge", .Fixed { pt: 16.0 }, .Fixed { pt: 1.0 })
+                    }
+                }
+                if on {
+                    let answer_sid = v.style(ui.Style {
+                        font: ui.Font.sized(15.0, ui.FACE_REGULAR)
+                        color: .Some(p.on_accent)
+                        fade_enter: true
+                        enter_dy: -8.0
+                    })
+                    v.col("detail", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 22.0, top: 0.0, right: 40.0, bottom: 24.0 } }) { mut v =>
+                        v.text("body", details[i], answer_sid)
+                    }
+                }
+            }
+        }
+    }
+}

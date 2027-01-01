@@ -1,0 +1,72 @@
+/// A code change as shifted blocks: removed lines sit to the left, added lines step to the right.
+/// Lines start with `+`, `-`, `@@` or nothing. At most 24 lines are drawn.
+namespace reduikit.components
+
+pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: reduikit.Palette) {
+    let n = std.num.min(lines.len(), 24u64)
+    let adds = 0u64
+    let dels = 0u64
+    for i in 0..n {
+        if lines[i].starts_with("+") { adds += 1u64 }
+        if lines[i].starts_with("-") { dels += 1u64 }
+    }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 620.0) } else { 620.0 }
+    let total = std.num.max<f32>((adds + dels).to_f32(), 1.0)
+    let shift: f32 = if w < 420.0 { 14.0 } else { 34.0 }
+
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(18.0)
+    })
+    let add_bar = v.style(ui.Style { bg: .Some(p.ok), radii: .Some(reduikit.drop(5.0)), animate: true })
+    let del_bar = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(5.0)), animate: true })
+    let num_sid = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_TABULAR_MONO, .Right), color: .Some(p.faint) })
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 16.0, style: card_sid }) { mut v =>
+        v.row("sum", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+            v.text("adds", "${adds} added", v.style(reduikit.ink(17.0, ui.FACE_BOLD, p.ok)))
+            if adds > 0u64 { v.rect("add_bar", ui.Box { w: .Fixed { pt: 90.0 * adds.to_f32() / total }, h: .Fixed { pt: 10.0 }, style: add_bar }); v.decorative() }
+            if dels > 0u64 { v.rect("del_bar", ui.Box { w: .Fixed { pt: 90.0 * dels.to_f32() / total }, h: .Fixed { pt: 10.0 }, style: del_bar }); v.decorative() }
+            v.text("dels", "${dels} removed", v.style(reduikit.ink(17.0, ui.FACE_BOLD, p.danger)))
+        }
+        v.col("rows", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+            if n == 0u64 { v.text("empty", "Nothing changed", v.style(reduikit.ink(15.0, ui.FACE_MEDIUM, p.muted))) }
+            let at = 1u64
+            for i in 0..n {
+                let add = lines[i].starts_with("+")
+                let del = lines[i].starts_with("-")
+                let hunk = lines[i].starts_with("@@")
+                let num: str = if del || hunk { "" } else { "${at}" }
+                if !del && !hunk { at += 1u64 }
+                let bg = if add {
+                    ui.Color.over_srgb(p.surface, p.ok, 0.2)
+                } else if del {
+                    ui.Color.over_srgb(p.surface, p.accent, 0.16)
+                } else {
+                    ui.Color.clear()
+                }
+                let row_sid = v.style(ui.Style { bg: .Some(bg), radii: .Some(reduikit.drop(reduikit.R_CONTROL)), pad: ui.Insets.xy(12.0, 6.0) })
+                let ink = if hunk { p.muted } else { p.text }
+                v.col("line${i}", ui.Box {
+                    w: .Fill, h: .Hug
+                    pad: ui.Insets { left: if add { shift } else { 0.0 }, top: 0.0, right: if del { shift } else { 0.0 }, bottom: 0.0 }
+                }) { mut v =>
+                    v.row("row", ui.Box { w: .Fill, h: .Hug, min_h: 30.0, gap: 10.0, align: .Center, style: row_sid }) { mut v =>
+                        if add || del {
+                            v.text_box("sign", if add { "+" } else { "−" }, .Fixed { pt: 12.0 }, .Hug, v.style(reduikit.ink(17.0, ui.FACE_BOLD, if add { p.ok } else { p.danger })))
+                            v.text("code", lines[i][1u64..lines[i].len()], v.style(reduikit.ink(13.5, ui.FACE_TABULAR_MONO, ink)))
+                        } else {
+                            v.spacer("sign", .Fixed { pt: 12.0 }, .Fixed { pt: 1.0 })
+                            v.text("code", lines[i], v.style(reduikit.ink(13.5, ui.FACE_TABULAR_MONO, ink)))
+                        }
+                        v.spacer("push", .Fill, .Fixed { pt: 1.0 })
+                        v.text_box("num", num, .Fixed { pt: 26.0 }, .Hug, num_sid)
+                    }
+                }
+            }
+        }
+    }
+}

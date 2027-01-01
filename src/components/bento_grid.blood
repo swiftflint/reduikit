@@ -1,0 +1,74 @@
+/// Feature tiles in uneven pairs: wide then narrow, narrow then wide. Accented tiles are solid red.
+/// One column below 420pt, up to eight tiles.
+namespace reduikit.components
+
+priv fn bento_cell<Msg>(mut v: ui.View<Msg>, i: u64, title: str, subtitle: str, hot: bool, p: reduikit.Palette, move msg: Msg) {
+    let bg = if hot { p.accent } else { p.surface }
+    let fg = if hot { p.on_accent } else { p.text }
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(bg, fg)
+    let cell_sid = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: hover_bg
+        pressed_bg: pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+        animate: true
+    })
+    // A quarter disc in the lower right corner, sized and coloured by position.
+    let r = 46.0 + (i % 3u64).to_f32() * 14.0
+    let art = if hot || i % 3u64 == 1u64 { p.spark } else if i % 3u64 == 2u64 { p.cool } else { p.accent }
+    let art_sid = v.style(ui.Style { bg: .Some(art), radii: .Some(ui.CornerRadii.new(r, 0.0, 0.0, 0.0)), blocks_input: false })
+    v.stack("cell${i}", ui.Box { style: cell_sid, w: .Fill, h: .Fixed { pt: 148.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe(ui.SELECTABLE, title)
+        v.col("art", ui.Box.fill()) { mut v =>
+            v.decorative()
+            v.spacer("air", .Fill, .Fill)
+            v.row("floor", ui.Box { w: .Fill, h: .Fixed { pt: r } }) { mut v =>
+                v.decorative()
+                v.spacer("air", .Fill, .Fill)
+                v.rect("quarter", ui.Box { w: .Fixed { pt: r }, h: .Fixed { pt: r }, style: art_sid })
+            }
+        }
+        v.col("body", ui.Box { w: .Fill, h: .Fill, gap: 5.0, pad: ui.Insets.all(20.0) }) { mut v =>
+            v.decorative()
+            v.text("title", title, v.style(reduikit.ink(21.0, ui.FACE_SEMIBOLD, fg)))
+            if subtitle != "" { v.text("subtitle", subtitle, v.style(reduikit.ink(14.0, ui.FACE_REGULAR, if hot { p.on_accent } else { p.muted }))) }
+        }
+    }
+}
+
+pub fn bento_grid<Msg>(
+    mut v: ui.View<Msg>, key: str, titles: [str], subtitles: [str], accented: [bool],
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let count = std.num.min(titles.len(), 8u64)
+    if count == 0u64 { return }
+    let single = v.width() > 0.0 && v.width() - 32.0 < 420.0
+    let cols: u64 = if single { 1u64 } else { 2u64 }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+        for r in 0..8u64 {
+            let first = r * cols
+            if first >= count { continue }
+            let pair = !single && first + 1u64 < count
+            let left: f32 = if r % 2u64 == 0u64 { 1.6 } else { 1.0 }
+            let tracks: [ui.GridTrack; 2] = [.Fr { n: left }, .Fr { n: 2.6 - left }]
+            let whole: [ui.GridTrack; 1] = [.Fr { n: 1.0 }]
+            let shown = if pair { 2u64 } else { 1u64 }
+            let row = ui.Box { w: .Fill, h: .Hug, gap: 10.0 }
+            if pair {
+                v.grid("row${r}", row, tracks) { mut v =>
+                    for i in first..first + shown {
+                        bento_cell(mut v, i, titles[i], if i < subtitles.len() { subtitles[i] } else { "" }, i < accented.len() && accented[i], p, pick(i))
+                    }
+                }
+            } else {
+                v.grid("row${r}", row, whole) { mut v =>
+                    bento_cell(mut v, first, titles[first], if first < subtitles.len() { subtitles[first] } else { "" }, first < accented.len() && accented[first], p, pick(first))
+                }
+            }
+        }
+    }
+}

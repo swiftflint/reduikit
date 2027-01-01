@@ -1,0 +1,18 @@
+/// A drop that pumps with a real heartbeat rhythm.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn beating_drop<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let u = reduikit.fx.fract(t * 1.1)
+        let k = reduikit.fx.smooth(1.0 - reduikit.fx.mag(u - 0.12) * 9.0) + 0.6 * reduikit.fx.smooth(1.0 - reduikit.fx.mag(u - 0.36) * 9.0)
+        reduikit.fx.arc(mut c, x0, y0 + h * 0.08, w * (0.24 + 0.2 * u), 0.0, reduikit.fx.TAU, 2.5, reduikit.fx.fade(p.accent, (1.0 - u) * 0.6))
+        reduikit.fx.drop(mut c, x0, y0 + h * 0.08, w * (0.17 + 0.03 * k), p.accent)
+        reduikit.fx.disc(mut c, x0 - w * 0.06, y0 + h * 0.06, w * (0.028 + 0.006 * k), reduikit.fx.fade(p.on_accent, 0.75))
+    })
+}

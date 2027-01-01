@@ -1,0 +1,61 @@
+/// A tool call shown as a plug and socket.
+/// `status`: 0 waiting, 1 running, 2 done, 3 failed. Pressing it emits `retry`.
+namespace reduikit.components
+
+pub fn call_chip<Msg>(mut v: ui.View<Msg>, key: str, tool: str, arg: str, status: u32, ms: u32, p: reduikit.Palette, move retry: Msg) {
+    let st = std.num.min(status, 3u32)
+    let h: f32 = 72.0
+    let tone = if st == 1u32 { p.accent } else if st == 2u32 { p.ok } else if st == 3u32 { p.danger } else { p.selected }
+    let ink = if st == 1u32 { p.on_accent } else if st == 0u32 { p.text } else { p.surface }
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.raised, p.text)
+    let chip_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        hover_bg
+        pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(20.0))
+        animate: true
+    })
+    let block_sid = v.style(ui.Style { bg: .Some(tone), radii: .Some(reduikit.drop(20.0)), animate: true })
+    let name_sid = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    let arg_sid = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_TABULAR_MONO), color: .Some(p.muted) })
+    let stat_sid = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(if st == 3u32 { p.danger } else if st == 2u32 { p.ok } else { p.text }) })
+    let status_text = if st == 0u32 { "Waiting" } else if st == 3u32 { "Try again" } else { "${ms} ms" }
+    v.stack(key, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: h }, style: chip_sid }) { mut v =>
+        v.on_click(move retry)
+        v.describe(ui.SELECTABLE, "${tool} ${status_text}")
+        v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 16.0, align: .Center, style: v.style(ui.Style { blocks_input: false, pad: ui.Insets { left: 0.0, top: 0.0, right: 20.0, bottom: 0.0 } }) }) { mut v =>
+            v.decorative()
+            v.col("block", ui.Box { w: .Fixed { pt: 92.0 }, h: .Fill, style: block_sid }) { mut v =>
+                v.canvas("plug", ui.Size { w: 92.0, h }, |mut c, _| {
+                    let gap: f32 = if st == 2u32 { 0.0 } else if st == 1u32 { 5.0 } else { 12.0 }
+                    let y = h * 0.5
+                    let drop_y: f32 = if st == 3u32 { 7.0 } else { 0.0 }
+                    let a = 40.0 - gap * 0.5
+                    let b = 46.0 + gap * 0.5
+                    // Plug with two pins, then the socket, each on its own cable.
+                    reduikit.fx.line(mut c, 0.0, y, a - 12.0, y, 5.0, ink)
+                    reduikit.fx.line(mut c, a - 7.0, y - 13.0, a - 7.0, y + 13.0, 14.0, ink)
+                    if st != 2u32 {
+                        reduikit.fx.line(mut c, a, y - 6.5, a + 7.0, y - 6.5, 4.0, ink)
+                        reduikit.fx.line(mut c, a, y + 6.5, a + 7.0, y + 6.5, 4.0, ink)
+                    }
+                    reduikit.fx.line(mut c, b + 7.0, y - 13.0 + drop_y, b + 7.0, y + 13.0 + drop_y, 14.0, ink)
+                    reduikit.fx.line(mut c, b + 12.0, y + drop_y, 92.0, y, 5.0, ink)
+                    if st == 1u32 {
+                        for i in 0..3u64 {
+                            let t = (i.to_f32() - 1.0) * 0.7
+                            reduikit.fx.line(mut c, 43.0 + reduikit.fx.sin(t) * 19.0, y - reduikit.fx.cos(t) * 20.0, 43.0 + reduikit.fx.sin(t) * 27.0, y - reduikit.fx.cos(t) * 28.0, 3.4, p.spark)
+                        }
+                    }
+                })
+            }
+            v.col("names", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                v.text("tool", tool, name_sid)
+                if arg != "" { v.text("arg", arg, arg_sid) }
+            }
+            v.text("status", status_text, stat_sid)
+        }
+    }
+}

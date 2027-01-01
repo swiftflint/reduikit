@@ -1,0 +1,42 @@
+/// Letters hop onto coloured tiles and scramble as a wave runs through the word.
+namespace reduikit.components
+
+pub fn ascii_glitch_ripple<Msg>(mut v: ui.View<Msg>, key: str, text: str, tick: u64, active: bool, p: reduikit.Palette) {
+    if text.is_empty() { return }
+    let glyphs = "#%&@*=+:.?!"
+    let wave = tick % text.len()
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 54.0 }, gap: 2.0 }) { mut v =>
+        v.describe(0u8, text)
+        for i in 0..text.len() {
+            if text.is_char_boundary(i) {
+                let lead = text.byte(i)
+                let clen: u64 = if lead < 0x80u8 { 1u64 } else if lead < 0xE0u8 { 2u64 } else if lead < 0xF0u8 { 3u64 } else { 4u64 }
+                let a = text.floor_char_boundary(i)
+                let b = text.floor_char_boundary(i + clen)
+                if b > a {
+                    let dist: u64 = if i >= wave { i - wave } else { wave - i }
+                    let hit = active && dist < 3u64
+                    let glyph_idx = (lead.to_u64() + (tick % glyphs.len()) + (i % glyphs.len())) % glyphs.len()
+                    let ch = if hit { glyphs[glyph_idx..glyph_idx + 1u64] } else { text[a..b] }
+                    let lift: f32 = if !hit { 0.0 } else if dist == 0u64 { 16.0 } else if dist == 1u64 { 9.0 } else { 3.0 }
+                    let bg = if !hit { ui.Color.clear() } else if dist == 0u64 { p.accent } else if dist == 1u64 { p.selected } else { p.raised }
+                    let ink = if hit && dist == 0u64 { p.on_accent } else if hit { p.accent_ink } else { p.text }
+                    let tile_sid = ui.Style {
+                        font: ui.Font.aligned(22.0, ui.FACE_TABULAR_MONO, .Center)
+                        color: .Some(ink)
+                        bg: .Some(bg)
+                        radii: .Some(reduikit.drop(9.0))
+                        animate: true
+                    }
+                    v.col("c${i}", ui.Box { w: .Hug, h: .Fill }) { mut v =>
+                        v.decorative()
+                        v.spacer("air", .Fixed { pt: 1.0 }, .Fill)
+                        reduikit.chip(mut v, "glyph", ch, if clen > 2u64 { 28.0 } else { 20.0 }, 34.0, tile_sid)
+                        v.spacer("lift", .Fixed { pt: 1.0 }, .Fixed { pt: lift })
+                        v.spring_size()
+                    }
+                }
+            }
+        }
+    }
+}

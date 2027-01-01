@@ -1,0 +1,33 @@
+/// Tonal drop-shaped surface with an optional title and subtitle header.
+namespace reduikit.components
+
+pub fn card<Msg>(mut v: ui.View<Msg>, key: str, title: str, subtitle: str, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ()) {
+    let st = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border_w: reduikit.edge(p)
+        border: .Some(p.border)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.all(20.0)
+    })
+    v.col(key, ui.Box { h: .Hug, gap: 14.0, style: st }) { mut v =>
+        if title != "" || subtitle != "" {
+            v.col("header", ui.Box { h: .Hug, gap: 4.0 }, |mut v| {
+                if title != "" {
+                    let title_st = v.style(ui.Style {
+                        font: ui.Font.sized(17.0, ui.FACE_SEMIBOLD)
+                        color: .Some(p.text)
+                    })
+                    v.text("title", title, title_st)
+                }
+                if subtitle != "" {
+                    let sub_st = v.style(ui.Style {
+                        font: ui.Font.sized(13.0, ui.FACE_REGULAR)
+                        color: .Some(p.muted)
+                    })
+                    v.text("subtitle", subtitle, sub_st)
+                }
+            })
+        }
+        body(mut v)
+    }
+}

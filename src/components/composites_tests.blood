@@ -1,0 +1,116 @@
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum TestMsg {
+    None
+    Close
+    Pick(u64)
+}
+
+@derive(Copy)
+priv struct TestState {
+    picked: u64 = 999u64
+    closed: bool = false
+}
+
+priv fn test_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn test_on(mut s: TestState, move msg: TestMsg, move cmds: ui.Cmds<TestMsg>) -> ui.Cmds<TestMsg> {
+    match msg {
+        TestMsg.Pick(i) => s.picked = i
+        TestMsg.Close => s.closed = true
+        _ => {}
+    }
+    move cmds
+}
+
+priv fn palette_draw(_s: TestState, mut v: ui.View<TestMsg>) {
+    let items = ["Alpha", "Beta", "Gamma"]
+    command_palette(mut v, "palette", "al", items, 1u64, test_palette(), |i| TestMsg.Pick(i), TestMsg.Close)
+}
+
+priv fn table_draw(_s: TestState, mut v: ui.View<TestMsg>) {
+    let headers = ["Name", "Status", "Latency"]
+    let rows: Vec<Vec<str>> = [["Alpha", "ok", "12ms"], ["Beta", "warn", "48ms"], ["Gamma", "ok", "9ms"]]
+    plain_grid(mut v, "table", headers, rows, 999u64, test_palette(), |i| TestMsg.Pick(i))
+}
+
+priv fn tabs_draw(_s: TestState, mut v: ui.View<TestMsg>) {
+    let labels = ["Overview", "Metrics", "Log"]
+    tabs(mut v, "tabs", labels, 999u64, 300.0, test_palette(), |i| TestMsg.Pick(i))
+}
+
+priv fn smoke_draw(_s: TestState, mut v: ui.View<TestMsg>) {
+    let p = test_palette()
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("flow", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }) { mut v =>
+            stat_card(mut v, "kpi", "Revenue", "$42,800", "+12.4%", true, p)
+            sparkline(mut v, "spark", [1.0, 3.0, 2.0, 5.0, 4.0, 8.0], 120.0, 32.0, p)
+            stepper(mut v, "steps", ["Collect", "Analyse", "Report"], 999u64, p)
+            toast(mut v, "notice", "Saved", "Draft updated", BadgeTone.Ok, p, TestMsg.None, "Undo")
+        }
+        sheet(mut v, "sheet", "Case study", p, |mut v| { v.label("Body") }, TestMsg.Close)
+    }
+}
+
+test "PlainGrid clamps out-of-range selection and picks a clicked row" {
+    let s = TestState {}
+    let w = ui.Scene.open<TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, table_draw)
+    let row = ui.key("table").child("body").child("rows").index(1u64)
+    w.input_with(mut s, .Activate { id: row }, table_draw, test_on)
+    assert s.picked == 1u64
+}
+
+test "command palette picks a result and dismisses on scrim click" {
+    let s = TestState {}
+    let w = ui.Scene.open<TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, palette_draw)
+    let result = ui.key("palette").child("center").child("middle").child("panel").child("results").child("rows").index(2u64)
+    w.input_with(mut s, .Activate { id: result }, palette_draw, test_on)
+    assert s.picked == 2u64
+    let scrim = ui.key("palette").child("scrim")
+    w.input_with(mut s, .Activate { id: scrim }, palette_draw, test_on)
+    assert s.closed
+}
+
+test "tabs clamp selection and pick the activated label" {
+    let s = TestState {}
+    let w = ui.Scene.open<TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, tabs_draw)
+    let tab = ui.key("tabs").child("items").child("Metrics")
+    w.input_with(mut s, .Activate { id: tab }, tabs_draw, test_on)
+    assert s.picked == 1u64
+}
+
+test "composite smoke renders KPI, sparkline, stepper, toast and sheet without traps" {
+    let s = TestState {}
+    let w = ui.Scene.open<TestMsg>(256, 720.0, 640.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, smoke_draw)
+    let scrim = ui.key("root").child("sheet").child("scrim")
+    w.input_with(mut s, .Activate { id: scrim }, smoke_draw, test_on)
+    assert s.closed
+}
+
+test "composites survive empty inputs and out-of-range selection" {
+    let p = reduikit.palette(ui.tokens.Theme.Light, reduikit.Pack.Paper)
+    let w = ui.Scene.open<TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(TestState {}, mut sh, ui.OutlineText {}, |_s: TestState, mut v: ui.View<TestMsg>| {
+        command_palette(mut v, "pal", "", [], 99u64, p, |i| TestMsg.Pick(i), TestMsg.Close)
+        plain_grid(mut v, "dt", [], Vec.new<Vec<str>>(), 99u64, p, |i| TestMsg.Pick(i))
+        data_table(mut v, "legacy-dt", [], Vec.new<Vec<str>>(), 99u64, p, |i| TestMsg.Pick(i))
+        tabs(mut v, "tb", [], 99u64, 0.0, p, |i| TestMsg.Pick(i))
+        stepper(mut v, "st", [], 99u64, p)
+        sparkline(mut v, "sp", [], -5.0, -5.0, p)
+        stat_card(mut v, "sc", "L", "1", "", false, p)
+        toast(mut v, "to", "T", "", BadgeTone.Warn, p, TestMsg.None, "")
+    })
+    assert true
+}

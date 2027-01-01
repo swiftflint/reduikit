@@ -1,0 +1,24 @@
+/* Button previews: specular_button, fuse_button, pulse_heart, sling_button, fold_send, hold_button. */
+.k9 .sb, .k9 .fu, .k9 .ph, .k9 .sl, .k9 .fo { position: relative; display: flex; align-items: center; font-weight: 600; font-size: 16px; touch-action: manipulation; user-select: none; }
+.sb-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 26px; perspective: 700px; }
+.k9 .sb { width: 224px; height: 56px; justify-content: center; border-radius: 18px 18px 18px 5px; overflow: hidden; color: var(--on-accent); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(calc(1 - var(--dip, 0) * .05)); transition: transform .18s ease-out; }
+.k9 .sb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.k9 .sb span { position: relative; }
+.k9 .sb-big { width: 272px; height: 76px; font-size: 22px; font-weight: 700; border-radius: 24px 24px 24px 6px; }
+.k9 .fu { width: 240px; height: 58px; padding-left: 22px; justify-content: space-between; background: var(--accent); color: var(--on-accent); border-radius: 18px 18px 18px 5px; transition: background .25s, transform .4s var(--spring); }
+.k9 .fu:hover { background: color-mix(in srgb, var(--on-accent) 10%, var(--accent)); } .k9 .fu:active { transform: scale(.97); }
+.k9 .fu.done { background: color-mix(in srgb, var(--ok) 16%, var(--surface)); color: var(--ok); }
+.k9 .ph { height: 64px; padding: 0 24px 0 6px; background: var(--selected); color: var(--text); border-radius: 22px 22px 22px 5px; transition: background .3s, color .3s, transform .45s var(--spring); }
+.k9 .ph:hover { transform: translateY(-2px); } .k9 .ph:active { transform: scale(.93); } .k9 .ph[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.k9 .ph b { font-size: 23px; font-weight: 700; line-height: 30px; height: 30px; overflow: hidden; } .k9 .ph i { display: block; font-style: normal; }
+.k9 .sl { width: 260px; height: 64px; max-width: 100%; background: var(--selected); border-radius: 20px 20px 20px 5px; touch-action: none; }
+.k9 .sl canvas { position: absolute; inset: 0; } .k9 .sl span { position: relative; flex: 1; text-align: center; padding: 0 62px 0 84px; }
+.k9 .sl:hover, .k9 .fo:hover { background: color-mix(in srgb, var(--text) 8%, var(--selected)); }
+.k9 .fo { width: 216px; height: 66px; gap: 4px; background: var(--selected); border-radius: 20px 20px 20px 5px; transition: background .3s, transform .4s var(--spring); } .k9 .fo:active { transform: scale(.97); }
+.k9 .fo[data-st="3"] { background: color-mix(in srgb, var(--ok) 20%, var(--surface)); } .k9 .fo[data-st="4"] { background: color-mix(in srgb, var(--warn) 20%, var(--surface)); }
+.k9 .ho { --t: 0; position: relative; width: 240px; height: 86px; font-weight: 600; font-size: 16px; touch-action: none; user-select: none; }
+.ho i, .ho span { position: absolute; left: 10px; right: 10px; border-radius: 16px 16px 16px 4px; }
+.ho .ho-base { inset: 20px 0 0; background: var(--selected); border-radius: 22px 22px 22px 5px; }
+.ho .ho-side { top: calc(14px + var(--t) * 20px); bottom: 10px; background: color-mix(in srgb, var(--accent) 50%, var(--deep)); }
+.ho span { top: calc(8px + var(--t) * 20px); height: 48px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); transition: background .25s, color .25s; }
+.ho.done span { background: color-mix(in srgb, var(--ok) 22%, var(--surface)); color: var(--ok); }

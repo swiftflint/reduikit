@@ -1,0 +1,68 @@
+/// Up to eight choices set round a red hub. The chosen one is joined to the hub by a neck of liquid.
+namespace reduikit.components
+
+pub fn circle_menu<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    let n = std.num.min(labels.len(), 8u64)
+    let sel = if n == 0u64 { 0u64 } else { std.num.min(active, n - 1u64) }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 248.0, 330.0) } else { 330.0 }
+    let h = w
+    let item: f32 = if n > 6u64 { 64.0 } else { 74.0 }
+    let reach = w * 0.5 - item * 0.5 - 2.0
+    let mid = w * 0.5
+    let hub: f32 = 44.0
+    let turn: f32 = if n == 0u64 { 0.0 } else { reduikit.fx.TAU / n.to_f32() }
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.canvas("neck", ui.Size { w, h }, |mut c, _| {
+            reduikit.fx.arc(mut c, mid, mid, reach, 0.0, reduikit.fx.TAU, 14.0, p.selected)
+            reduikit.fx.disc(mut c, mid, mid, hub, p.accent)
+            if n > 0u64 {
+                let a = sel.to_f32() * turn - 1.5707963
+                for i in 0..28u64 {
+                    let u = i.to_f32() / 27.0
+                    let r = reduikit.fx.mix(hub, item * 0.44, u) * (1.0 - reduikit.fx.sin(u * 3.1415927) * 0.58)
+                    reduikit.fx.disc(mut c, mid + reduikit.fx.cos(a) * reach * u, mid + reduikit.fx.sin(a) * reach * u, r, p.accent)
+                }
+            }
+            // A drop in the hub, built from discs so it stays above the red.
+            for i in 0..14u64 {
+                let d = i.to_f32() * 1.5
+                reduikit.fx.disc(mut c, mid, mid + 5.0 - d, 11.0 - d * 0.5, p.on_accent)
+            }
+        })
+        v.decorative()
+        for i in 0..n {
+            let on = i == sel
+            let a = i.to_f32() * turn - 1.5707963
+            let x = mid + reduikit.fx.cos(a) * reach - item * 0.5
+            let y = mid + reduikit.fx.sin(a) * reach - item * 0.5
+            let item_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.surface })
+                hover_bg: .Some(if on { p.accent } else { p.selected })
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(item * 0.44))
+                font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+                pad: ui.Insets.xy(0.0, reduikit.mid(item, 13.5))
+                color: .Some(if on { p.on_accent } else { p.text })
+                animate: true
+            })
+            v.col("at${i}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: std.num.max<f32>(x, 0.0), top: std.num.max<f32>(y, 0.0), right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.button_box("item${i}", labels[i], .Fixed { pt: item }, .Fixed { pt: item }, item_sid, pick(i))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+        if n > 0u64 {
+            let hub_sid = v.style(ui.Style {
+                bg: .Some(ui.Color.clear())
+                hover_bg: .Some(p.on_accent.with_alpha(0.12))
+                corners: .Capsule
+                animate: true
+            })
+            v.col("at_center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                v.button_box("center", "", .Fixed { pt: hub * 2.0 }, .Fixed { pt: hub * 2.0 }, hub_sid, pick(sel))
+                v.describe(ui.SELECTABLE, labels[sel])
+            }
+        }
+    }
+}

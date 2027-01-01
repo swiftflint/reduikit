@@ -1,0 +1,65 @@
+/// Tag-shaped badges and status dots with semantic tone colors.
+namespace reduikit.components
+
+@derive(Copy, Eq) pub enum BadgeTone { Accent, Neutral, Ok, Warn, Danger, Link }
+
+priv fn badge_pair(tone: BadgeTone, p: reduikit.Palette) -> (ui.Color, ui.Color) {
+    match tone {
+        BadgeTone.Accent => (p.accent, p.on_accent)
+        BadgeTone.Neutral => (p.selected, p.text)
+        BadgeTone.Ok => (p.ok.with_alpha(0.18), p.ok)
+        BadgeTone.Warn => (p.warn.with_alpha(0.18), p.warn)
+        BadgeTone.Danger => (p.danger.with_alpha(0.18), p.danger)
+        BadgeTone.Link => (p.link.with_alpha(0.18), p.link)
+    }
+}
+
+pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, label: str, tone: BadgeTone, p: reduikit.Palette) {
+    let (bg, fg) = badge_pair(tone, p)
+    let st = v.style(ui.Style {
+        bg: .Some(bg)
+        radii: .Some(reduikit.drop(reduikit.R_TAG))
+        border_w: reduikit.edge(p)
+        border: .Some(fg)
+        pad: ui.Insets.xy(9.0, 3.0)
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, style: st }, |mut v| {
+        let text_st = v.style(ui.Style {
+            font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD)
+            color: .Some(fg)
+        })
+        v.text("label", label, text_st)
+    })
+}
+
+/// Live status with a mark whose shape changes with its tone, so colour is never the only cue.
+pub fn status_dot<Msg>(mut v: ui.View<Msg>, key: str, label: str, tone: BadgeTone, p: reduikit.Palette) {
+    let ink = if tone == BadgeTone.Accent { p.accent_ink } else if tone == BadgeTone.Neutral { p.muted } else { badge_pair(tone, p).1 }
+    // Tall pill, small drop, full drop, thin tall bar, flat bar or wide pill.
+    let (mark_w, mark_h): (f32, f32) = match tone {
+        BadgeTone.Accent => (6.0, 12.0)
+        BadgeTone.Neutral => (6.0, 6.0)
+        BadgeTone.Ok => (12.0, 12.0)
+        BadgeTone.Warn => (4.0, 14.0)
+        BadgeTone.Danger => (14.0, 4.0)
+        BadgeTone.Link => (14.0, 8.0)
+    }
+    let tile_sid = v.style(ui.Style {
+        bg: .Some(ink.with_alpha(0.20))
+        radii: .Some(reduikit.drop(12.0))
+        animate: true
+    })
+    let mark_sid = v.style(ui.Style {
+        bg: .Some(ink)
+        radii: .Some(reduikit.drop(std.num.min<f32>(mark_w, mark_h) * 0.5))
+        animate: true
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 9.0, align: .Center }) { mut v =>
+        v.row("tile", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: tile_sid }) { mut v =>
+            v.decorative()
+            v.rect("dot", ui.Box { w: .Fixed { pt: mark_w }, h: .Fixed { pt: mark_h }, style: mark_sid })
+            v.spring_size()
+        }
+        v.text("label", label, v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, p.text)))
+    }
+}

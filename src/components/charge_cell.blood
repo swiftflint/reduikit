@@ -1,0 +1,29 @@
+/// A battery whose liquid level charges up to a value.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn charge_cell<Msg>(mut v: ui.View<Msg>, key: str, level: f32, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let value = reduikit.fx.sat(level)
+    let w = reduikit.fx.extent(width, 240.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 120.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let y0 = h * 0.5
+        let l = w * 0.12
+        let m = w * 0.84
+        reduikit.fx.line(mut c, l, y0, m, y0, h * 0.56, p.selected)
+        reduikit.fx.line(mut c, w * 0.86, y0, w * 0.91, y0, h * 0.22, p.selected)
+        let e = l + (m - l) * value
+        for i in 0..14u64 {
+            let f = i.to_f32()
+            let ya = y0 - h * 0.24 + f * h * 0.48 / 14.0
+            let wv = reduikit.fx.sin(f * 0.6 + t * 4.0) * w * 0.012
+            reduikit.fx.line(mut c, l + 5.0, ya + h * 0.0171, reduikit.fx.most(e - 5.0 + wv, l + 6.0), ya + h * 0.0171, h * 0.036, p.accent)
+        }
+        for i in 0..6u64 {
+            let f = i.to_f32()
+            let u = reduikit.fx.fract(t * 0.35 + f * 0.17)
+            if l + u * (m - l) < e - 8.0 { reduikit.fx.disc(mut c, l + 6.0 + u * (m - l), y0 + (reduikit.fx.fract(f * 0.618) - 0.5) * h * 0.34, 2.0 + reduikit.fx.fract(f * 0.37) * 2.5, reduikit.fx.fade(p.on_accent, 0.5 * (1.0 - u))) }
+        }
+    })
+}

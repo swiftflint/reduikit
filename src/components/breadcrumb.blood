@@ -1,0 +1,28 @@
+/// Path back through parent pages. The last item is the current page.
+namespace reduikit.components
+
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, key: str, items: [str], p: reduikit.Palette, go: |u64| -> Msg) {
+    let n = items.len()
+    let here_sid = v.style(reduikit.ink(13.0, ui.FACE_SEMIBOLD, p.text))
+    let sep_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(2.5)) })
+    let link_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+        hover_color: .Some(p.text)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.text.with_alpha(0.08))
+        radii: .Some(reduikit.drop(7.0))
+        pad: ui.Insets.xy(8.0, 4.0)
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+        for i in 0..n {
+            if i + 1u64 == n {
+                v.text("here", items[i], here_sid)
+            } else {
+                v.button_box("c${i}", items[i], .Hug, .Hug, link_sid, go(i))
+                v.rect("s${i}", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fixed { pt: 5.0 }, style: sep_sid })
+                v.decorative()
+            }
+        }
+    }
+}

@@ -1,0 +1,38 @@
+/// Labelled columns. Picking a column highlights it.
+namespace reduikit.components
+
+pub fn bar_chart<Msg>(
+    mut v: ui.View<Msg>, key: str, labels: [str], values: [f32], selected: u64, h: f32,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let n = std.num.min(std.num.min(labels.len(), values.len()), 24u64)
+    if n == 0u64 { return }
+    let ch: f32 = if std.f32.is_finite(h) { std.num.clamp<f32>(h, 60.0, 600.0) } else { 160.0 }
+    let hi: f32 = 0.0
+    for i in 0..n { if std.f32.is_finite(values[i]) && values[i] > hi { hi = values[i] } }
+    let label_sid = v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center), color: .Some(p.muted) })
+    let label_on_sid = v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center), color: .Some(p.text) })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+        for i in 0..n {
+            let on = i == selected
+            let t = if hi > 0.0 { reduikit.unit(values[i] / hi) } else { 0.0 }
+            let bar_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.selected })
+                hover_bg: .Some(if on { p.accent } else { ui.Color.over_srgb(p.selected, p.accent, 0.4) })
+                radii: .Some(reduikit.drop(9.0))
+                inherit_hover: true
+                animate: true
+            })
+            v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                v.on_click(pick(i))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, labels[i])
+                v.col("track", ui.Box { w: .Fill, h: .Fixed { pt: ch } }) { mut v =>
+                    v.spacer("air", .Fill, .Fill)
+                    v.rect("bar", ui.Box { w: .Fill, h: .Fixed { pt: std.num.max<f32>(ch * t, 4.0) }, style: bar_sid })
+                    v.spring_size()
+                }
+                v.text_box("label", labels[i], .Fill, .Hug, if on { label_on_sid } else { label_sid })
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+/// Petals open and close in a turning flower.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn bloom_dial<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 240.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            for j in 0..12u64 {
+                let g = j.to_f32()
+                let a = g * reduikit.fx.TAU / 12.0 + t * (0.3 - f * 0.22) + f * 0.26
+                let r = w * (0.44 - f * 0.11) * (0.82 + 0.18 * reduikit.fx.sin(t * 1.5 + f * 1.4))
+                let s = 0.17 + 0.03 * f
+                reduikit.fx.tri(mut c, x0, y0, x0 + reduikit.fx.cos(a - s) * r * 0.7, y0 + reduikit.fx.sin(a - s) * r * 0.7, x0 + reduikit.fx.cos(a) * r, y0 + reduikit.fx.sin(a) * r, reduikit.fx.tint(i == 1u64, p.spark, reduikit.fx.blend(p.accent, p.on_accent, f * 0.2)))
+                reduikit.fx.tri(mut c, x0, y0, x0 + reduikit.fx.cos(a) * r, y0 + reduikit.fx.sin(a) * r, x0 + reduikit.fx.cos(a + s) * r * 0.7, y0 + reduikit.fx.sin(a + s) * r * 0.7, reduikit.fx.tint(i == 1u64, reduikit.fx.blend(p.spark, p.accent, 0.3), reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.25)))
+            }
+        }
+    })
+}

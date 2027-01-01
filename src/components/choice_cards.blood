@@ -1,0 +1,35 @@
+/// Pick one option from a row of cards, each with a short explanation.
+namespace reduikit.components
+
+pub fn choice_cards<Msg>(mut v: ui.View<Msg>, key: str, titles: [str], details: [str], selected: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    let n = std.num.min(titles.len(), 8u64)
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+        for i in 0..n {
+            let on = i == selected
+            let card_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent_soft } else { p.surface })
+                hover_bg: .Some(if on { p.accent_soft } else { p.raised })
+                border: .Some(if on { p.accent } else { p.border })
+                border_w: if on { 2.0 } else { p.border_w }
+                radii: .Some(reduikit.drop(18.0))
+                pad: ui.Insets.all(16.0)
+                animate: true
+            })
+            let mark_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.sunken })
+                border: .Some(if on { p.accent } else { p.faint })
+                border_w: 1.5
+                radii: .Some(reduikit.drop(8.0))
+                animate: true
+            })
+            v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_sid }) { mut v =>
+                v.on_click(pick(i))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, titles[i])
+                v.rect("mark", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, style: mark_sid })
+                v.decorative()
+                v.text("title", titles[i], v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, p.text)))
+                if i < details.len() { v.text("detail", details[i], v.style(reduikit.ink(12.5, ui.FACE_REGULAR, p.muted))) }
+            }
+        }
+    }
+}

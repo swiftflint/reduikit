@@ -1,0 +1,52 @@
+/// Code beside a solid red spine that carries the line numbers, with the copy action below it.
+namespace reduikit.components
+
+pub fn code_block<Msg>(
+    mut v: ui.View<Msg>, key: str, lang: str, lines: [str], p: reduikit.Palette, move copy: Msg
+) {
+    let count = std.num.min(lines.len(), 24u64)
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    let spine_sid = v.style(ui.Style { bg: .Some(p.accent), pad: ui.Insets.xy(0.0, 14.0) })
+    let num_sid = v.style(ui.Style {
+        font: ui.Font.aligned(13.0, ui.FACE_TABULAR_MONO, .Center)
+        color: .Some(p.on_accent)
+    })
+    let code_sid = v.style(reduikit.ink(13.0, ui.FACE_TABULAR_MONO, p.text))
+    let foot_sid = v.style(ui.Style { bg: .Some(p.raised), pad: ui.Insets { left: 18.0, top: 8.0, right: 8.0, bottom: 8.0 } })
+    let copy_id = v.scope_id().child(key).child("footer").child("copy")
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.selected, p.text)
+    let copy_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        hover_bg: hover_bg
+        pressed_bg: pressed_bg
+        radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+        pad: ui.Insets.xy(16.0, 6.0)
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(p.text)
+        focus_for: copy_id
+    })
+    let shown_lang = if lang.is_empty() { "Plain text" } else { lang }
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug }) { mut v =>
+        v.row("page", ui.Box { w: .Fill, h: .Hug, align: .Start }) { mut v =>
+            v.col("spine", ui.Box { w: .Fixed { pt: 44.0 }, h: .Hug, style: spine_sid }) { mut v =>
+                v.decorative()
+                for i in 0..count { v.text_box("num${i}", "${i + 1}", .Fill, .Fixed { pt: 24.0 }, num_sid) }
+            }
+            v.col("lines", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 14.0) }) { mut v =>
+                for i in 0..count { v.text_box("code${i}", lines[i], .Fill, .Fixed { pt: 24.0 }, code_sid) }
+            }
+        }
+        v.row("footer", ui.Box { style: foot_sid, w: .Fill, h: .Hug, align: .Center }) { mut v =>
+            v.text("lang", shown_lang, v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.muted)))
+            v.spacer("flex", .Fill, .Fixed { pt: 1.0 })
+            v.button_box("copy", "Copy code", .Hug, .Fixed { pt: 32.0 }, copy_sid, move copy)
+        }
+    }
+}

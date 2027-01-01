@@ -1,0 +1,66 @@
+/// An odometer. Each digit sits on its own drum, and the last drum turns red with `bump` (0 to 1).
+namespace reduikit.components
+
+pub fn counter<Msg>(mut v: ui.View<Msg>, key: str, value: i64, bump: f32, p: reduikit.Palette) {
+    let b = reduikit.unit(bump)
+    // Digits, last one first. Working on the signed value keeps the lowest i64 safe.
+    let digits: [i64; 20] = [0i64; 20]
+    let n: u64 = 0u64
+    let rest = value
+    while n < 20u64 && (rest != 0i64 || n == 0u64) {
+        let d = rest % 10i64
+        digits[n] = if d < 0i64 { 0i64 - d } else { d }
+        rest = rest / 10i64
+        n = n + 1u64
+    }
+    let dw: f32 = if n <= 7u64 { 46.0 } else if n <= 11u64 { 32.0 } else { 22.0 }
+    let dh = dw * 1.5
+    let size = dw * 0.95
+    let case_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(22.0))
+        pad: ui.Insets.all(12.0)
+    })
+    let minus_sid = v.style(ui.Style { font: ui.Font.sized(size, ui.FACE_BOLD), color: .Some(p.text) })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 3.0, align: .Center, style: case_sid }) { mut v =>
+        v.describe(0u8, "${value}")
+        if value < 0i64 {
+            v.text("minus", "−", minus_sid)
+        }
+        for k in 0..n {
+            let i = n - 1u64 - k
+            let last = i == 0u64
+            let drum = if last { p.accent } else { p.text }
+            let ink = if last { p.on_accent } else { p.bg }
+            let drum_sid = v.style(ui.Style {
+                bg: .Some(drum)
+                radii: .Some(reduikit.drop(9.0))
+                clip_children: true
+                scale: if last { 1.0 + 0.1 * b } else { 1.0 }
+                animate: true
+            })
+            let digit_sid = v.style(ui.Style { font: ui.Font.aligned(size, ui.FACE_BOLD, .Center), color: .Some(ink) })
+            v.stack_ix(k, ui.Box { w: .Fixed { pt: dw }, h: .Fixed { pt: dh }, style: drum_sid }) { mut v =>
+                v.decorative()
+                v.col("face", ui.Box { w: .Fill, h: .Fill, justify: .Center }) { mut v =>
+                    v.text_box("digit", "${digits[i]}", .Fill, .Hug, digit_sid)
+                }
+                // Shade towards the top and bottom makes the drum look round.
+                v.canvas("round", ui.Size { w: dw, h: dh }, |mut c, _| {
+                    for s in 0..4u64 {
+                        let y = s.to_f32() * dh * 0.055
+                        let dark = reduikit.fx.blend(drum, if last { reduikit.fx.deep(p) } else { p.bg }, 0.5).with_alpha(0.62 - s.to_f32() * 0.16)
+                        let hh = dh * 0.055
+                        reduikit.fx.quad(mut c, 0.0, y, dw, y, dw, y + hh, 0.0, y + hh, dark)
+                        reduikit.fx.quad(mut c, 0.0, dh - y - hh, dw, dh - y - hh, dw, dh - y, 0.0, dh - y, dark)
+                    }
+                })
+            }
+            if i > 0u64 && i % 3u64 == 0u64 {
+                v.spacer("gap${i}", .Fixed { pt: 5.0 }, .Fixed { pt: 1.0 })
+            }
+        }
+    }
+}

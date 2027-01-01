@@ -1,0 +1,115 @@
+/// A search panel with a solid red query field, tall results and a strip of key hints.
+/// The scrim owns `close`; the host binds Escape because one message cannot be moved twice.
+namespace reduikit.components
+
+priv fn palette_hint<Msg>(mut v: ui.View<Msg>, name: str, does: str, p: reduikit.Palette) {
+    let cap_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        radii: .Some(reduikit.drop(6.0))
+        pad: ui.Insets.xy(8.0, 2.0)
+    })
+    v.row(name, ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+        v.row("cap", ui.Box { w: .Hug, h: .Hug, style: cap_sid }) { mut v =>
+            v.text("name", name, v.style(reduikit.ink(12.0, ui.FACE_SEMIBOLD, p.text)))
+        }
+        v.text("does", does, v.style(reduikit.ink(13.0, ui.FACE_REGULAR, p.muted)))
+    }
+}
+
+pub fn command_palette<Msg>(
+    mut v: ui.View<Msg>, key: str, query: str, items: [str], selected: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg, move close: Msg
+) {
+    let stack_sid = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        animate: true
+    })
+    let scrim_sid = v.style(ui.Style {
+        bg: .Some(p.bg.with_alpha(0.74))
+        overlay: true
+    })
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(p.overlay)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        shadow_blur: 26.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.34
+        pad: ui.Insets.all(8.0)
+        overlay: true
+        blocks_input: true
+        clip_children: true
+    })
+    let query_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.xy(20.0, 0.0)
+    })
+    let cursor_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(2.0)) })
+    let typed = !query.is_empty()
+    let query_ink = v.style(reduikit.ink(21.0, if typed { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }, p.on_accent))
+    let sel = if items.len() == 0 { 0u64 } else { std.num.min(selected, items.len() - 1u64) }
+    let panel_w: f32 = if v.width() > 32.0 { std.num.min<f32>(540.0, v.width() - 32.0) } else { 540.0 }
+    // The query, hints and padding take about 130pt; short windows shrink the list instead.
+    let results_h: f32 = if v.height() > 0.0 { std.num.clamp<f32>(v.height() - 180.0, 80.0, 300.0) } else { 300.0 }
+
+    v.stack(key, ui.Box { style: stack_sid, w: .Fill, h: .Fill }) { mut v =>
+        v.rect("scrim", ui.Box { style: scrim_sid, w: .Fill, h: .Fill })
+        v.on_click(move close)
+        v.col("center", ui.Box.fill()) { mut v =>
+            v.spacer("top", .Fill, .Fill)
+            v.row("middle", ui.Box { h: .Hug }) { mut v =>
+                v.spacer("left", .Fill, .Fill)
+                v.col("panel", ui.Box { style: panel_sid, w: .Fixed { pt: panel_w }, gap: 8.0 }) { mut v =>
+                    v.row("query", ui.Box { style: query_sid, w: .Fill, h: .Fixed { pt: 62.0 }, align: .Center, gap: 4.0 }) { mut v =>
+                        if typed { v.text("query", query, query_ink) }
+                        v.rect("cursor", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 28.0 }, style: cursor_sid })
+                        v.decorative()
+                        if !typed { v.text("query", "Find a command", query_ink) }
+                    }
+                    if items.len() == 0 {
+                        v.col("empty", ui.Box { w: .Fill, h: .Hug, gap: 3.0, pad: ui.Insets.xy(20.0, 22.0) }) { mut v =>
+                            v.text("title", "Nothing matches that", v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.text)))
+                            v.text("hint", "Try a shorter word.", v.style(reduikit.ink(14.0, ui.FACE_REGULAR, p.muted)))
+                        }
+                    } else {
+                        v.scroll("results", ui.Box { w: .Fill, max_h: results_h }) { mut v =>
+                            v.col("rows", ui.Box { gap: 2.0 }) { mut v =>
+                                for i in 0..items.len() {
+                                    let on = i == sel
+                                    let row_sid = v.style(ui.Style {
+                                        bg: .Some(if on { p.selected } else { ui.Color.clear() })
+                                        hover_bg: .Some(if on { p.selected } else { p.raised })
+                                        radii: .Some(reduikit.drop(15.0))
+                                        pad: ui.Insets.xy(18.0, 0.0)
+                                    })
+                                    let bead_sid = v.style(ui.Style {
+                                        bg: .Some(if on { p.accent } else { p.selected })
+                                        radii: .Some(reduikit.drop(6.0))
+                                        animate: true
+                                    })
+                                    v.row_ix(i, ui.Box { style: row_sid, h: .Fixed { pt: 44.0 }, align: .Center, gap: 14.0 }) { mut v =>
+                                        v.on_click(pick(i))
+                                        v.rect("bead", ui.Box { style: bead_sid, w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 12.0 } })
+                                        v.decorative()
+                                        v.text("label", items[i], v.style(reduikit.ink(16.0, if on { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, p.text)))
+                                    }
+                                    v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                                }
+                            }
+                        }
+                    }
+                    v.row("hints", ui.Box { w: .Fill, h: .Hug, gap: 16.0, pad: ui.Insets { left: 12.0, top: 4.0, right: 12.0, bottom: 8.0 } }) { mut v =>
+                        palette_hint(mut v, "Arrows", "move", p)
+                        palette_hint(mut v, "Enter", "choose", p)
+                        palette_hint(mut v, "Esc", "close", p)
+                    }
+                }
+                v.spacer("right", .Fill, .Fill)
+            }
+            v.spacer("bottom", .Fill, .Fill)
+        }
+    }
+}

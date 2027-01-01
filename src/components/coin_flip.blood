@@ -1,0 +1,30 @@
+/// A thick coin flipping end over end.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn coin_flip<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let a = t * 2.4
+        let k = reduikit.fx.mag(reduikit.fx.cos(a))
+        let r = w * 0.3
+        let e = reduikit.fx.sin(a) * w * 0.05
+        for i in 0..32u64 {
+            let f = i.to_f32()
+            let q = f * reduikit.fx.TAU / 32.0
+            let z = q + reduikit.fx.TAU / 32.0
+            reduikit.fx.quad(mut c, x0 + reduikit.fx.cos(q) * r, y0 + reduikit.fx.sin(q) * r * k - e, x0 + reduikit.fx.cos(z) * r, y0 + reduikit.fx.sin(z) * r * k - e, x0 + reduikit.fx.cos(z) * r, y0 + reduikit.fx.sin(z) * r * k + e, x0 + reduikit.fx.cos(q) * r, y0 + reduikit.fx.sin(q) * r * k + e, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.5))
+        }
+        for i in 0..32u64 {
+            let f = i.to_f32()
+            let q = f * reduikit.fx.TAU / 32.0
+            let z = q + reduikit.fx.TAU / 32.0
+            let s = reduikit.fx.pick(reduikit.fx.cos(a) * reduikit.fx.sin(a) > 0.0, -e, e)
+            reduikit.fx.tri(mut c, x0, y0 + s, x0 + reduikit.fx.cos(q) * r, y0 + reduikit.fx.sin(q) * r * k + s, x0 + reduikit.fx.cos(z) * r, y0 + reduikit.fx.sin(z) * r * k + s, reduikit.fx.blend(p.accent, p.spark, 0.35 + k * 0.4))
+        }
+    })
+}

@@ -1,0 +1,84 @@
+/// Headless interaction tests for the v0.2 animated Red UI Kit components.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum AnimTestMsg {
+    Go
+    Pick(u64)
+    None
+}
+
+@derive(Copy)
+priv struct AnimTestState {
+    clicks: u64 = 0
+    picked: u64 = 999u64
+}
+
+priv fn anim_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn anim_on(mut s: AnimTestState, move msg: AnimTestMsg, move cmds: ui.Cmds<AnimTestMsg>) -> ui.Cmds<AnimTestMsg> {
+    match msg {
+        AnimTestMsg.Go => s.clicks += 1
+        AnimTestMsg.Pick(i) => s.picked = i
+        _ => {}
+    }
+    move cmds
+}
+
+priv fn mag_draw(_s: AnimTestState, mut v: ui.View<AnimTestMsg>) {
+    let p = anim_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        magnetic_button(mut v, "mag", "Donate", true, p, AnimTestMsg.Go)
+    }
+}
+
+priv fn dock_draw(_s: AnimTestState, mut v: ui.View<AnimTestMsg>) {
+    let p = anim_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        floating_dock(mut v, "dock", ["Home", "Feed", "Lab"], 9u64, p, |i| AnimTestMsg.Pick(i))
+    }
+}
+
+priv fn edge_draw(_s: AnimTestState, mut v: ui.View<AnimTestMsg>) {
+    let p = anim_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        number_ticker(mut v, "ticker_max", std.u64.MAX, "Total", p)
+        number_ticker(mut v, "ticker_zero", 0u64, "", p)
+        flip_words(mut v, "flip", "We are ", [], 99u64, p)
+        marquee(mut v, "mq", [], -3.0, -10.0, p)
+        magnetic_button(mut v, "mag", "Go", false, p, AnimTestMsg.Go)
+        spotlight_card(mut v, "card", "Title", "", true, p, |mut v| { v.label("Body") })
+        spotlight_navbar(mut v, "nav", "Red UI Kit", [], 99u64, -5.0, p, |i| AnimTestMsg.Pick(i))
+        floating_dock(mut v, "dock", [], 99u64, p, |i| AnimTestMsg.Pick(i))
+    }
+}
+
+test "magnetic button click sends its message" {
+    let s = AnimTestState {}
+    let w = ui.Scene.open<AnimTestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, mag_draw)
+    let id = ui.key("root").child("mag")
+    w.input_with(mut s, .Activate { id: id }, mag_draw, anim_on)
+    assert s.clicks == 1
+}
+
+test "floating dock clamps active and picks the activated label" {
+    let s = AnimTestState {}
+    let w = ui.Scene.open<AnimTestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, dock_draw)
+    let id = ui.key("root").child("dock").child("Feed").child("hit")
+    w.input_with(mut s, .Activate { id: id }, dock_draw, anim_on)
+    assert s.picked == 1u64
+}
+
+test "animated components survive empty inputs and extreme ticker values" {
+    let s = AnimTestState {}
+    let w = ui.Scene.open<AnimTestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, edge_draw)
+    assert true
+}

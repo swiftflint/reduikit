@@ -1,0 +1,42 @@
+/// Two stations joined by a wide pipe with a slug of liquid moving through it.
+/// The far station fills with colour when the slug arrives.
+namespace reduikit.components
+
+pub fn animated_beam<Msg>(mut v: ui.View<Msg>, key: str, from: str, to: str, phase: f32, p: reduikit.Palette) {
+    let t = reduikit.unit(phase)
+    let beam_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 232.0, 40.0, 200.0) } else { 200.0 }
+    let h: f32 = 56.0
+    let arrived = t > 0.9
+    let from_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(18.0))
+    })
+    let to_sid = v.style(ui.Style {
+        bg: .Some(if arrived { p.accent } else { p.selected })
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(18.0))
+        animate: true
+    })
+    let from_ink = v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, p.text))
+    let to_ink = v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, if arrived { p.on_accent } else { p.text }))
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: h }, align: .Center }) { mut v =>
+        v.row("from", ui.Box { w: .Fixed { pt: 96.0 }, h: .Fill, align: .Center, justify: .Center, style: from_sid }) { mut v => v.text("label", from, from_ink) }
+        v.canvas("beam", ui.Size { w: beam_w, h }, |mut c, _| {
+            let y = h * 0.5
+            reduikit.fx.line(mut c, 0.0, y, beam_w, y, 18.0, p.selected)
+            for i in 0..9u64 {
+                let back = (8u64 - i).to_f32()
+                let x = t * (beam_w + 54.0) - 6.0 - back * 6.0
+                let r = 8.0 - back * 0.6
+                if x > r && x < beam_w - r {
+                    reduikit.fx.disc(mut c, x, y, r, reduikit.fx.blend(p.accent, p.spark, back / 8.0))
+                }
+            }
+        })
+        v.decorative()
+        v.row("to", ui.Box { w: .Fixed { pt: 96.0 }, h: .Fill, align: .Center, justify: .Center, style: to_sid }) { mut v => v.text("label", to, to_ink) }
+    }
+}

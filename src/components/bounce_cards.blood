@@ -1,0 +1,46 @@
+/// A stack of thick tiles seen from above. `spread` (0 to 1) pulls them apart and `pressed` lifts the top one.
+namespace reduikit.components
+
+// One tile: a lit top, two shaded sides. Six triangles.
+priv fn bounce_tile(mut c: ui.canvas.Ctx, x: f32, y: f32, a: f32, thick: f32, ink: ui.Color, dark: ui.Color) {
+    let b = a * 0.56
+    reduikit.fx.quad(mut c, x - a, y, x, y + b, x, y + b + thick, x - a, y + thick, reduikit.fx.blend(ink, dark, 0.28))
+    reduikit.fx.quad(mut c, x, y + b, x + a, y, x + a, y + thick, x, y + b + thick, reduikit.fx.blend(ink, dark, 0.48))
+    reduikit.fx.quad(mut c, x - a, y, x, y - b, x + a, y, x, y + b, ink)
+}
+
+pub fn bounce_cards<Msg>(mut v: ui.View<Msg>, key: str, spread: f32, pressed: bool, p: reduikit.Palette, move toggle: Msg) {
+    let s = reduikit.unit(spread)
+    let w: f32 = 320.0
+    let h: f32 = 350.0
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.on_click(move toggle)
+        v.describe(if pressed { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "Stack of tiles")
+        v.col("art", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("tiles", ui.Size { w, h }, |mut c, _| {
+                let tones: [ui.Color; 5] = [p.text, p.cool, p.spark, p.selected, p.accent]
+                let dark = reduikit.fx.deep(p)
+                let step = 15.0 + 25.0 * s
+                let x = w * 0.5
+                let y: f32 = 256.0 + (1.0 - s) * -20.0
+                for i in 0..5u64 {
+                    let lift: f32 = if pressed && i == 4u64 { 18.0 } else { 0.0 }
+                    let sway = s * 7.0 * (reduikit.agent_dots.seeded(i + 6u64) - 0.5)
+                    bounce_tile(mut c, x + sway, y - i.to_f32() * step - lift, 118.0, 13.0, tones[i], dark)
+                    if i == 4u64 {
+                        // A drop lying flat on the top tile.
+                        let ty = y - 4.0 * step - lift
+                        let px = x + sway + 6.0
+                        for k in 0..12u64 {
+                            let a0 = k.to_f32() * reduikit.fx.TAU / 12.0
+                            let a1 = (k + 1u64).to_f32() * reduikit.fx.TAU / 12.0
+                            reduikit.fx.tri(mut c, px, ty + 4.0, px + reduikit.fx.cos(a0) * 31.0, ty + 4.0 + reduikit.fx.sin(a0) * 18.0, px + reduikit.fx.cos(a1) * 31.0, ty + 4.0 + reduikit.fx.sin(a1) * 18.0, p.on_accent)
+                        }
+                        reduikit.fx.tri(mut c, px - 29.0, ty + 9.0, px - 2.0, ty - 14.0, px - 54.0, ty - 16.0, p.on_accent)
+                    }
+                }
+            })
+        }
+    }
+}
