@@ -45,7 +45,8 @@ python3 registry/add.py --registry https://swiftflint.github.io/reduikit --list
 
 ### Option B — Add the whole package
 ```sh
-blood pkg add github:swiftflint/reduikit
+blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb
+blood pkg add github:swiftflint/reduikit --branch main --allow-ffi --allow-callback blood_ui_live_relayout_cb
 ```
 
 ### Exact `package.blood` dependencies

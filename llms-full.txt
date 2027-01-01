@@ -14,7 +14,8 @@
 
 ### Option A — Add as a Blood package
 ```sh
-blood pkg add github:swiftflint/reduikit
+blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb
+blood pkg add github:swiftflint/reduikit --branch main --allow-ffi --allow-callback blood_ui_live_relayout_cb
 ```
 
 ### Option B — Copy only the components you need (zero runtime dependency)
