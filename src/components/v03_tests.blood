@@ -1,0 +1,86 @@
+// Headless interaction tests for the v0.3 first-half signature components.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum V03TestMsg {
+    Go
+    Pick(u64)
+}
+
+@derive(Copy)
+priv struct V03TestState {
+    clicks: u64 = 0
+    picked: u64 = 999u64
+}
+
+priv fn v03_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn v03_on(mut s: V03TestState, move msg: V03TestMsg, move cmds: ui.Cmds<V03TestMsg>) -> ui.Cmds<V03TestMsg> {
+    match msg {
+        V03TestMsg.Go => s.clicks += 1
+        V03TestMsg.Pick(i) => s.picked = i
+    }
+    move cmds
+}
+
+priv fn v03_liquid_draw(_s: V03TestState, mut v: ui.View<V03TestMsg>) {
+    let p = v03_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        liquid_button(mut v, "liquid", "Donate", 2u64, false, p, V03TestMsg.Go)
+    }
+}
+
+priv fn v03_grid_draw(_s: V03TestState, mut v: ui.View<V03TestMsg>) {
+    let p = v03_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        highlight_grid(mut v, "grid", ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"], 1u64, p, |i| V03TestMsg.Pick(i))
+    }
+}
+
+priv fn v03_edge_draw(_s: V03TestState, mut v: ui.View<V03TestMsg>) {
+    let p = v03_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        typing_animation(mut v, "type_empty", "", 0u64, p)
+        typing_animation(mut v, "type_max", "Café — Blood", std.u64.MAX, p)
+        typing_animation(mut v, "type_mid", "Red UI Kit", 3u64, p)
+        animated_list(mut v, "list_empty", [], 5u64, p)
+        animated_list(mut v, "list_max", ["One", "Two"], std.u64.MAX, p)
+        animated_list(mut v, "list_zero", ["A", "B", "C"], 0u64, p)
+        ascii_glitch_ripple(mut v, "glitch_empty", "", 9u64, true, p)
+        ascii_glitch_ripple(mut v, "glitch_utf8", "Café — 血液", std.u64.MAX, true, p)
+        animated_beam(mut v, "beam_nan", "A", "B", -5.0, p)
+        animated_beam(mut v, "beam_max", "A", "B", std.u64.MAX.to_f32(), p)
+        highlight_grid(mut v, "grid_empty", [], 99u64, p, |i| V03TestMsg.Pick(i))
+        liquid_button(mut v, "liquid_pressed", "Go", std.u64.MAX, true, p, V03TestMsg.Go)
+    }
+}
+
+test "liquid button click sends its message" {
+    let s = V03TestState {}
+    let w = ui.Scene.open<V03TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v03_liquid_draw)
+    let id = ui.key("root").child("liquid").child("hit")
+    w.input_with(mut s, .Activate { id: id }, v03_liquid_draw, v03_on)
+    assert s.clicks == 1
+}
+
+test "highlight grid pick sends the activated cell index" {
+    let s = V03TestState {}
+    let w = ui.Scene.open<V03TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v03_grid_draw)
+    let id = ui.key("root").child("grid").child("cells").child("r0").child("cell1")
+    w.input_with(mut s, .Activate { id: id }, v03_grid_draw, v03_on)
+    assert s.picked == 1u64
+}
+
+test "typing animation and animated list survive empty and extreme inputs" {
+    let s = V03TestState {}
+    let w = ui.Scene.open<V03TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v03_edge_draw)
+    assert true
+}

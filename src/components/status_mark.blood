@@ -1,0 +1,73 @@
+/// A drop that shows how a job is going.
+/// `status`: 0 waiting, 1 running (fills with `progress`), 2 done, 3 failed (cracked), 4 cancelled (a puddle).
+namespace reduikit.components
+
+pub fn status_mark<Msg>(mut v: ui.View<Msg>, key: str, status: u32, progress: f32, label: str, p: reduikit.Palette) {
+    let st = std.num.min(status, 4u32)
+    let pr = reduikit.unit(progress)
+    let text = if label != "" {
+        label
+    } else if st == 0u32 {
+        "Waiting"
+    } else if st == 1u32 {
+        "Running"
+    } else if st == 2u32 {
+        "Done"
+    } else if st == 3u32 {
+        "Failed"
+    } else {
+        "Cancelled"
+    }
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(17.0, ui.FACE_SEMIBOLD)
+        color: .Some(if st == 3u32 { p.danger } else if st == 0u32 || st == 4u32 { p.muted } else { p.text })
+        animate: true
+    })
+    let pct_sid = v.style(ui.Style { font: ui.Font.sized(17.0, ui.FACE_BOLD), color: .Some(p.accent_ink) })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, gap: 12.0, align: .Center }) { mut v =>
+        v.canvas("mark", ui.Size { w: 36.0, h: 46.0 }, |mut c, _| {
+            let x: f32 = 18.0
+            let y: f32 = 29.0
+            let r: f32 = 13.0
+            if st == 4u32 {
+                // Spilled.
+                reduikit.fx.line(mut c, x - 10.0, y + 9.0, x + 10.0, y + 9.0, 7.0, p.faint)
+                reduikit.fx.disc(mut c, x - 10.0, y + 9.0, 3.5, p.faint)
+                reduikit.fx.disc(mut c, x + 10.0, y + 9.0, 3.5, p.faint)
+                reduikit.fx.disc(mut c, x + 13.0, y - 1.0, 2.4, p.faint)
+            } else {
+                let body = if st == 2u32 { p.ok } else if st == 3u32 { p.danger } else { p.selected }
+                reduikit.fx.drop(mut c, x, y, r, body)
+                if st == 0u32 {
+                    for i in 0..3u64 { reduikit.fx.disc(mut c, x - 5.5 + i.to_f32() * 5.5, y + 1.0, 1.9, p.muted) }
+                } else if st == 1u32 {
+                    // Liquid, drawn as thin level lines that follow the outline.
+                    let full = r * 3.0
+                    for i in 0..26u64 {
+                        let up = (i.to_f32() + 0.5) * 1.5
+                        if up <= full * pr {
+                            let ly = y + r - up
+                            let d = ly - y
+                            let half = if d > -r * 0.5 { reduikit.fx.sqrt(r * r - d * d) } else { (d + r * 2.0) * 0.577 }
+                            reduikit.fx.line(mut c, x - half, ly, x + half, ly, 1.7, p.accent)
+                        }
+                    }
+                } else if st == 2u32 {
+                    reduikit.fx.line(mut c, x - 5.5, y, x - 1.5, y + 4.5, 3.2, p.surface)
+                    reduikit.fx.line(mut c, x - 1.5, y + 4.5, x + 6.0, y - 4.5, 3.2, p.surface)
+                } else {
+                    reduikit.fx.line(mut c, x + 1.0, y - r * 1.8, x - 3.5, y - 7.0, 3.0, p.surface)
+                    reduikit.fx.line(mut c, x - 3.5, y - 7.0, x + 3.5, y - 1.0, 3.0, p.surface)
+                    reduikit.fx.line(mut c, x + 3.5, y - 1.0, x - 2.0, y + 5.0, 3.0, p.surface)
+                    reduikit.fx.line(mut c, x - 2.0, y + 5.0, x + 1.0, y + r + 1.0, 3.0, p.surface)
+                }
+            }
+        })
+        v.decorative()
+        v.text("label", text, label_sid)
+        if st == 1u32 {
+            let pct = (pr * 100.0 + 0.5).to_u64()
+            v.text("pct", "${pct}%", pct_sid)
+        }
+    }
+}

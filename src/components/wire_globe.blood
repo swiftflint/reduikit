@@ -1,0 +1,45 @@
+/// A turning globe with cities and arcs between them.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn wire_globe<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 240.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let r = w * 0.4
+        reduikit.fx.disc(mut c, x0, y0, r, p.surface)
+        for i in 0..7u64 {
+            let f = i.to_f32()
+            let la = (f - 3.0) * 0.42
+            for j in 0..16u64 {
+                let g = j.to_f32()
+                let a = g * reduikit.fx.TAU / 16.0 + t * 0.5
+                let b = a + reduikit.fx.TAU / 16.0
+                let k = reduikit.fx.sin((a + b) * 0.5) * reduikit.fx.cos(la)
+                if k > 0.0 { reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a) * reduikit.fx.cos(la) * r, y0 + reduikit.fx.sin(la) * r, x0 + reduikit.fx.cos(b) * reduikit.fx.cos(la) * r, y0 + reduikit.fx.sin(la) * r, 1.4, reduikit.fx.fade(p.accent_ink, 0.15 + k * 0.6)) }
+            }
+        }
+        for i in 0..10u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 10.0 + t * 0.5
+            if reduikit.fx.sin(a) > 0.0 {
+                for j in 0..8u64 {
+                    let g = j.to_f32()
+                    let u = (g - 4.0) * 0.3926991
+                    let q = u + 0.3926991
+                    reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a) * reduikit.fx.cos(u) * r, y0 + reduikit.fx.sin(u) * r, x0 + reduikit.fx.cos(a) * reduikit.fx.cos(q) * r, y0 + reduikit.fx.sin(q) * r, 1.4, reduikit.fx.fade(p.accent_ink, 0.15 + reduikit.fx.sin(a) * 0.5))
+                }
+            }
+        }
+        for i in 0..9u64 {
+            let f = i.to_f32()
+            let a = f * 2.4 + t * 0.5
+            let la = reduikit.fx.sin(f * 5.1) * 0.9
+            if reduikit.fx.sin(a) > 0.1 { reduikit.fx.disc(mut c, x0 + reduikit.fx.cos(a) * reduikit.fx.cos(la) * r, y0 + reduikit.fx.sin(la) * r, w * (0.014 + 0.006 * reduikit.fx.sin(t * 3.0 + f)), reduikit.fx.tint(i % 3u64 == 0u64, p.spark, p.accent)) }
+        }
+        reduikit.fx.arc(mut c, x0, y0, r, 0.0, reduikit.fx.TAU, 2.0, p.accent)
+    })
+}

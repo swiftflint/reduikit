@@ -1,0 +1,83 @@
+// Headless render and clamp tests for the v0.4 standout Aceternity translations.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum V04TestMsg {
+    Go
+}
+
+@derive(Copy)
+priv struct V04TestState {
+    clicks: u64 = 0
+}
+
+priv fn v04_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn v04_on(mut s: V04TestState, move msg: V04TestMsg, move cmds: ui.Cmds<V04TestMsg>) -> ui.Cmds<V04TestMsg> {
+    match msg {
+        V04TestMsg.Go => s.clicks += 1
+    }
+    move cmds
+}
+
+priv fn v04_render_draw(_s: V04TestState, mut v: ui.View<V04TestMsg>) {
+    let p = v04_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        tilt_card(mut v, "tilt", "Depth", "Layered plate", 2u64, p, |mut v| { v.label("Body") })
+        comet_card(mut v, "comet", "Streak", 4u64, p, |mut v| { v.label("Body") })
+        ascii_art(mut v, "ascii", ["AB##", "C@D*"], 7u64, p)
+        cards_block(mut v, "cards", ["One", "Two"], ["A", "B"], p)
+        footer_four_grids(mut v, "footer", "Red UI Kit", ["Docs"], ["A", "B"], p)
+    }
+}
+
+priv fn v04_edge_draw(_s: V04TestState, mut v: ui.View<V04TestMsg>) {
+    let p = v04_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        text_hover_effect(mut v, "hover_empty", "", std.u64.MAX, p)
+        text_hover_effect(mut v, "hover_utf8", "Café — 血液", std.u64.MAX, p)
+        text_hover_effect(mut v, "hover_zero", "Red UI Kit", 0u64, p)
+        text_hover_effect(mut v, "hover_mid", "Red UI Kit", 2u64, p)
+        ascii_art(mut v, "ascii_empty", [], 0u64, p)
+        cards_block(mut v, "cards_empty", [], [], p)
+        footer_four_grids(mut v, "footer_empty", "Red UI Kit", [], [], p)
+    }
+}
+
+priv fn v04_clamp_draw(_s: V04TestState, mut v: ui.View<V04TestMsg>) {
+    let p = v04_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 480.0 } }) { mut v =>
+        draggable_card(mut v, "drag_max", "Max", std.u64.MAX.to_f32(), std.u64.MAX.to_f32(), p)
+        draggable_card(mut v, "drag_min", "Min", -9999.0, -9999.0, p)
+        container_text_flip(mut v, "flip_zero", "Front", "Back", -5.0, p)
+        container_text_flip(mut v, "flip_max", "Front", "Back", std.u64.MAX.to_f32(), p)
+        container_text_flip(mut v, "flip_mid", "Front", "Back", 0.75, p)
+        container_text_flip(mut v, "flip_empty", "", "", 0.5, p)
+    }
+}
+
+test "tilt card and comet card render with body closures" {
+    let s = V04TestState {}
+    let w = ui.Scene.open<V04TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v04_render_draw)
+    assert true
+}
+
+test "text hover effect survives empty, UTF-8, and extreme hover indices" {
+    let s = V04TestState {}
+    let w = ui.Scene.open<V04TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v04_edge_draw)
+    assert true
+}
+
+test "draggable card and container text flip clamp extreme offsets and progress" {
+    let s = V04TestState {}
+    let w = ui.Scene.open<V04TestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v04_clamp_draw)
+    assert true
+}

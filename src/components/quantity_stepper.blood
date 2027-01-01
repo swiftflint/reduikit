@@ -1,0 +1,14 @@
+/// Number with minus and plus buttons, held between a minimum and maximum.
+namespace reduikit.components
+
+pub fn quantity_stepper<Msg>(mut v: ui.View<Msg>, key: str, value: u64, min: u64, max: u64, p: reduikit.Palette, change: |u64| -> Msg) {
+    let hi = std.num.max(min, max)
+    let now = std.num.clamp<u64>(value, min, hi)
+    let shell_sid = v.style(ui.Style { bg: .Some(p.sunken), border: .Some(p.border), border_w: p.border_w, radii: .Some(reduikit.drop(14.0)), pad: ui.Insets.all(4.0) })
+    let num_sid = v.style(ui.Style { font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center), color: .Some(p.text) })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 2.0, align: .Center, style: shell_sid }) { mut v =>
+        button(mut v, "less", "−", ButtonSpec { kind: .Secondary, disabled: now == min }, p, change(if now > min { now - 1u64 } else { min }))
+        v.text_box("value", "${now}", .Fixed { pt: 48.0 }, .Hug, num_sid)
+        button(mut v, "more", "+", ButtonSpec { kind: .Secondary, disabled: now == hi }, p, change(std.num.min(now + 1u64, hi)))
+    }
+}

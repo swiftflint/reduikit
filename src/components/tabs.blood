@@ -1,0 +1,52 @@
+namespace reduikit.components
+
+pub fn tabs<Msg>(
+    mut v: ui.View<Msg>, key: str, labels: [str], selected: u64, width: f32,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    // Sliding choice plate behind static hit targets, adapted from ui.kit.segments_shell.
+    if labels.len() == 0u64 || !std.f32.is_finite(width) || width <= 4.0 { return }
+    let count = labels.len()
+    let sel = std.num.min(selected, count - 1u64)
+    let shown_w = if v.width() > 36.0 { std.num.min<f32>(width, v.width() - 32.0) } else { width }
+    let item_w = (shown_w - 4.0) / count.to_f32()
+    let shell_sid = v.style(ui.Style {
+        radii: .Some(reduikit.drop(11.0))
+        pad: ui.Insets.xy(2.0, 2.0)
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+    })
+    let plate_sid = v.style(ui.Style {
+        radii: .Some(reduikit.drop(8.0))
+        bg: .Some(p.accent)
+        animate: true
+    })
+
+    v.stack(key, ui.Box { style: shell_sid, w: .Fixed { pt: shown_w }, h: .Fixed { pt: 40.0 } }) { mut v =>
+        v.row("rail", ui.Box.fill()) { mut v =>
+            v.decorative()
+            v.spacer("left", .Fixed { pt: sel.to_f32() * item_w }, .Fill)
+            v.stack("plate", ui.Box { w: .Fixed { pt: item_w }, h: .Fill }) { mut v =>
+                v.decorative()
+                v.rect("choice", ui.Box { style: plate_sid, w: .Fill, h: .Fill })
+            }
+        }
+        v.row("items", ui.Box.fill()) { mut v =>
+            for i in 0..count {
+                let is_sel = i == sel
+                let id = v.scope_id().child(labels[i])
+                let item_sid = v.style(ui.Style {
+                    font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+                    focus_for: id
+                    radii: .Some(reduikit.drop(8.0))
+                    bg: .Some(ui.Color.clear())
+                    hover_bg: .Some(if is_sel { ui.Color.clear() } else { p.text.with_alpha(0.08) })
+                    color: .Some(if is_sel { p.on_accent } else { p.muted })
+                })
+                v.button_box(labels[i], labels[i], .Fixed { pt: item_w }, .Fill, item_sid, pick(i))
+                v.describe(if is_sel { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+    }
+}

@@ -1,0 +1,54 @@
+/// A small area chart with a flat fill, a firm line and a drop on the latest value.
+/// Up to 48 points. Numbers that are not finite sit on the floor.
+namespace reduikit.components
+
+pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f32, p: reduikit.Palette) {
+    let req_w = if std.f32.is_finite(w) && w > 4.0 { w } else { 64.0 }
+    let safe_w = if v.width() > 36.0 { std.num.min<f32>(req_w, v.width() - 32.0) } else { req_w }
+    let safe_h = if std.f32.is_finite(h) && h > 4.0 { h } else { 28.0 }
+    let count = std.num.min(values.len(), 48u64)
+
+    let lo: f32 = 0.0
+    let hi: f32 = 0.0
+    let seen: bool = false
+    for i in 0..count {
+        let x = values[i]
+        if std.f32.is_finite(x) {
+            if !seen {
+                lo = x
+                hi = x
+                seen = true
+            } else {
+                if x < lo { lo = x }
+                if x > hi { hi = x }
+            }
+        }
+    }
+    let span = hi - lo
+    let level: bool = count < 2u64 || !seen || span <= 0.000001
+    // Heights from 0 to 1, worked out here so the canvas only draws.
+    let ys: [f32; 48] = [0.5; 48]
+    if !level {
+        for i in 0..count { ys[i] = if std.f32.is_finite(values[i]) { reduikit.unit((values[i] - lo) / span) } else { 0.0 } }
+    }
+    let points: u64 = if level { 2u64 } else { count }
+    let bead = std.num.clamp<f32>(safe_h * 0.11, 2.0, 7.0)
+    v.canvas(key, ui.Size { w: safe_w, h: safe_h }, |mut c, _| {
+        let step = (safe_w - bead * 2.0) / (points - 1u64).to_f32()
+        let top = bead * 2.0 + 1.0
+        let drop_h = reduikit.fx.most(safe_h - top - bead - 1.0, 1.0)
+        for i in 0..points - 1u64 {
+            let xa = i.to_f32() * step
+            let xb = xa + step
+            let ya = top + (1.0 - ys[i]) * drop_h
+            let yb = top + (1.0 - ys[i + 1u64]) * drop_h
+            reduikit.fx.quad(mut c, xa, ya, xb, yb, xb, safe_h, xa, safe_h, p.accent_soft)
+            reduikit.fx.line(mut c, xa, ya, xb, yb, std.num.clamp<f32>(safe_h * 0.05, 1.5, 4.0), if level { p.muted } else { p.accent })
+        }
+        let xe = (points - 1u64).to_f32() * step
+        let ye = top + (1.0 - ys[points - 1u64]) * drop_h
+        reduikit.fx.disc(mut c, xe, ye, bead + 1.5, p.accent)
+        reduikit.fx.disc(mut c, xe, ye, bead * 0.6, p.spark)
+    })
+    v.decorative()
+}

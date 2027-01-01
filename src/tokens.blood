@@ -1,0 +1,226 @@
+// Red UI Kit colour tokens: six palettes sharing one set of semantic roles.
+// Body and status inks meet WCAG AA on `surface` and `raised`; `on_accent` is the only ink on
+// accent fills, and `accent_ink` is the accent for text and thin marks on surfaces.
+namespace reduikit
+
+@derive(Copy, Eq) pub enum Pack { Safelight, Paper, Graphite, Rosewood, HighContrast, Midnight }
+
+pub struct Palette {
+    pub bg: ui.Color,
+    pub sunken: ui.Color,
+    pub surface: ui.Color,
+    pub raised: ui.Color,
+    pub overlay: ui.Color,
+    pub selected: ui.Color,
+    pub border: ui.Color,
+    pub subtle: ui.Color,
+    pub text: ui.Color,
+    pub muted: ui.Color,
+    pub faint: ui.Color,
+    pub accent: ui.Color,
+    pub on_accent: ui.Color,
+    pub accent_ink: ui.Color,
+    // Bright second and third fills, for charts and motion. Not for text.
+    pub spark: ui.Color,
+    pub cool: ui.Color,
+    pub accent_soft: ui.Color,
+    pub link: ui.Color,
+    pub ok: ui.Color,
+    pub warn: ui.Color,
+    pub danger: ui.Color,
+    pub border_w: f32
+}
+
+pub fn palette(theme: ui.tokens.Theme, pack: Pack) -> Palette {
+    match pack {
+        Pack.Safelight => match theme {
+            ui.tokens.Theme.Dark => safelight()
+            ui.tokens.Theme.Light => paper()
+        }
+        Pack.Paper => paper()
+        Pack.Graphite => graphite()
+        Pack.Rosewood => rosewood()
+        Pack.HighContrast => high_contrast()
+        Pack.Midnight => midnight()
+    }
+}
+
+// Blood red on near-black. The default.
+priv fn safelight() -> Palette {
+    let surface = ui.Color.from_rgb(0x1b0307u32, 1.0)
+    let accent = ui.Color.from_rgb(0xd00a17u32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0x0d0002u32, 1.0)
+        sunken: ui.Color.from_rgb(0x060001u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0x2a060du32, 1.0)
+        overlay: ui.Color.from_rgb(0x2a060du32, 1.0)
+        selected: ui.Color.from_rgb(0x400a14u32, 1.0)
+        border: ui.Color.from_rgb(0x651823u32, 1.0)
+        subtle: ui.Color.from_rgb(0x651823u32, 0.40)
+        text: ui.Color.from_rgb(0xfff1efu32, 1.0)
+        muted: ui.Color.from_rgb(0xd6a5a4u32, 1.0)
+        faint: ui.Color.from_rgb(0xb07e80u32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0xffffffu32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xff6f69u32, 1.0)
+        spark: ui.Color.from_rgb(0xffb627u32, 1.0)
+        cool: ui.Color.from_rgb(0x7cc4ffu32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0xffb9a0u32, 1.0)
+        ok: ui.Color.from_rgb(0x8fd9a0u32, 1.0)
+        warn: ui.Color.from_rgb(0xffc25cu32, 1.0)
+        danger: ui.Color.from_rgb(0xff9e9au32, 1.0)
+        border_w: 1.0
+    }
+}
+
+// Rose-tinted daylight with cherry ink.
+priv fn paper() -> Palette {
+    let surface = ui.Color.from_rgb(0xffffffu32, 1.0)
+    let accent = ui.Color.from_rgb(0xc4000fu32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0xfff7f6u32, 1.0)
+        sunken: ui.Color.from_rgb(0xfbe9e7u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0xfbe4e1u32, 1.0)
+        overlay: ui.Color.from_rgb(0xffffffu32, 1.0)
+        selected: ui.Color.from_rgb(0xf6d0ccu32, 1.0)
+        border: ui.Color.from_rgb(0xd99a98u32, 1.0)
+        subtle: ui.Color.from_rgb(0xd99a98u32, 0.40)
+        text: ui.Color.from_rgb(0x33070fu32, 1.0)
+        muted: ui.Color.from_rgb(0x7a3f47u32, 1.0)
+        faint: ui.Color.from_rgb(0x8a5860u32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0xffffffu32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xa60011u32, 1.0)
+        spark: ui.Color.from_rgb(0xffb020u32, 1.0)
+        cool: ui.Color.from_rgb(0x4aa8f0u32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0x9a2b0cu32, 1.0)
+        ok: ui.Color.from_rgb(0x1d6a3au32, 1.0)
+        warn: ui.Color.from_rgb(0x7d4c00u32, 1.0)
+        danger: ui.Color.from_rgb(0xa31515u32, 1.0)
+        border_w: 1.0
+    }
+}
+
+// Neutral grey for dense developer tools.
+priv fn graphite() -> Palette {
+    let surface = ui.Color.from_rgb(0x212326u32, 1.0)
+    let accent = ui.Color.from_rgb(0xd8141fu32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0x17181au32, 1.0)
+        sunken: ui.Color.from_rgb(0x101113u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0x2b2e32u32, 1.0)
+        overlay: ui.Color.from_rgb(0x2b2e32u32, 1.0)
+        selected: ui.Color.from_rgb(0x383c41u32, 1.0)
+        border: ui.Color.from_rgb(0x4b5057u32, 1.0)
+        subtle: ui.Color.from_rgb(0x4b5057u32, 0.40)
+        text: ui.Color.from_rgb(0xf0f1f2u32, 1.0)
+        muted: ui.Color.from_rgb(0xb0b4b9u32, 1.0)
+        faint: ui.Color.from_rgb(0x949aa1u32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0xffffffu32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xff7d77u32, 1.0)
+        spark: ui.Color.from_rgb(0xffc04au32, 1.0)
+        cool: ui.Color.from_rgb(0x86b8ffu32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0x9cc3f5u32, 1.0)
+        ok: ui.Color.from_rgb(0x83d69au32, 1.0)
+        warn: ui.Color.from_rgb(0xf0bd5eu32, 1.0)
+        danger: ui.Color.from_rgb(0xffa09au32, 1.0)
+        border_w: 1.0
+    }
+}
+
+// Warm brown with a fired-orange red.
+priv fn rosewood() -> Palette {
+    let surface = ui.Color.from_rgb(0x2f1b14u32, 1.0)
+    let accent = ui.Color.from_rgb(0xcf2a18u32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0x21120du32, 1.0)
+        sunken: ui.Color.from_rgb(0x190c08u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0x3d251cu32, 1.0)
+        overlay: ui.Color.from_rgb(0x3d251cu32, 1.0)
+        selected: ui.Color.from_rgb(0x503226u32, 1.0)
+        border: ui.Color.from_rgb(0x6b4636u32, 1.0)
+        subtle: ui.Color.from_rgb(0x6b4636u32, 0.40)
+        text: ui.Color.from_rgb(0xfbeee4u32, 1.0)
+        muted: ui.Color.from_rgb(0xd2b3a0u32, 1.0)
+        faint: ui.Color.from_rgb(0xb08d76u32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0xffffffu32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xff8b70u32, 1.0)
+        spark: ui.Color.from_rgb(0xffc15cu32, 1.0)
+        cool: ui.Color.from_rgb(0x8fd0c4u32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0xf3c58bu32, 1.0)
+        ok: ui.Color.from_rgb(0xa6cf8au32, 1.0)
+        warn: ui.Color.from_rgb(0xf3c058u32, 1.0)
+        danger: ui.Color.from_rgb(0xff9c8cu32, 1.0)
+        border_w: 1.0
+    }
+}
+
+// Black, white and 2pt outlines for accessibility.
+priv fn high_contrast() -> Palette {
+    let surface = ui.Color.from_rgb(0x000000u32, 1.0)
+    let accent = ui.Color.from_rgb(0xff3b3bu32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0x000000u32, 1.0)
+        sunken: ui.Color.from_rgb(0x000000u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0x1a1a1au32, 1.0)
+        overlay: ui.Color.from_rgb(0x1a1a1au32, 1.0)
+        selected: ui.Color.from_rgb(0x333333u32, 1.0)
+        border: ui.Color.from_rgb(0xffffffu32, 1.0)
+        subtle: ui.Color.from_rgb(0xffffffu32, 0.55)
+        text: ui.Color.from_rgb(0xffffffu32, 1.0)
+        muted: ui.Color.from_rgb(0xe0e0e0u32, 1.0)
+        faint: ui.Color.from_rgb(0xbdbdbdu32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0x000000u32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xff8f8au32, 1.0)
+        spark: ui.Color.from_rgb(0xffd60au32, 1.0)
+        cool: ui.Color.from_rgb(0x66c7ffu32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0x9ecbffu32, 1.0)
+        ok: ui.Color.from_rgb(0x80ffa0u32, 1.0)
+        warn: ui.Color.from_rgb(0xffd166u32, 1.0)
+        danger: ui.Color.from_rgb(0xffa8a2u32, 1.0)
+        border_w: 2.0
+    }
+}
+
+// Deep indigo with a coral red.
+priv fn midnight() -> Palette {
+    let surface = ui.Color.from_rgb(0x161d42u32, 1.0)
+    let accent = ui.Color.from_rgb(0xd61440u32, 1.0)
+    Palette {
+        bg: ui.Color.from_rgb(0x0d1230u32, 1.0)
+        sunken: ui.Color.from_rgb(0x080c24u32, 1.0)
+        surface
+        raised: ui.Color.from_rgb(0x202955u32, 1.0)
+        overlay: ui.Color.from_rgb(0x202955u32, 1.0)
+        selected: ui.Color.from_rgb(0x2d386cu32, 1.0)
+        border: ui.Color.from_rgb(0x44518cu32, 1.0)
+        subtle: ui.Color.from_rgb(0x44518cu32, 0.40)
+        text: ui.Color.from_rgb(0xeceffeu32, 1.0)
+        muted: ui.Color.from_rgb(0xb0b9e3u32, 1.0)
+        faint: ui.Color.from_rgb(0x8f99c9u32, 1.0)
+        accent
+        on_accent: ui.Color.from_rgb(0xffffffu32, 1.0)
+        accent_ink: ui.Color.from_rgb(0xff7f95u32, 1.0)
+        spark: ui.Color.from_rgb(0xffbf47u32, 1.0)
+        cool: ui.Color.from_rgb(0x5fd0ffu32, 1.0)
+        accent_soft: ui.Color.over_srgb(surface, accent, 0.18)
+        link: ui.Color.from_rgb(0x9fc4ffu32, 1.0)
+        ok: ui.Color.from_rgb(0x84dcaeu32, 1.0)
+        warn: ui.Color.from_rgb(0xf6c766u32, 1.0)
+        danger: ui.Color.from_rgb(0xffa3a6u32, 1.0)
+        border_w: 1.0
+    }
+}

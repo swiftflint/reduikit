@@ -1,0 +1,112 @@
+// Headless render and clamp tests for Round 08 high-impact shaders.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum V08TestMsg {
+    Noop
+}
+
+@derive(Copy)
+priv struct V08TestState {
+    ticks: u64 = 0
+}
+
+priv fn v08_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn v08_pack_a_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        galaxy(mut v, "galaxy", 0.7, 0.4, 30u64, p)
+        light_tunnel(mut v, "tunnel", 0.6, 0.8, 60u64, p)
+        prismatic_burst(mut v, "burst", 12u64, 0.8, 90u64, p)
+        light_pillar(mut v, "pillar", 0.5, 0.7, 120u64, p)
+    }
+}
+
+priv fn v08_pack_b_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        liquid_ether(mut v, "ether", 0.7, 0.3, 40u64, p)
+        prism(mut v, "prism", 0.8, 0.75, 80u64, p)
+        iridescence(mut v, "irid", 0.5, 0.6, 120u64, p)
+        silk(mut v, "silk", 0.8, 0.5, 160u64, p)
+    }
+}
+
+priv fn v08_pack_c_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        lightning(mut v, "bolt", 0.85, 6u64, 50u64, p)
+        plasma_wave(mut v, "pwave", 0.6, 0.7, 100u64, p)
+        magic_rings(mut v, "mrings", 8u64, 0.6, 150u64, p)
+        dark_veil(mut v, "dveil", 0.7, 0.5, 200u64, p)
+    }
+}
+
+priv fn v08_pack_d_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        grid_scan(mut v, "gscan", 0.7, 0.5, 35u64, p)
+        acid_squares(mut v, "acid", 8u64, 0.7, 70u64, p)
+        heatwave(mut v, "heat", 0.8, 10u64, 105u64, p)
+        sliced_waves(mut v, "swaves", 14u64, 0.65, 140u64, p)
+    }
+}
+
+priv fn v08_pack_e_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        pixel_blast(mut v, "pblast", 0.5, 0.7, 45u64, p)
+        flux_lines(mut v, "flux", 0.6, 12u64, 90u64, p)
+        splash_cursor(mut v, "splash", 0.8, 0.5, 135u64, p)
+        ghost_fibers(mut v, "ghost", 10u64, 0.7, 180u64, p)
+    }
+}
+
+priv fn v08_extremes_draw(_s: V08TestState, mut v: ui.View<V08TestMsg>) {
+    let p = v08_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 900.0 } }) { mut v =>
+        galaxy(mut v, "ga_x", std.f32.NAN, -9.0, std.u64.MAX, p)
+        light_tunnel(mut v, "lt_x", std.f32.INFINITY, std.f32.NAN, std.u64.MAX, p)
+        prismatic_burst(mut v, "pb_x", std.u64.MAX, -5.0, std.u64.MAX, p)
+        light_pillar(mut v, "lp_x", std.f32.NAN, std.f32.INFINITY, std.u64.MAX, p)
+        liquid_ether(mut v, "le_x", -2.0, std.f32.NAN, std.u64.MAX, p)
+        prism(mut v, "pr_x", std.f32.INFINITY, -3.0, std.u64.MAX, p)
+        iridescence(mut v, "ir_x", std.f32.NAN, 99.0, std.u64.MAX, p)
+        silk(mut v, "si_x", 99.0, -1.0, std.u64.MAX, p)
+        lightning(mut v, "li_x", std.f32.NAN, std.u64.MAX, std.u64.MAX, p)
+        plasma_wave(mut v, "pw_x", -4.0, std.f32.INFINITY, std.u64.MAX, p)
+        magic_rings(mut v, "mr_x", std.u64.MAX, std.f32.NAN, std.u64.MAX, p)
+        dark_veil(mut v, "dv_x", std.f32.INFINITY, -2.0, std.u64.MAX, p)
+        grid_scan(mut v, "gs_x", std.f32.NAN, 99.0, std.u64.MAX, p)
+        acid_squares(mut v, "as_x", std.u64.MAX, std.f32.NAN, std.u64.MAX, p)
+        heatwave(mut v, "hw_x", -1.0, std.u64.MAX, std.u64.MAX, p)
+        sliced_waves(mut v, "sw_x", std.u64.MAX, std.f32.INFINITY, std.u64.MAX, p)
+        pixel_blast(mut v, "px_x", std.f32.NAN, -2.0, std.u64.MAX, p)
+        flux_lines(mut v, "fl_x", std.f32.INFINITY, std.u64.MAX, std.u64.MAX, p)
+        splash_cursor(mut v, "sc_x", -3.0, std.f32.NAN, std.u64.MAX, p)
+        ghost_fibers(mut v, "gf_x", std.u64.MAX, std.f32.INFINITY, std.u64.MAX, p)
+    }
+}
+
+test "v08 shader packs A-E render cleanly" {
+    let s = V08TestState {}
+    let sh = ui.FakeShell {}
+    let w1 = ui.Scene.open<V08TestMsg>(64, 640.0, 640.0)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v08_pack_a_draw)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v08_pack_b_draw)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v08_pack_c_draw)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v08_pack_d_draw)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v08_pack_e_draw)
+    assert true
+}
+
+test "v08 shaders clamp extreme ticks, counts, NaN and infinity safely" {
+    let s = V08TestState {}
+    let sh = ui.FakeShell {}
+    let w = ui.Scene.open<V08TestMsg>(64, 640.0, 900.0)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v08_extremes_draw)
+    assert true
+}

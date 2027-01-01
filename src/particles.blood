@@ -1,0 +1,112 @@
+// Beads arranged into five solids, shared by `particle_scene` and the five shape components.
+// 0 drop, 1 cube, 2 sphere, 3 heart, 4 ring. Every bead is a pure function of its index and the time.
+namespace reduikit.particles
+
+pub const SHAPE_COUNT: u64 = 5u64
+// Beads per solid. One canvas holds 256 discs, and highlights go on a second canvas.
+pub const BEADS: f32 = 216.0
+
+pub fn shape_index(shape: u64) -> u64 { shape % SHAPE_COUNT }
+
+pub fn shape_label(shape: u64) -> str {
+    let s = shape_index(shape)
+    if s == 0u64 { "Drop" } else if s == 1u64 { "Cube" } else if s == 2u64 { "Sphere" } else if s == 3u64 { "Heart" } else { "Ring" }
+}
+
+pub fn place(s: f32, i: f32, n: f32, t: f32) -> (f32, f32, f32) {
+    let turn = i * 2.399963
+    if s == 0.0 {
+        let u = (i + 0.5) / n
+        let y = -1.15 + 2.0 * reduikit.fx.sqrt(u)
+        let r = reduikit.fx.pick(y > -0.125, reduikit.fx.sqrt(0.4225 - (y - 0.2) * (y - 0.2)), (y + 1.15) * 0.55)
+        return (reduikit.fx.cos(turn) * r, y, reduikit.fx.sin(turn) * r)
+    }
+    if s == 1.0 {
+        let x = i % 6.0
+        let y = reduikit.fx.floor(i / 6.0) % 6.0
+        let z = reduikit.fx.floor(i / 36.0) % 6.0
+        if x > 0.5 && x < 4.5 && y > 0.5 && y < 4.5 && z > 0.5 && z < 4.5 { return (9.0, 9.0, 9.0) }
+        return ((x - 2.5) * 0.215, (y - 2.5) * 0.215, (z - 2.5) * 0.215)
+    }
+    if s == 2.0 {
+        let y = 1.0 - 2.0 * (i + 0.5) / n
+        let r = reduikit.fx.sqrt(1.0 - y * y)
+        return (reduikit.fx.cos(turn) * r * 0.88, y * 0.88, reduikit.fx.sin(turn) * r * 0.88)
+    }
+    if s == 3.0 {
+        let y = 1.0 - 2.0 * (i + 0.5) / n
+        let r = reduikit.fx.sqrt(1.0 - y * y)
+        let x = reduikit.fx.cos(turn) * r
+        let beat = 1.0 + 0.07 * reduikit.fx.smooth(1.0 - reduikit.fx.mag(reduikit.fx.fract(t * 1.1) - 0.14) * 8.0) + 0.05 * reduikit.fx.smooth(1.0 - reduikit.fx.mag(reduikit.fx.fract(t * 1.1) - 0.4) * 8.0)
+        return (x * 0.92 * beat, (y * 0.8 - reduikit.fx.sqrt(reduikit.fx.mag(x)) * 0.66 + 0.3) * beat, reduikit.fx.sin(turn) * r * 0.5 * beat)
+    }
+    let u = reduikit.fx.floor(i / 9.0) / 24.0 * reduikit.fx.TAU
+    let v = (i % 9.0 + (reduikit.fx.floor(i / 9.0) % 2.0) * 0.5) / 9.0 * reduikit.fx.TAU + t * 0.7
+    let r = 0.74 + 0.25 * reduikit.fx.cos(v)
+    return (reduikit.fx.cos(u) * r, reduikit.fx.sin(v) * 0.25, reduikit.fx.sin(u) * r)
+}
+
+pub fn field(s: f32, p: reduikit.Palette) -> ui.Color {
+    if s == 0.0 { return p.cool }
+    if s == 1.0 { return p.spark }
+    if s == 2.0 { return p.accent }
+    if s == 3.0 { return reduikit.fx.blend(p.accent, p.on_accent, 0.76) }
+    return reduikit.art.night(p, p.cool, 0.45)
+}
+
+pub fn shade(s: f32, i: f32, x: f32, y: f32, z: f32, t: f32, p: reduikit.Palette) -> ui.Color {
+    if s == 0.0 { return reduikit.fx.tint(y > 0.02 + 0.07 * reduikit.fx.sin(x * 5.0 + t * 2.4), p.accent, p.on_accent) }
+    if s == 1.0 {
+        let k = reduikit.fx.sin((x + y + z) * 2.6 - t * 1.8)
+        return reduikit.fx.tint(k > 0.35, p.on_accent, reduikit.fx.tint(k > -0.45, p.accent, reduikit.art.night(p, p.accent, 0.3)))
+    }
+    if s == 2.0 {
+        let k = reduikit.fx.floor((reduikit.art.atan(z, x) / reduikit.fx.TAU + 1.0) * 6.0) % 3.0
+        return reduikit.fx.tint(k == 0.0, p.on_accent, reduikit.fx.tint(k == 1.0, p.spark, p.cool))
+    }
+    if s == 3.0 { return reduikit.fx.blend(p.accent, p.spark, 0.5 * reduikit.fx.smooth(reduikit.fx.sin(y * 3.0 - t * 2.4) * 1.5 - 0.6)) }
+    let k = (reduikit.fx.floor((i % 9.0) / 3.0) + reduikit.fx.floor(reduikit.fx.floor(i / 9.0) / 2.0)) % 3.0
+    return reduikit.fx.tint(k == 0.0, p.accent, reduikit.fx.tint(k == 1.0, p.spark, p.on_accent))
+}
+
+pub fn lean(s: f32, t: f32) -> (f32, f32) {
+    if s == 0.0 { return (t * 0.5, -0.12) }
+    if s == 1.0 { return (t * 0.45, -0.58) }
+    if s == 2.0 { return (t * 0.55, -0.35) }
+    if s == 3.0 { return (0.55 * reduikit.fx.sin(t * 0.7), -0.05) }
+    return (t * 0.35, -0.72 + 0.12 * reduikit.fx.sin(t * 0.5))
+}
+
+pub fn flock(mut c: ui.canvas.Ctx, s: f32, x0: f32, y0: f32, r: f32, t: f32, burst: f32, n: f32, glint: bool, p: reduikit.Palette) {
+    let b = reduikit.fx.sat(burst)
+    let (yaw, pitch) = lean(s, t)
+    let cy = reduikit.fx.cos(yaw + b * 1.2)
+    let sy = reduikit.fx.sin(yaw + b * 1.2)
+    let cp = reduikit.fx.cos(pitch)
+    let sp = reduikit.fx.sin(pitch)
+    for pass_n in 0..4u64 {
+        let pass = pass_n.to_f32()
+        for i_n in 0..n.to_u64() {
+            let i = i_n.to_f32()
+            let (x, y, z) = place(s, i, n, t)
+            if x < 5.0 {
+                let wide = 1.0 + b * (0.35 + 1.1 * reduikit.art.seed(i + 1.0))
+                let px = (x * cy + z * sy) * wide
+                let pz = (z * cy - x * sy) * wide
+                let qy = y * wide * cp - pz * sp + b * b * 0.25 * reduikit.art.seed(i * 3.0)
+                let qz = y * wide * sp + pz * cp
+                let near = reduikit.fx.least(reduikit.fx.most(reduikit.fx.floor((qz * 0.55 + 0.5) * 4.0), 0.0), 3.0)
+                if near == pass {
+                    let size = (0.072 + 0.022 * qz) * r * (1.0 - 0.35 * b * reduikit.art.seed(i * 5.0))
+                    let sx = x0 + px * r * (1.0 + qz * 0.12)
+                    let sz = y0 + qy * r * (1.0 + qz * 0.12)
+                    if glint {
+                        if qz > 0.15 { reduikit.fx.disc(mut c, sx - size * 0.3, sz - size * 0.34, size * 0.26, reduikit.fx.fade(p.on_accent, 0.9)) }
+                    } else {
+                        reduikit.fx.disc(mut c, sx, sz, size, reduikit.fx.blend(shade(s, i, x, y, z, t, p), reduikit.fx.deep(p), 0.3 - 0.3 * reduikit.fx.sat(qz * 0.6 + 0.5)))
+                    }
+                }
+            }
+        }
+    }
+}

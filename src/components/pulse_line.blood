@@ -1,0 +1,20 @@
+/// A heartbeat trace that scrolls with a glowing head.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn pulse_line<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 360.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 140.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        for i in 0..90u64 {
+            let f = i.to_f32()
+            let x = f / 90.0
+            let q = reduikit.fx.fract(x * 2.2 - t * 0.45)
+            let r = reduikit.fx.fract((f + 1.0) / 90.0 * 2.2 - t * 0.45)
+            let ya = reduikit.fx.smooth(1.0 - reduikit.fx.mag(q - 0.42) * 26.0) * -0.62 + reduikit.fx.smooth(1.0 - reduikit.fx.mag(q - 0.47) * 26.0) * 0.34 + reduikit.fx.smooth(1.0 - reduikit.fx.mag(q - 0.65) * 12.0) * -0.13
+            let yb = reduikit.fx.smooth(1.0 - reduikit.fx.mag(r - 0.42) * 26.0) * -0.62 + reduikit.fx.smooth(1.0 - reduikit.fx.mag(r - 0.47) * 26.0) * 0.34 + reduikit.fx.smooth(1.0 - reduikit.fx.mag(r - 0.65) * 12.0) * -0.13
+            reduikit.fx.line(mut c, x * w, h * 0.62 + ya * h * 0.75, (f + 1.0) / 90.0 * w, h * 0.62 + yb * h * 0.75, 3.0, reduikit.fx.fade(p.accent, 0.12 + 0.88 * x))
+        }
+    })
+}

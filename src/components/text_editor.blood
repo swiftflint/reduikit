@@ -1,0 +1,124 @@
+/// A writing page laid on a raised desk, built on `ui.SharedDocument` and `View.editor` (`ui.EditorSpec`).
+/// Keeps editing, selection, IME composition, and undo/redo history in Blood's `pkg/ui` engine.
+namespace reduikit.components
+
+pub struct TextEditorConfig {
+    pub title: str,
+    pub height: f32,
+    pub mono: bool,
+    pub show_stats: bool,
+    pub read_only: bool
+}
+
+pub fn TextEditorConfig.default() -> TextEditorConfig {
+    TextEditorConfig {
+        title: "Untitled"
+        height: 220.0
+        mono: true
+        show_stats: true
+        read_only: false
+    }
+}
+
+/// Count lines in `text` (at least 1 for non-empty or empty editor status readouts).
+pub fn text_line_count(text: str) -> u64 {
+    if text.is_empty() { return 1u64 }
+    let lines = 1u64
+    for i in 0..text.len() {
+        if text.byte(i) == 0x0au8 {
+            lines += 1u64
+        }
+    }
+    lines
+}
+
+/// Count UTF-8 characters (code-point leading bytes) in `text`.
+pub fn text_char_count(text: str) -> u64 {
+    let chars = 0u64
+    for i in 0..text.len() {
+        if text.is_char_boundary(i) {
+            chars += 1u64
+        }
+    }
+    chars
+}
+
+/// Styled multiline editor backed by an authoritative `ui.SharedDocument`.
+/// `text` mirrors the committed document string for status bar counts.
+/// `on_edit` receives `ui.EditorChange` values; apply them with `doc.apply_change(change)`
+/// in the host and pass returned deltas to `Scene.reconcile_document`.
+pub fn text_editor<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    doc: ui.SharedDocument,
+    owner: ui.authority.Owner,
+    text: str,
+    cfg: TextEditorConfig,
+    p: reduikit.Palette,
+    on_edit: (move ui.EditorChange) -> Msg
+) {
+    let h: f32 = if std.f32.is_finite(cfg.height) && cfg.height >= 80.0 { cfg.height } else { 220.0 }
+    let shown_title = if cfg.title.is_empty() { "Untitled" } else { cfg.title }
+    let shown_label = if label.is_empty() { shown_title } else { label }
+    let face = if cfg.mono { ui.FACE_TABULAR_MONO } else { ui.FACE_REGULAR }
+
+    let lines = text_line_count(text)
+    let chars = text_char_count(text)
+    let line_word: str = if lines == 1u64 { "1 line" } else { "${lines} lines" }
+    let char_word: str = if chars == 1u64 { "1 character" } else { "${chars} characters" }
+    let mode = if cfg.read_only { "Read only" } else if cfg.mono { "Code" } else { "Prose" }
+
+    // A raised desk with a pale page laid on it. Read-only pages lose their red marker.
+    let desk_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(8.0)
+    })
+    let marker_sid = v.style(ui.Style {
+        bg: .Some(if cfg.read_only { p.faint } else { p.accent })
+        radii: .Some(reduikit.drop(9.0))
+        animate: true
+    })
+    let mode_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        radii: .Some(reduikit.drop(9.0))
+        pad: ui.Insets.xy(12.0, 5.0)
+    })
+    let stat_sid = v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.muted))
+
+    v.col(key, ui.Box { style: desk_sid, w: .Fill, h: .Hug }) { mut v =>
+        v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 50.0 }, align: .Center, gap: 11.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+            v.rect("marker", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, style: marker_sid })
+            v.decorative()
+            v.text("title", shown_title, v.style(reduikit.ink(17.0, ui.FACE_SEMIBOLD, p.text)))
+            v.spacer("flex", .Fill, .Fixed { pt: 1.0 })
+            v.row("mode", ui.Box { w: .Hug, h: .Hug, style: mode_sid }) { mut v =>
+                v.text("name", mode, v.style(reduikit.ink(13.0, ui.FACE_SEMIBOLD, if cfg.read_only { p.warn } else { p.text })))
+            }
+        }
+        let editor_id = v.scope_id().child("input")
+        let page_sid = v.style(ui.Style {
+            bg: .Some(p.surface)
+            color: .Some(p.text)
+            caret_ink: .Some(p.accent_ink)
+            radii: .Some(reduikit.drop(19.0))
+            font: ui.Font.sized(if cfg.mono { 14.0 } else { 16.0 }, face)
+            pad: ui.Insets.xy(20.0, 18.0)
+            focus_for: editor_id
+        })
+        v.editor("input", shown_label, doc, owner, ui.EditorSpec {
+            w: .Fill
+            h: .Fixed { pt: h }
+            style: page_sid
+        }, on_edit)
+        if cfg.show_stats {
+            v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, gap: 18.0, pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
+                v.text("lines", line_word, stat_sid)
+                v.text("chars", char_word, stat_sid)
+            }
+        }
+    }
+}

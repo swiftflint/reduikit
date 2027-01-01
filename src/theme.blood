@@ -1,0 +1,92 @@
+// Red UI Kit shape and surface helpers.
+// Shape: three round corners and one tight one (bottom left), called the "drop".
+// Depth: surfaces step in tone. Outlines appear on inputs and in the High contrast pack.
+namespace reduikit
+
+pub const R_TAG: f32 = 7.0
+pub const R_CONTROL: f32 = 11.0
+pub const R_CARD: f32 = 20.0
+pub const R_PANEL: f32 = 26.0
+
+// The signature corner set for a shape of radius `r`.
+pub fn drop(r: f32) -> ui.CornerRadii {
+    let round = if std.f32.is_finite(r) && r > 0.0 { r } else { 0.0 }
+    let point = std.num.min<f32>(round * 0.28, 5.0)
+    ui.CornerRadii.new(round, round, round, point)
+}
+
+// Outline width for tonal surfaces: none, except in packs that ask for heavy outlines.
+pub fn edge(p: Palette) -> f32 {
+    if p.border_w > 1.0 { p.border_w } else { 0.0 }
+}
+
+// Top and bottom padding that centres one line of `size` pt text in a box `h` pt tall.
+// Button labels start at the top of their box, so fixed-height buttons need this.
+pub fn mid(h: f32, size: f32) -> f32 {
+    std.num.max<f32>((h - size * 1.34) * 0.5, 0.0)
+}
+
+// A short label centred on its own filled shape. Plain text leaves never paint a background.
+pub fn chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, look: ui.Style) {
+    let ink_sid = v.style(ui.Style { font: look.font, color: look.color })
+    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, align: .Center, justify: .Center, style: v.style(look) }) { mut v =>
+        v.text("label", label, ink_sid)
+    }
+}
+
+// Decorative 1 pt rule spanning its parent's width.
+pub fn hairline<Msg>(mut v: ui.View<Msg>, key: str, p: Palette) {
+    v.rect(key, ui.Box {
+        w: .Fill
+        h: .Fixed { pt: p.border_w }
+        style: v.style(ui.Style.plain().with_bg(p.subtle).with_corners(.Sharp))
+    })
+    v.decorative()
+}
+
+// Hover and pressed fills for a control. Transparent controls tint with their own ink.
+pub fn hover_pair(bg: ui.Color, fg: ui.Color) -> (Option<ui.Color>, Option<ui.Color>) {
+    if bg.a > 0.0 {
+        (.Some(ui.Color.over_srgb(bg, fg, 0.10)), .Some(ui.Color.over_srgb(bg, fg, 0.20)))
+    } else {
+        (.Some(fg.with_alpha(0.08)), .Some(fg.with_alpha(0.16)))
+    }
+}
+
+// Drop-shaped control style with hover and press fills.
+pub fn pill_style(p: Palette, bg: ui.Color, fg: ui.Color) -> ui.Style {
+    let (hover_bg, pressed_bg) = hover_pair(bg, fg)
+    ui.Style {
+        bg: .Some(bg)
+        hover_bg
+        pressed_bg
+        color: .Some(fg)
+        border: .Some(p.border)
+        border_w: edge(p)
+        pad: ui.Insets.xy(14.0, 6.0)
+        radii: .Some(drop(R_CONTROL))
+        animate: true
+    }
+}
+
+// Drop-shaped surface with uniform padding.
+pub fn surface_style(p: Palette, bg: ui.Color, radius: f32, pad: f32) -> ui.Style {
+    ui.Style {
+        bg: .Some(bg)
+        border: .Some(p.border)
+        border_w: edge(p)
+        radii: .Some(drop(radius))
+        pad: ui.Insets.all(pad)
+        animate: true
+    }
+}
+
+// Clamp any number to 0..1, treating NaN and infinities as 0.
+pub fn unit(x: f32) -> f32 {
+    if std.f32.is_finite(x) { std.num.clamp<f32>(x, 0.0, 1.0) } else { 0.0 }
+}
+
+// Text style shorthand used by the components.
+pub fn ink(pt: f32, face: u8, color: ui.Color) -> ui.Style {
+    ui.Style { font: ui.Font.sized(pt, face), color: .Some(color) }
+}

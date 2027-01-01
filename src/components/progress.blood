@@ -1,0 +1,51 @@
+/// Determinate progress bar and a two-tone loading placeholder.
+namespace reduikit.components
+
+pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, label: str, p: reduikit.Palette) {
+    let t: f32 = if std.f32.is_finite(progress) { std.num.clamp<f32>(progress, 0.0, 1.0) } else { 0.0 }
+    let track_w: f32 = 240.0
+    let fill_w: f32 = track_w * t
+    v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 8.0 }, |mut v| {
+        if label != "" {
+            let label_st = v.style(ui.Style {
+                font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+                color: .Some(p.muted)
+            })
+            v.text("label", label, label_st)
+        }
+        let track_st = v.style(ui.Style {
+            bg: .Some(p.selected)
+            radii: .Some(reduikit.drop(5.0))
+            clip_children: true
+        })
+        let fill_st = v.style(ui.Style {
+            bg: .Some(p.accent)
+            radii: .Some(reduikit.drop(5.0))
+        })
+        v.col("track", ui.Box { w: .Fixed { pt: track_w }, h: .Fixed { pt: 10.0 }, style: track_st }, |mut v| {
+            v.rect("fill", ui.Box { w: .Fixed { pt: fill_w }, h: .Fill, style: fill_st })
+            v.spring_size()
+        })
+    })
+}
+
+pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, w: f32, h: f32, p: reduikit.Palette) {
+    let sw: f32 = if std.f32.is_finite(w) { std.num.max<f32>(0.0, w) } else { 0.0 }
+    let sh: f32 = if std.f32.is_finite(h) { std.num.max<f32>(0.0, h) } else { 0.0 }
+    let round = reduikit.drop(std.num.min<f32>(sh * 0.5, 14.0))
+    let base_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        radii: .Some(round)
+        clip_children: true
+    })
+    let tide_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        radii: .Some(round)
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: sw }, h: .Fixed { pt: sh }, style: base_sid }) { mut v =>
+        v.decorative()
+        v.rect("tide", ui.Box { w: .Fixed { pt: sw * 0.58 }, h: .Fixed { pt: sh }, style: tide_sid })
+        v.decorative()
+    }
+}

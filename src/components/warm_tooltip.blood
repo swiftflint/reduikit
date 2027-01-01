@@ -1,0 +1,72 @@
+/// A marigold tip joined to its trigger by two small drops. `side`: 0 above, 1 right, 2 below, 3 left.
+namespace reduikit.components
+
+// Two drops between the bubble and the trigger. The larger one sits nearer the bubble.
+priv fn tip_link(mut c: ui.canvas.Ctx, upright: bool, first: bool, ink: ui.Color) {
+    if upright {
+        reduikit.fx.disc(mut c, 16.0, if first { 8.0 } else { 20.0 }, 6.0, ink)
+        reduikit.fx.disc(mut c, 23.0, if first { 21.0 } else { 7.0 }, 3.5, ink)
+    } else {
+        reduikit.fx.disc(mut c, if first { 8.0 } else { 22.0 }, 17.0, 6.0, ink)
+        reduikit.fx.disc(mut c, if first { 22.0 } else { 8.0 }, 12.0, 3.5, ink)
+    }
+}
+
+// One filled bubble with its words.
+priv fn tip_part<Msg>(mut v: ui.View<Msg>, key: str, words: str, look: ui.StyleId, tone: ui.Color) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, style: look }) { mut v =>
+        v.text("words", words, v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, tone)))
+    }
+}
+
+pub fn warm_tooltip<Msg>(mut v: ui.View<Msg>, key: str, label: str, side: u32, p: reduikit.Palette) {
+    let sd = std.num.min(side, 3u32)
+    let tip = if label == "" { "Any type can receive O negative" } else { label }
+    let r: f32 = 16.0
+    let s: f32 = 4.0
+    // The tight corner always faces the trigger.
+    let corners = if sd == 2u32 {
+        ui.CornerRadii.new(s, r, r, r)
+    } else if sd == 3u32 {
+        ui.CornerRadii.new(r, r, s, r)
+    } else {
+        ui.CornerRadii.new(r, r, r, s)
+    }
+    let bubble_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(corners)
+        pad: ui.Insets.xy(18.0, 12.0)
+        font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD)
+        color: .Some(reduikit.fx.deep(p))
+        fade_enter: true
+    })
+    let chip_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(14.0))
+        pad: ui.Insets.xy(18.0, 11.0)
+        font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let upright = sd == 0u32 || sd == 2u32
+    let first = sd == 0u32 || sd == 3u32
+    let size = if upright { ui.Size { w: 40.0, h: 28.0 } } else { ui.Size { w: 30.0, h: 30.0 } }
+    if upright {
+        v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 2.0, align: .Center }) { mut v =>
+            if first { tip_part(mut v, "tip", tip, bubble_sid, reduikit.fx.deep(p)) } else { tip_part(mut v, "trigger", "Who can receive it?", chip_sid, p.text) }
+            v.canvas("link", size, |mut c, _| { tip_link(mut c, upright, first, p.spark) })
+            v.decorative()
+            if first { tip_part(mut v, "trigger", "Who can receive it?", chip_sid, p.text) } else { tip_part(mut v, "tip", tip, bubble_sid, reduikit.fx.deep(p)) }
+        }
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 2.0, align: .Center }) { mut v =>
+            if first { tip_part(mut v, "tip", tip, bubble_sid, reduikit.fx.deep(p)) } else { tip_part(mut v, "trigger", "Who can receive it?", chip_sid, p.text) }
+            v.canvas("link", size, |mut c, _| { tip_link(mut c, upright, first, p.spark) })
+            v.decorative()
+            if first { tip_part(mut v, "trigger", "Who can receive it?", chip_sid, p.text) } else { tip_part(mut v, "tip", tip, bubble_sid, reduikit.fx.deep(p)) }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+namespace reduikit.components
+
+pub fn stat_card<Msg>(
+    mut v: ui.View<Msg>, key: str, label: str, value: str, delta: str, positive: bool,
+    p: reduikit.Palette
+) {
+    // The number leads: a 34pt readout over its label, with the change beside it.
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.all(20.0)
+    })
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let value_sid = v.style(ui.Style {
+        font: ui.Font.sized(34.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let tone = if positive { p.ok } else { p.danger }
+    let pill_sid = v.style(ui.Style {
+        bg: .Some(tone.with_alpha(0.16))
+        radii: .Some(reduikit.drop(7.0))
+        pad: ui.Insets.xy(7.0, 3.0)
+    })
+    let delta_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD)
+        color: .Some(tone)
+    })
+
+    v.col(key, ui.Box { style: card_sid, w: .Fill, h: .Hug, gap: 6.0 }) { mut v =>
+        v.text("value", value, value_sid)
+        v.text("label", label, label_sid)
+        if delta != "" {
+            v.row("delta", ui.Box { style: pill_sid, h: .Hug }) { mut v =>
+                v.text("pill", delta, delta_sid)
+            }
+        }
+    }
+}

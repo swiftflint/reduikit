@@ -1,0 +1,29 @@
+/// Separate rubber blocks. The chosen one swells and pushes its neighbours along; a press emits `select(index)`.
+namespace reduikit.components
+
+pub fn rubber_segment<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, p: reduikit.Palette, select: |u32| -> Msg) {
+    let n = options.len()
+    if n == 0u64 { return }
+    let sel = std.num.min(active.to_u64(), n - 1u64)
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 64.0 }, gap: 4.0, align: .Center }) { mut v =>
+        for i in 0..n {
+            let on = i == sel
+            let (hover_bg, pressed_bg) = reduikit.hover_pair(if on { p.accent } else { p.selected }, if on { p.on_accent } else { p.text })
+            let item_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.selected })
+                hover_bg
+                pressed_bg
+                color: .Some(if on { p.on_accent } else { p.text })
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(if on { 22.0 } else { 14.0 }))
+                font: ui.Font.aligned(if on { 19.0 } else { 15.0 }, ui.FACE_SEMIBOLD, .Center)
+                pad: ui.Insets.xy(0.0, reduikit.mid(if on { 64.0 } else { 46.0 }, if on { 19.0 } else { 15.0 }))
+                animate: true
+            })
+            v.button_box("seg${i}", options[i], .Fixed { pt: if on { 144.0 } else { 88.0 } }, .Fixed { pt: if on { 64.0 } else { 46.0 } }, item_sid, select(i.to_u32()))
+            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            v.spring_size()
+        }
+    }
+}

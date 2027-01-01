@@ -1,0 +1,25 @@
+/// Tags that can each be removed.
+namespace reduikit.components
+
+pub fn tag_list<Msg>(mut v: ui.View<Msg>, key: str, tags: [str], p: reduikit.Palette, remove: |u64| -> Msg) {
+    let tag_sid = v.style(ui.Style { bg: .Some(p.selected), border: .Some(p.border), border_w: reduikit.edge(p), radii: .Some(reduikit.drop(10.0)), pad: ui.Insets { left: 12.0, top: 0.0, right: 4.0, bottom: 0.0 } })
+    let text_sid = v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.text))
+    let x_sid = v.style(ui.Style {
+        font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+        color: .Some(p.muted)
+        hover_color: .Some(p.on_accent)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(7.0))
+        pad: ui.Insets.zero()
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+        for i in 0..tags.len() {
+            v.row(tags[i], ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, gap: 6.0, align: .Center, style: tag_sid }) { mut v =>
+                v.text("label", tags[i], text_sid)
+                v.button_box("remove", "×", .Fixed { pt: 24.0 }, .Fixed { pt: 24.0 }, x_sid, remove(i))
+                v.describe(ui.SELECTABLE, "Remove ${tags[i]}")
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+/// A drop landing in still liquid: three filled ripples spread from it, one per tick.
+namespace reduikit.components
+
+pub fn pulse_rings<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, p: reduikit.Palette) {
+    let side: f32 = 128.0
+    v.stack(key, ui.Box { w: .Fixed { pt: side }, h: .Fixed { pt: side } }) { mut v =>
+        v.decorative()
+        // Widest first, so each ripple sits on the one outside it.
+        for k in 0..3u64 {
+            let ring = 2u64 - k
+            let crest = tick % 3u64 == ring
+            let d = 62.0 + ring.to_f32() * 30.0 + (if crest { 6.0 } else { 0.0 })
+            let base = 0.40 - ring.to_f32() * 0.12
+            let ink = if crest { p.spark.with_alpha(0.75 - ring.to_f32() * 0.15) } else { p.accent.with_alpha(base) }
+            let ring_sid = v.style(ui.Style { bg: .Some(ink), corners: .Capsule, animate: true, blocks_input: false })
+            v.row("ring${ring}", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                v.decorative()
+                v.rect("disc", ui.Box { style: ring_sid, w: .Fixed { pt: d }, h: .Fixed { pt: d } })
+                v.spring_size()
+            }
+        }
+        let drop_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(18.0)), animate: true, blocks_input: false })
+        v.row("middle", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            v.decorative()
+            v.rect("drop", ui.Box { style: drop_sid, w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 } })
+        }
+    }
+}

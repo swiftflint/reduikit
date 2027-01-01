@@ -1,0 +1,24 @@
+/// Flowing bands that swell and thin over time.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn stream_chart<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 360.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 200.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            for j in 0..20u64 {
+                let g = j.to_f32()
+                let x = g / 20.0
+                let z = (g + 1.0) / 20.0
+                let ta = 0.13 + 0.06 * reduikit.fx.sin(x * 5.0 + t + f * 2.0)
+                let tb = 0.13 + 0.06 * reduikit.fx.sin(z * 5.0 + t + f * 2.0)
+                let ca = 0.5 + (f - 1.0) * 0.25 + 0.06 * reduikit.fx.sin(x * 4.0 + t * 0.7)
+                let cb = 0.5 + (f - 1.0) * 0.25 + 0.06 * reduikit.fx.sin(z * 4.0 + t * 0.7)
+                reduikit.fx.quad(mut c, x * w, h * (ca - ta), z * w, h * (cb - tb), z * w, h * (cb + tb), x * w, h * (ca + ta), reduikit.fx.tint(i == 0u64, p.accent, reduikit.fx.tint(i == 1u64, p.spark, p.cool)))
+            }
+        }
+    })
+}

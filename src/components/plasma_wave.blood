@@ -1,0 +1,59 @@
+/// A winding vessel of golden plasma carrying red cells from left to right.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+// Repeatable scatter in 0..1 for any seed.
+priv fn plasma_wave_rnd(x: f32) -> f32 { reduikit.fx.fract(reduikit.fx.sin(x * 12.9898 + 4.1) * 437.585) }
+
+pub fn plasma_wave<Msg>(mut v: ui.View<Msg>, key: str, speed: f32, amplitude: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let a = reduikit.unit(speed)
+    let b = reduikit.unit(amplitude)
+    let q = t * (0.03 + a * 0.14)
+    let mx = w * (0.5 + 0.28 * reduikit.fx.sin(t * 0.6))
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 2.4) * 2.4
+    let frame = v.style(ui.Style {
+        bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for j in 0..2u64 {
+                let g = j.to_f32()
+                for i in 0..30u64 {
+                    let f = i.to_f32()
+                    let x0 = f * 14.0
+                    let x1 = x0 + 14.0
+                    let y0 = h * 0.5 + (10.0 + 40.0 * b) * reduikit.fx.sin(x0 * 0.0155 - t * 0.5)
+                    let y1 = h * 0.5 + (10.0 + 40.0 * b) * reduikit.fx.sin(x1 * 0.0155 - t * 0.5)
+                    let r0 = 50.0 + 13.0 * reduikit.fx.smooth(1.0 - reduikit.fx.mag(x0 - hit * 260.0) / 80.0) - g * 9.0
+                    let r1 = 50.0 + 13.0 * reduikit.fx.smooth(1.0 - reduikit.fx.mag(x1 - hit * 260.0) / 80.0) - g * 9.0
+                    reduikit.fx.quad(mut c, x0, y0 - r0, x1, y1 - r1, x1, y1 + r1, x0, y0 + r0, reduikit.fx.tint(j == 0u64, reduikit.fx.blend(p.accent, p.on_accent, 0.35), p.spark))
+                }
+            }
+            for i in 0..26u64 {
+                let f = i.to_f32()
+                let x = reduikit.fx.fract(f * 0.3819 + q * (0.96 + 0.08 * plasma_wave_rnd(f * 3.3))) * (w + 60.0) - 30.0
+                let y = h * 0.5 + (10.0 + 40.0 * b) * reduikit.fx.sin(x * 0.0155 - t * 0.5) + (reduikit.fx.fract(f * 0.7549 + 0.3) - 0.5) * 56.0 + 3.0 * reduikit.fx.sin(t * 2.0 + f * 2.0)
+                let near = reduikit.fx.smooth(1.0 - reduikit.fx.sqrt((x - mx) * (x - mx) + (y - my) * (y - my)) / 52.0)
+                let yy = y + near * reduikit.fx.pick(y > my, 15.0, -15.0)
+                if i % 9u64 == 4u64 {
+                    reduikit.fx.disc(mut c, x, yy, 14.0, p.on_accent)
+                    reduikit.fx.disc(mut c, x - 2.0, yy + 1.0, 7.0, p.cool)
+                } else {
+                    let r = 9.5 + 3.5 * plasma_wave_rnd(f * 6.1)
+                    reduikit.fx.disc(mut c, x, yy, r, p.accent)
+                    reduikit.fx.disc(mut c, x, yy, r * 0.5, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.4))
+                    reduikit.fx.arc(mut c, x, yy, r * 0.76, 3.5 + reduikit.fx.sin(t + f), 4.9 + reduikit.fx.sin(t + f), 1.8, reduikit.fx.blend(p.accent, p.on_accent, 0.55))
+                }
+            }
+        })
+        v.decorative()
+    }
+}

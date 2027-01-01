@@ -1,0 +1,27 @@
+/// A ring closes, then a check mark draws itself with a burst.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn success_check<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let a = reduikit.fx.smooth(t / 0.55)
+        let b = reduikit.fx.sat((t - 0.45) / 0.18)
+        let q = reduikit.fx.sat((t - 0.6) / 0.25)
+        let e = reduikit.fx.sat((t - 0.55) / 0.6)
+        if a > 0.0 { reduikit.fx.arc(mut c, x0, y0, w * 0.28, -1.5707963, -1.5707963 + reduikit.fx.TAU * a, w * 0.05, p.ok) }
+        if b > 0.0 { reduikit.fx.line(mut c, x0 - w * 0.12, y0 + w * 0.01, reduikit.fx.mix(x0 - w * 0.12, x0 - w * 0.03, b), reduikit.fx.mix(y0 + w * 0.01, y0 + w * 0.1, b), w * 0.05, p.ok) }
+        if q > 0.0 { reduikit.fx.line(mut c, x0 - w * 0.045, y0 + w * 0.1, reduikit.fx.mix(x0 - w * 0.045, x0 + w * 0.14, q), reduikit.fx.mix(y0 + w * 0.1, y0 - w * 0.09, q), w * 0.05, p.ok) }
+        if e > 0.0 && e < 1.0 {
+            for i in 0..12u64 {
+                let f = i.to_f32()
+                let z = f * reduikit.fx.TAU / 12.0
+                reduikit.fx.line(mut c, x0 + reduikit.fx.cos(z) * w * (0.34 + e * 0.08), y0 + reduikit.fx.sin(z) * w * (0.34 + e * 0.08), x0 + reduikit.fx.cos(z) * w * (0.35 + e * 0.13), y0 + reduikit.fx.sin(z) * w * (0.35 + e * 0.13), 4.0 * (1.0 - e), reduikit.fx.tint(i % 2u64 == 0u64, p.spark, p.accent))
+            }
+        }
+    })
+}

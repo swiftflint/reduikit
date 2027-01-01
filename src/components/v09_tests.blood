@@ -1,0 +1,174 @@
+// Headless render and clamp tests for Round 09 UI components and blocks.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum V09TestMsg {
+    Noop
+}
+
+@derive(Copy)
+priv struct V09TestState {
+    ticks: u64 = 0
+}
+
+priv fn v09_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn v09_light_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Light, reduikit.Pack.Paper)
+}
+
+priv fn v09_buttons_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 }, gap: 18.0, pad: ui.Insets.all(24.0), align: .Start }) { mut v =>
+        specular_button(mut v, "sp", "Specular", 0.65, p, V09TestMsg.Noop)
+        fuse_button(mut v, "fuse", "Hold to arm", 0.5, false, p, V09TestMsg.Noop, V09TestMsg.Noop)
+        fuse_button(mut v, "fuse_done", "Armed", 1.0, true, p, V09TestMsg.Noop, V09TestMsg.Noop)
+        pulse_heart(mut v, "heart", 128u32, false, p, V09TestMsg.Noop)
+        sling_button(mut v, "sling", "Send", 0.4, false, p, V09TestMsg.Noop)
+        fold_send(mut v, "fold", "Send", 1u32, p, V09TestMsg.Noop)
+    }
+}
+
+priv fn v09_surfaces_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 1120.0 }, gap: 18.0, pad: ui.Insets.all(24.0), align: .Start }) { mut v =>
+        border_glow(mut v, "bglow", "Ship with an edge", 0.7, p)
+        pixel_card(mut v, "pixel", "PIXEL", true, p)
+        profile_card(mut v, "prof", "Ada Sterling", "Systems Designer", 0.25, -0.35, p)
+        bounce_cards(mut v, "bounce", 0.5, false, p, V09TestMsg.Noop)
+        decay_card(mut v, "decay", "Decay & heal", 0.45, p)
+    }
+}
+
+priv fn v09_nav_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 900.0 }, gap: 18.0, pad: ui.Insets.all(24.0), align: .Start }) { mut v =>
+        pill_nav(mut v, "pill", 1u32, p, |i| V09TestMsg.Noop)
+        card_nav(mut v, "cnav", true, p, V09TestMsg.Noop)
+        staggered_menu(mut v, "smenu", true, p, V09TestMsg.Noop)
+        line_sidebar(mut v, "lside", 2u32, p, |i| V09TestMsg.Noop)
+    }
+}
+
+priv fn v09_inputs_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 860.0 }, gap: 18.0, pad: ui.Insets.all(24.0), align: .Start }) { mut v =>
+        elastic_slider(mut v, "eslider", 60.0, p, |x| V09TestMsg.Noop)
+        rubber_segment(mut v, "rseg", ["Monthly", "Yearly", "Lifetime"], 1u32, p, |i| V09TestMsg.Noop)
+        scrub_field(mut v, "scrub", "Radius", 42.0, p, |x| V09TestMsg.Noop)
+        glide_select(mut v, "glide", ["Safelight", "Paper", "Rosewood"], 0u32, true, p, |i| V09TestMsg.Noop, V09TestMsg.Noop)
+        spring_check(mut v, "spring", "Enable motion", true, p, V09TestMsg.Noop)
+    }
+}
+
+priv fn v09_display_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 1000.0 }, gap: 16.0, pad: ui.Insets.all(24.0), align: .Start }) { mut v =>
+        counter(mut v, "counter", 128490i64, 0.6, p)
+        key_reveal(mut v, "key", "sk-live-9f2c-4a71-b8e0", true, p, V09TestMsg.Noop)
+        status_mark(mut v, "st_0", 0u32, 0.0, "Pending", p)
+        status_mark(mut v, "st_1", 1u32, 0.65, "Running", p)
+        status_mark(mut v, "st_2", 2u32, 1.0, "Complete", p)
+        status_mark(mut v, "st_3", 3u32, 0.0, "Failed", p)
+        status_mark(mut v, "st_4", 4u32, 0.0, "Cancelled", p)
+        call_chip(mut v, "chip_0", "search_docs", "\"spring\"", 0u32, 0u32, p, V09TestMsg.Noop)
+        call_chip(mut v, "chip_2", "search_docs", "\"spring\"", 2u32, 42u32, p, V09TestMsg.Noop)
+        call_chip(mut v, "chip_3", "search_docs", "\"spring\"", 3u32, 900u32, p, V09TestMsg.Noop)
+        warm_tooltip(mut v, "tip_0", "Publish changes", 0u32, p)
+        warm_tooltip(mut v, "tip_1", "Right side", 1u32, p)
+        warm_tooltip(mut v, "tip_2", "Bottom side", 2u32, p)
+        warm_tooltip(mut v, "tip_3", "Left side", 3u32, p)
+    }
+}
+
+priv fn v09_blocks_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_light_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 880.0 }, h: .Fixed { pt: 1960.0 }, gap: 20.0, pad: ui.Insets.all(24.0), align: .Center }) { mut v =>
+        hero_section(mut v, "hero", "", "", p, V09TestMsg.Noop, V09TestMsg.Noop)
+        pricing_section(mut v, "pricing", false, p, V09TestMsg.Noop, |i| V09TestMsg.Noop)
+        pricing_section(mut v, "pricing_y", true, p, V09TestMsg.Noop, |i| V09TestMsg.Noop)
+        faq_section(mut v, "faq", 1u32, p, |i| V09TestMsg.Noop)
+        footer_section(mut v, "footer", false, p, V09TestMsg.Noop)
+        footer_section(mut v, "footer_done", true, p, V09TestMsg.Noop)
+    }
+}
+
+priv fn v09_extremes_draw(_s: V09TestState, mut v: ui.View<V09TestMsg>) {
+    let p = v09_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 880.0 }, h: .Fixed { pt: 4200.0 }, gap: 16.0, pad: ui.Insets.all(20.0), align: .Start }) { mut v =>
+        specular_button(mut v, "sp_x", "", std.f32.NAN, p, V09TestMsg.Noop)
+        fuse_button(mut v, "fu_x", "", std.f32.INFINITY, true, p, V09TestMsg.Noop, V09TestMsg.Noop)
+        fuse_button(mut v, "fu_n", "", -4.0, false, p, V09TestMsg.Noop, V09TestMsg.Noop)
+        pulse_heart(mut v, "he_x", std.u32.MAX, true, p, V09TestMsg.Noop)
+        sling_button(mut v, "sl_x", "", std.f32.INFINITY, true, p, V09TestMsg.Noop)
+        fold_send(mut v, "fo_x", "", std.u32.MAX, p, V09TestMsg.Noop)
+        border_glow(mut v, "bg_x", "", std.f32.NAN, p)
+        border_glow(mut v, "bg_n", "", -9.0, p)
+        pixel_card(mut v, "px_x", "", true, p)
+        profile_card(mut v, "pr_x", "", "", std.f32.NAN, std.f32.INFINITY, p)
+        profile_card(mut v, "pr_n", "", "", -99.0, 99.0, p)
+        bounce_cards(mut v, "bo_x", std.f32.NAN, true, p, V09TestMsg.Noop)
+        bounce_cards(mut v, "bo_i", std.f32.INFINITY, false, p, V09TestMsg.Noop)
+        decay_card(mut v, "de_x", "", std.f32.NAN, p)
+        decay_card(mut v, "de_n", "", -3.0, p)
+        pill_nav(mut v, "pi_x", std.u32.MAX, p, |i| V09TestMsg.Noop)
+        card_nav(mut v, "cn_x", false, p, V09TestMsg.Noop)
+        staggered_menu(mut v, "sm_x", false, p, V09TestMsg.Noop)
+        line_sidebar(mut v, "ls_x", std.u32.MAX, p, |i| V09TestMsg.Noop)
+        elastic_slider(mut v, "es_x", std.f32.NAN, p, |x| V09TestMsg.Noop)
+        elastic_slider(mut v, "es_n", -50.0, p, |x| V09TestMsg.Noop)
+        rubber_segment(mut v, "rs_x", [], 99u32, p, |i| V09TestMsg.Noop)
+        rubber_segment(mut v, "rs_i", ["A"], std.u32.MAX, p, |i| V09TestMsg.Noop)
+        scrub_field(mut v, "sc_x", "", std.f32.INFINITY, p, |x| V09TestMsg.Noop)
+        scrub_field(mut v, "sc_n", "", -20.0, p, |x| V09TestMsg.Noop)
+        glide_select(mut v, "gl_x", [], 0u32, true, p, |i| V09TestMsg.Noop, V09TestMsg.Noop)
+        glide_select(mut v, "gl_i", ["One", "Two"], std.u32.MAX, true, p, |i| V09TestMsg.Noop, V09TestMsg.Noop)
+        spring_check(mut v, "sp_x", "", false, p, V09TestMsg.Noop)
+        counter(mut v, "co_max", std.i64.MAX, std.f32.INFINITY, p)
+        counter(mut v, "co_min", std.i64.MIN, -5.0, p)
+        key_reveal(mut v, "ke_x", "", false, p, V09TestMsg.Noop)
+        status_mark(mut v, "st_x", std.u32.MAX, std.f32.NAN, "", p)
+        status_mark(mut v, "st_n", 1u32, -3.0, "", p)
+        call_chip(mut v, "ch_x", "", "", std.u32.MAX, std.u32.MAX, p, V09TestMsg.Noop)
+        warm_tooltip(mut v, "wt_x", "", std.u32.MAX, p)
+        hero_section(mut v, "he_x", "", "", p, V09TestMsg.Noop, V09TestMsg.Noop)
+        pricing_section(mut v, "pc_x", true, p, V09TestMsg.Noop, |i| V09TestMsg.Noop)
+        faq_section(mut v, "fq_x", std.u32.MAX, p, |i| V09TestMsg.Noop)
+        faq_section(mut v, "fq_9", 9u32, p, |i| V09TestMsg.Noop)
+        footer_section(mut v, "ft_x", true, p, V09TestMsg.Noop)
+    }
+}
+
+test "v09 buttons, surfaces and navigation render cleanly" {
+    let s = V09TestState {}
+    let sh = ui.FakeShell {}
+    let w1 = ui.Scene.open<V09TestMsg>(64, 640.0, 640.0)
+    let _ = w1.step_with(s, mut sh, ui.OutlineText {}, v09_buttons_draw)
+    let w2 = ui.Scene.open<V09TestMsg>(64, 640.0, 1120.0)
+    let _ = w2.step_with(s, mut sh, ui.OutlineText {}, v09_surfaces_draw)
+    let w3 = ui.Scene.open<V09TestMsg>(64, 640.0, 900.0)
+    let _ = w3.step_with(s, mut sh, ui.OutlineText {}, v09_nav_draw)
+    assert true
+}
+
+test "v09 inputs, display, feedback and blocks render cleanly" {
+    let s = V09TestState {}
+    let sh = ui.FakeShell {}
+    let w4 = ui.Scene.open<V09TestMsg>(64, 640.0, 860.0)
+    let _ = w4.step_with(s, mut sh, ui.OutlineText {}, v09_inputs_draw)
+    let w5 = ui.Scene.open<V09TestMsg>(64, 640.0, 1000.0)
+    let _ = w5.step_with(s, mut sh, ui.OutlineText {}, v09_display_draw)
+    let w6 = ui.Scene.open<V09TestMsg>(64, 880.0, 1960.0)
+    let _ = w6.step_with(s, mut sh, ui.OutlineText {}, v09_blocks_draw)
+    assert true
+}
+
+test "v09 components clamp extreme values, NaN, infinity and out-of-range indices safely" {
+    let s = V09TestState {}
+    let sh = ui.FakeShell {}
+    let w = ui.Scene.open<V09TestMsg>(64, 880.0, 4200.0)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v09_extremes_draw)
+    assert true
+}

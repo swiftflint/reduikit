@@ -1,0 +1,29 @@
+/// Circular gauge with the value in the middle.
+namespace reduikit.components
+
+pub fn ring_gauge<Msg>(mut v: ui.View<Msg>, key: str, value: f32, label: str, size: f32, p: reduikit.Palette) {
+    let t = reduikit.unit(value)
+    let d: f32 = if std.f32.is_finite(size) { std.num.clamp<f32>(size, 72.0, 320.0) } else { 132.0 }
+    let pct = (t * 100.0 + 0.5).to_u64()
+    let num_sid = v.style(ui.Style { font: ui.Font.aligned(d * 0.24, ui.FACE_SEMIBOLD, .Center), color: .Some(p.text) })
+    let label_sid = v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center), color: .Some(p.muted) })
+    v.stack(key, ui.Box { w: .Fixed { pt: d }, h: .Fixed { pt: d } }) { mut v =>
+        v.canvas("ring", ui.Size { w: d, h: d }, |mut c, _| {
+            let mid = ui.canvas.Pt.new(d * 0.5, d * 0.5)
+            let weight = d * 0.1
+            let r = d * 0.5 - weight
+            let start: f32 = 2.3561945
+            let sweep: f32 = 4.712389
+            c.arc(mid, r, start, start + sweep, ui.canvas.StrokeStyle { width: weight, ink: p.selected })
+            if t > 0.0 {
+                c.arc(mid, r, start, start + sweep * t, ui.canvas.StrokeStyle { width: weight, ink: p.accent })
+            }
+        })
+        v.col("readout", ui.Box.fill()) { mut v =>
+            v.spacer("top", .Fill, .Fill)
+            v.text_box("value", "${pct}%", .Fill, .Hug, num_sid)
+            if label != "" { v.text_box("label", label, .Fill, .Hug, label_sid) }
+            v.spacer("bottom", .Fill, .Fill)
+        }
+    }
+}

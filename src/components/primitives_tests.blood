@@ -1,0 +1,113 @@
+/// Headless interaction tests for Red UI Kit primitives.
+namespace reduikit.components
+
+@derive(Copy, Eq) priv enum PrimTestMsg { Go, Arm, Confirm }
+@derive(Copy) priv struct PrimTestState {
+    clicks: u64 = 0
+    stage: u64 = 0
+}
+
+test "button sends its message" {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+    let w = ui.Scene.open<PrimTestMsg>(64, 320.0, 160.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        button(mut v, "go", "Go", ButtonSpec {}, p, .Go)
+    })
+    let id = ui.key("go")
+    let s = PrimTestState {}
+    w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        button(mut v, "go", "Go", ButtonSpec {}, p, .Go)
+    }, |mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>| -> ui.Cmds<PrimTestMsg> {
+        match msg {
+            .Go => s.clicks += 1
+            _ => {}
+        }
+        move cmds
+    })
+    assert s.clicks == 1
+}
+
+test "disabled button sends no message" {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+    let spec = ButtonSpec { disabled: true }
+    let w = ui.Scene.open<PrimTestMsg>(64, 320.0, 160.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        button(mut v, "go", "Go", spec, p, .Go)
+    })
+    let id = ui.key("go")
+    let s = PrimTestState {}
+    w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        button(mut v, "go", "Go", spec, p, .Go)
+    }, |mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>| -> ui.Cmds<PrimTestMsg> {
+        match msg {
+            .Go => s.clicks += 1
+            _ => {}
+        }
+        move cmds
+    })
+    assert s.clicks == 0
+}
+
+priv fn confirm_draw(s: PrimTestState, mut v: ui.View<PrimTestMsg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+    confirm_button(mut v, "del", "Delete", s.stage == 1, p, .Arm, .Confirm)
+}
+
+priv fn confirm_on(mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>) -> ui.Cmds<PrimTestMsg> {
+    match msg {
+        .Arm => s.stage = 1
+        .Confirm => s.stage = 2
+        _ => {}
+    }
+    move cmds
+}
+
+test "confirm button arms then confirms" {
+    let w = ui.Scene.open<PrimTestMsg>(64, 320.0, 160.0)
+    let sh = ui.FakeShell {}
+    let s = PrimTestState {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, confirm_draw)
+    let id = ui.key("del")
+    w.input_with(mut s, .Activate { id: id }, confirm_draw, confirm_on)
+    assert s.stage == 1
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, confirm_draw)
+    w.input_with(mut s, .Activate { id: id }, confirm_draw, confirm_on)
+    assert s.stage == 2
+}
+
+test "all primitives render in a scene" {
+    let p = reduikit.palette(ui.tokens.Theme.Light, reduikit.Pack.Paper)
+    let w = ui.Scene.open<PrimTestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        card(mut v, "card", "Title", "Subtitle", p, |mut v| {
+            badge(mut v, "b", "OK", .Ok, p)
+            status_dot(mut v, "dot", "Live", .Accent, p)
+            kbd(mut v, "k", "Cmd+K", p)
+            ruler(mut v, "r", 0.4, 12, p)
+            equaliser(mut v, "eq", [0.2, 0.5, 0.9, 0.6, 0.1], p)
+            progress_bar(mut v, "pb", 0.6, "Loading", p)
+            skeleton(mut v, "sk", 80.0, 12.0, p)
+            shimmer_button(mut v, "sh", "Run", true, p, .Go)
+            icon_button(mut v, "ic", "Add", "plus", ButtonSpec {}, p, .Go)
+        })
+    })
+    assert true
+}
+
+test "ruler, progress, equaliser and skeleton clamp edge inputs" {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.HighContrast)
+    let w = ui.Scene.open<PrimTestMsg>(64, 640.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
+        ruler(mut v, "r", 4.2, 1000, p)
+        ruler(mut v, "r2", -1.0, 0, p)
+        progress_bar(mut v, "pb", -0.5, "", p)
+        equaliser(mut v, "eq", [2.0, -1.0, 0.5, 0.0, 1.0], p)
+        skeleton(mut v, "sk", -10.0, -5.0, p)
+    })
+    assert true
+}

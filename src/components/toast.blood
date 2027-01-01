@@ -1,0 +1,61 @@
+namespace reduikit.components
+
+pub fn toast<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, detail: str, tone: BadgeTone,
+    p: reduikit.Palette, move action: Msg, action_label: str
+) {
+    // Feedback card with a tone drop and an optional action.
+    let tone_color = match tone {
+        .Accent => p.accent
+        .Neutral => p.muted
+        .Ok => p.ok
+        .Warn => p.warn
+        .Danger => p.danger
+        .Link => p.link
+    }
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(14.0))
+        shadow_blur: 14.0
+        shadow_dy: 4.0
+        shadow_alpha: 0.32
+        pad: ui.Insets.xy(16.0, 13.0)
+    })
+    let dot_sid = v.style(ui.Style {
+        bg: .Some(tone_color)
+        radii: .Some(reduikit.drop(5.0))
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let detail_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let action_sid = v.style(ui.Style {
+        bg: .Some(p.accent_soft)
+        hover_bg: .Some(p.selected)
+        radii: .Some(reduikit.drop(7.0))
+        pad: ui.Insets.xy(10.0, 5.0)
+        font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent_ink)
+    })
+
+    v.row(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug, align: .Center, gap: 10.0 }) { mut v =>
+        v.rect("dot", ui.Box { style: dot_sid, w: .Fixed { pt: 10.0 }, h: .Fixed { pt: 10.0 } })
+        v.decorative()
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+            v.text("title", title, title_sid)
+            if detail != "" {
+                v.text("detail", detail, detail_sid)
+            }
+        }
+        if action_label != "" {
+            v.button_box("action", action_label, .Hug, .Fixed { pt: 28.0 }, action_sid, move action)
+        }
+    }
+    v.describe(0u8, title)
+}

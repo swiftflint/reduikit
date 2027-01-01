@@ -1,0 +1,33 @@
+/// Vertical list of events in time order, with the current one marked.
+namespace reduikit.components
+
+pub fn timeline<Msg>(mut v: ui.View<Msg>, key: str, times: [str], titles: [str], details: [str], current: u64, p: reduikit.Palette) {
+    let n = std.num.min(titles.len(), 64u64)
+    let time_sid = v.style(reduikit.ink(12.0, ui.FACE_MEDIUM, p.faint))
+    let detail_sid = v.style(reduikit.ink(13.0, ui.FACE_REGULAR, p.muted))
+    let rail_sid = v.style(ui.Style { bg: .Some(p.selected), radius: 1.0 })
+    v.col(key, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+        for i in 0..n {
+            let on = i == current
+            let past = i < current
+            let mark_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else if past { p.muted } else { p.selected })
+                radii: .Some(reduikit.drop(7.0))
+            })
+            let title_sid = v.style(reduikit.ink(14.0, if on { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if on || past { p.text } else { p.muted }))
+            v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 14.0 }) { mut v =>
+                v.col("rail", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 74.0 }, align: .Center, gap: 5.0 }) { mut v =>
+                    v.decorative()
+                    v.spacer("nudge", .Fill, .Fixed { pt: 2.0 })
+                    v.rect("mark", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }, style: mark_sid })
+                    if i + 1u64 < n { v.rect("line", ui.Box { w: .Fixed { pt: 2.0 }, h: .Fill, style: rail_sid }) }
+                }
+                v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                    v.text("title", titles[i], title_sid)
+                    if i < details.len() && details[i] != "" { v.text("detail", details[i], detail_sid) }
+                    if i < times.len() { v.text("time", times[i], time_sid) }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,103 @@
+// A die-cut sticker whose corner folds over along a real crease.
+// peel: 0 to 1. detached: lifted off its sheet. round: round instead of square.
+namespace reduikit.components
+
+priv fn sticker_peel_edge_at(i: f32, round: bool) -> (f32, f32) {
+    let a = i * reduikit.fx.TAU / 40.0
+    let x = reduikit.fx.cos(a)
+    let y = reduikit.fx.sin(a)
+    if round { return (x, y) }
+    let g = 0.9 / reduikit.fx.sqrt(reduikit.fx.sqrt(x * x * x * x + y * y * y * y))
+    return (x * g, y * g)
+}
+
+priv fn sticker_peel_hold(x: f32, y: f32, f: f32) -> (f32, f32) {
+    let over = reduikit.fx.most((x - y) * 0.7071068 - f, 0.0)
+    return (x - over * 0.7071068, y + over * 0.7071068)
+}
+
+priv fn sticker_peel_turned(x: f32, y: f32, f: f32) -> (f32, f32) {
+    let over = reduikit.fx.most((x - y) * 0.7071068 - f, 0.0)
+    return (x - over * 1.4142136, y + over * 1.4142136)
+}
+
+pub fn sticker_peel<Msg>(mut v: ui.View<Msg>, key: str, label: str, peel: f32, detached: bool, round: bool, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 230.0)
+    let h = w
+    let k = reduikit.fx.sat(peel)
+    let r = w * 0.36
+    let ext = reduikit.fx.pick(round, 1.0, 1.08)
+    let f = ext - k * (ext - 0.42)
+    let x0 = w * 0.5 + reduikit.fx.pick(detached, w * 0.045, 0.0)
+    let y0 = h * 0.5 - reduikit.fx.pick(detached, h * 0.045, 0.0)
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.cool)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let label_sid = v.style(reduikit.ink(20.0, ui.FACE_SEMIBOLD, p.on_accent))
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_label(label)
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            if detached {
+                for i_n in 0..40u64 {
+                    let i = i_n.to_f32()
+                    let (xa, ya) = sticker_peel_edge_at(i, round)
+                    let (xb, yb) = sticker_peel_edge_at(i + 1.0, round)
+                    reduikit.fx.tri(mut c, w * 0.46, h * 0.545, w * 0.46 + xa * r, h * 0.545 + ya * r, w * 0.46 + xb * r, h * 0.545 + yb * r, reduikit.fx.blend(p.cool, reduikit.fx.deep(p), 0.24))
+                }
+            }
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..40u64 {
+                let i = i_n.to_f32()
+                let (xa, ya) = sticker_peel_edge_at(i, round)
+                let (xb, yb) = sticker_peel_edge_at(i + 1.0, round)
+                let (pa, qa) = sticker_peel_hold(xa, ya, f)
+                let (pb, qb) = sticker_peel_hold(xb, yb, f)
+                reduikit.fx.tri(mut c, x0, y0, x0 + pa * r, y0 + qa * r, x0 + pb * r, y0 + qb * r, p.on_accent)
+            }
+            for i_n in 0..40u64 {
+                let i = i_n.to_f32()
+                let (xa, ya) = sticker_peel_edge_at(i, round)
+                let (xb, yb) = sticker_peel_edge_at(i + 1.0, round)
+                let (pa, qa) = sticker_peel_hold(xa * 0.89, ya * 0.89, f)
+                let (pb, qb) = sticker_peel_hold(xb * 0.89, yb * 0.89, f)
+                reduikit.fx.tri(mut c, x0, y0, x0 + pa * r, y0 + qa * r, x0 + pb * r, y0 + qb * r, p.accent)
+            }
+        })
+        v.col("words", ui.Box { w: .Fixed { pt: x0 * 2.0 }, h: .Fixed { pt: y0 * 2.0 } }) { mut v =>
+            v.spacer("above", .Fill, .Fill)
+            v.row("line", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+                v.spacer("l", .Fill, .Fixed { pt: 1.0 })
+                v.text("label", label, label_sid)
+                v.spacer("r", .Fill, .Fixed { pt: 1.0 })
+            }
+            v.spacer("below", .Fill, .Fill)
+        }
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..40u64 {
+                let i = i_n.to_f32()
+                let (xa, ya) = sticker_peel_edge_at(i, round)
+                let (xb, yb) = sticker_peel_edge_at(i + 1.0, round)
+                let sa = (xa - ya) * 0.7071068
+                let sb = (xb - yb) * 0.7071068
+                if sa > f || sb > f {
+                    let ka = reduikit.fx.pick(sa < f, (f - sa) / reduikit.fx.most(sb - sa, 0.0001), 0.0)
+                    let kb = reduikit.fx.pick(sb < f, (f - sb) / reduikit.fx.most(sa - sb, 0.0001), 0.0)
+                    let ax = reduikit.fx.mix(xa, xb, ka)
+                    let ay = reduikit.fx.mix(ya, yb, ka)
+                    let bx = reduikit.fx.mix(xb, xa, kb)
+                    let by = reduikit.fx.mix(yb, ya, kb)
+                    let (pa, qa) = sticker_peel_hold(ax, ay, f)
+                    let (pb, qb) = sticker_peel_hold(bx, by, f)
+                    let (ra, sa2) = sticker_peel_turned(ax, ay, f)
+                    let (rb, sb2) = sticker_peel_turned(bx, by, f)
+                    reduikit.art.grad(mut c, x0 + pa * r, y0 + qa * r, x0 + pb * r, y0 + qb * r, x0 + rb * r, y0 + sb2 * r, x0 + ra * r, y0 + sa2 * r, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.3), reduikit.fx.blend(p.spark, p.on_accent, 0.35))
+                }
+            }
+        })
+    }
+}

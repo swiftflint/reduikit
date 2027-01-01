@@ -1,0 +1,21 @@
+/// Concentric bars that sweep to their values.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn radial_bars<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let n = std.num.min(values.len(), 5u64)
+    let w = reduikit.fx.extent(size, 220.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..n {
+            let f = i.to_f32()
+            let r = w * (0.44 - f * 0.07)
+            let k = reduikit.fx.val(values, i) * reduikit.fx.smooth((t - f * 0.12) / 1.0)
+            reduikit.fx.arc(mut c, x0, y0, r, -1.5707963, 3.1415927, w * 0.048, p.selected)
+            if k > 0.0 { reduikit.fx.arc(mut c, x0, y0, r, -1.5707963, -1.5707963 + 4.712389 * k, w * 0.048, reduikit.fx.tint(i % 2u64 == 0u64, p.accent, p.spark)) }
+        }
+    })
+}

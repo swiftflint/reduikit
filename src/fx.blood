@@ -1,0 +1,121 @@
+// Drawing helpers shared by the animated components. Every animation is a pure function of
+// `t` in seconds, so the caller owns the clock and a frame can be tested.
+namespace reduikit.fx
+
+pub const TAU: f32 = 6.2831853
+
+pub fn sin(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cos(x: f32) -> f32 { std.f32.cos(x) }
+pub fn sqrt(x: f32) -> f32 { std.f32.sqrt(std.num.max<f32>(x, 0.0)) }
+pub fn floor(x: f32) -> f32 { std.f32.floor(x) }
+pub fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn mag(x: f32) -> f32 { if x < 0.0 { -x } else { x } }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn sat(x: f32) -> f32 { reduikit.unit(x) }
+pub fn smooth(x: f32) -> f32 { let k = reduikit.unit(x); k * k * (3.0 - 2.0 * k) }
+pub fn least(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+pub fn most(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+pub fn pick(on: bool, a: f32, b: f32) -> f32 { if on { a } else { b } }
+pub fn tint(on: bool, a: ui.Color, b: ui.Color) -> ui.Color { if on { a } else { b } }
+pub fn fade(c: ui.Color, a: f32) -> ui.Color { c.with_alpha(reduikit.unit(a)) }
+pub fn blend(a: ui.Color, b: ui.Color, t: f32) -> ui.Color { ui.Color.mix_srgb(a, b, reduikit.unit(t)) }
+// The darker of background and text, for the shaded side of a solid.
+pub fn deep(p: reduikit.Palette) -> ui.Color {
+    if p.bg.r + p.bg.g + p.bg.b < p.text.r + p.text.g + p.text.b { p.bg } else { p.text }
+}
+
+pub fn val(xs: [f32], i: u64) -> f32 { if i < xs.len() { reduikit.unit(xs[i]) } else { 0.0 } }
+
+// Seconds, kept finite and wrapped every hour so f32 stays precise.
+pub fn clock(t: f32) -> f32 {
+    if !std.f32.is_finite(t) { return 0.0 }
+    t - std.f32.floor(t / 3600.0) * 3600.0
+}
+
+pub fn extent(x: f32, fallback: f32, lo: f32, hi: f32) -> f32 {
+    if std.f32.is_finite(x) { std.num.clamp<f32>(x, lo, hi) } else { fallback }
+}
+
+pub fn line(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, ink: ui.Color) {
+    c.line(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.StrokeStyle { width: w, ink })
+}
+
+pub fn arc(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, a0: f32, a1: f32, w: f32, ink: ui.Color) {
+    c.arc(ui.canvas.Pt.new(x, y), std.num.max<f32>(r, 0.1), a0, a1, ui.canvas.StrokeStyle { width: w, ink })
+}
+
+pub fn disc(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let k = std.num.max<f32>(r, 0.1)
+    c.arc(ui.canvas.Pt.new(x, y), k * 0.5, 0.0, TAU, ui.canvas.StrokeStyle { width: k, ink })
+}
+
+// Moves a corner out so both edges that meet there shift by about 0.6 pt. Neighbouring triangles
+// then overlap and leave no seam, even when they are long and thin.
+priv fn grow(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32) -> ui.canvas.Pt {
+    let la = std.num.max<f32>(sqrt((x - ax) * (x - ax) + (y - ay) * (y - ay)), 0.001)
+    let lb = std.num.max<f32>(sqrt((x - bx) * (x - bx) + (y - by) * (y - by)), 0.001)
+    let ux = (x - ax) / la
+    let uy = (y - ay) / la
+    let wx = (x - bx) / lb
+    let wy = (y - by) / lb
+    let turn = std.num.max<f32>(std.num.max<f32>(ux * wy - uy * wx, uy * wx - ux * wy), 0.45)
+    let k = 0.6 / turn
+    ui.canvas.Pt.new(x + (ux + wx) * k, y + (uy + wy) * k)
+}
+
+// Triangles always paint beneath lines and arcs in the same canvas, whatever the call order.
+pub fn tri(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, x2: f32, y2: f32, ink: ui.Color) {
+    c.tri_solid(grow(x0, y0, x1, y1, x2, y2), grow(x1, y1, x2, y2, x0, y0), grow(x2, y2, x0, y0, x1, y1), ink, 0u32)
+}
+
+pub fn quad(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, x2: f32, y2: f32, x3: f32, y3: f32, ink: ui.Color) {
+    tri(mut c, x0, y0, x1, y1, x2, y2, ink)
+    tri(mut c, x0, y0, x2, y2, x3, y3, ink)
+}
+
+// A filled blood drop, tip up, centred on its round part.
+pub fn drop(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, ink: ui.Color) {
+    disc(mut c, x, y, r, ink)
+    let k: f32 = 0.5
+    let a: f32 = 0.8660254
+    tri(mut c, x - r * a, y - r * k, x + r * a, y - r * k, x, y - r * 2.0, ink)
+}
+
+// A lit cube turned by `yaw` and `pitch`. Hidden faces are skipped: at most 6 triangles.
+pub fn cube(mut c: ui.canvas.Ctx, x: f32, y: f32, s: f32, yaw: f32, pitch: f32, ink: ui.Color, light: ui.Color, dark: ui.Color) {
+    let cy = cos(yaw)
+    let sy = sin(yaw)
+    let cp = cos(pitch)
+    let sp = sin(pitch)
+    for f in 0..6u64 {
+        let d: f32 = if f % 2u64 == 0u64 { 1.0 } else { -1.0 }
+        let axis = f / 2u64
+        let nx: f32 = if axis == 0u64 { d } else { 0.0 }
+        let ny: f32 = if axis == 1u64 { d } else { 0.0 }
+        let nz: f32 = if axis == 2u64 { d } else { 0.0 }
+        let nz1 = nz * cy - nx * sy
+        let depth = nz1 * cp + ny * sp
+        if depth > 0.001 {
+            let ux: f32 = if axis == 0u64 { 0.0 } else { 1.0 }
+            let uy: f32 = if axis == 0u64 { 1.0 } else { 0.0 }
+            let vy: f32 = if axis == 2u64 { 1.0 } else { 0.0 }
+            let vz: f32 = if axis == 2u64 { 0.0 } else { 1.0 }
+            let px: [f32; 4] = [0.0; 4]
+            let py: [f32; 4] = [0.0; 4]
+            for i in 0..4u64 {
+                let a: f32 = if i == 0u64 || i == 3u64 { -1.0 } else { 1.0 }
+                let b: f32 = if i < 2u64 { -1.0 } else { 1.0 }
+                let qx = nx + ux * a
+                let qy = ny + uy * a + vy * b
+                let qz = nz + vz * b
+                let rx = qx * cy + qz * sy
+                let rz = qz * cy - qx * sy
+                px[i] = x + rx * s
+                py[i] = y + (qy * cp - rz * sp) * s
+            }
+            let lift = ny * cp - nz1 * sp
+            let face = if lift < -0.2 { blend(ink, light, -lift * 0.32) } else { blend(ink, dark, (1.0 - depth) * 0.6) }
+            quad(mut c, px[0], py[0], px[1], py[1], px[2], py[2], px[3], py[3], face)
+        }
+    }
+}

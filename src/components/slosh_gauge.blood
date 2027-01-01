@@ -1,0 +1,87 @@
+// A glass jar that shows a level. The liquid tips and settles when it is moved.
+// level: 0 to 1. tilt: -1 to 1, which way the surface leans.
+namespace reduikit.components
+
+priv fn slosh_gauge_skin(x: f32, full: f32, lean: f32, t: f32, top: f32, low: f32) -> f32 {
+    let calm = reduikit.fx.smooth(full * 9.0) * reduikit.fx.smooth((1.0 - full) * 9.0 + 0.15)
+    let y = low - full * (low - top)
+    return reduikit.fx.least(reduikit.fx.most(y + (lean * x * 0.16 + 0.014 * reduikit.fx.sin(x * 3.4 + t * 2.6)) * (low - top) * calm, top), low)
+}
+
+pub fn slosh_gauge<Msg>(mut v: ui.View<Msg>, key: str, label: str, level: f32, tilt: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 240.0)
+    let h = w * 1.25
+    let t = reduikit.art.time(tick)
+    let full = reduikit.fx.sat(level)
+    let lean = reduikit.art.reach(tilt, -1.0, 1.0)
+    let x0 = w * 0.5
+    let rx = w * 0.29
+    let ry = h * 0.052
+    let top = h * 0.13
+    let low = h * 0.70
+    let pct = (full * 100.0 + 0.5).to_u64()
+    let dark = reduikit.fx.deep(p)
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.cool)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let value_sid = v.style(reduikit.ink(34.0, ui.FACE_SEMIBOLD, dark))
+    let label_sid = v.style(reduikit.ink(16.0, ui.FACE_MEDIUM, dark))
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            reduikit.art.oval(mut c, x0, low + h * 0.045, rx * 1.16, ry * 1.25, reduikit.fx.blend(p.cool, reduikit.fx.deep(p), 0.26))
+            reduikit.art.oval(mut c, x0, low, rx, ry, reduikit.fx.blend(p.cool, p.on_accent, 0.5))
+            reduikit.art.slab(mut c, x0 - rx, top, rx * 2.0, low - top, reduikit.fx.blend(p.cool, p.on_accent, 0.5))
+            reduikit.art.oval(mut c, x0, top, rx, ry, reduikit.fx.blend(p.cool, p.on_accent, 0.72))
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            if full > 0.004 {
+                for i_n in 0..20u64 {
+                    let i = i_n.to_f32()
+                    let a = i / 20.0 * 2.0 - 1.0
+                    let b = (i + 1.0) / 20.0 * 2.0 - 1.0
+                    let ca = reduikit.fx.sqrt(1.0 - a * a) * ry
+                    let cb = reduikit.fx.sqrt(1.0 - b * b) * ry
+                    let ya = slosh_gauge_skin(a, full, lean, t, top, low)
+                    let yb = slosh_gauge_skin(b, full, lean, t, top, low)
+                    reduikit.fx.quad(mut c, x0 + a * rx, ya + ca, x0 + b * rx, yb + cb, x0 + b * rx, low + cb, x0 + a * rx, low + ca, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.3 * reduikit.fx.mag(a + 0.25)))
+                    reduikit.fx.quad(mut c, x0 + a * rx, ya - ca, x0 + b * rx, yb - cb, x0 + b * rx, yb + cb, x0 + a * rx, ya + ca, reduikit.fx.blend(p.accent, p.on_accent, 0.28))
+                }
+            }
+            for i_n in 0..7u64 {
+                let i = i_n.to_f32()
+                let u = reduikit.fx.fract(t * (0.14 + 0.1 * reduikit.art.seed(i)) + reduikit.art.seed(i * 3.0))
+                let bx = (reduikit.art.seed(i * 5.0 + 1.0) - 0.5) * 1.3
+                let by = reduikit.fx.mix(low, slosh_gauge_skin(bx, full, lean, t, top, low), u)
+                if full > 0.1 { reduikit.fx.disc(mut c, x0 + bx * rx, by, h * (0.006 + 0.007 * reduikit.art.seed(i * 2.0)), reduikit.fx.fade(p.on_accent, 0.75 * reduikit.fx.smooth((1.0 - u) * 5.0))) }
+            }
+        })
+        v.canvas("front", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..24u64 {
+                let i = i_n.to_f32()
+                let a = i * reduikit.fx.TAU / 24.0
+                let b = (i + 1.0) * reduikit.fx.TAU / 24.0
+                reduikit.art.rod(mut c, x0 + reduikit.fx.cos(a) * rx, top + reduikit.fx.sin(a) * ry, x0 + reduikit.fx.cos(b) * rx, top + reduikit.fx.sin(b) * ry, h * 0.012, p.on_accent)
+            }
+            for i_n in 0..11u64 {
+                let i = i_n.to_f32()
+                let y = low - i / 10.0 * (low - top)
+                let long = reduikit.fx.pick(i % 5.0 == 0.0, 0.30, 0.17)
+                let a: f32 = 0.35
+                reduikit.art.curve(mut c, x0 + reduikit.fx.cos(a) * rx, y + reduikit.fx.sin(a) * ry, x0 + reduikit.fx.cos(a + long * 0.5) * rx * 1.01, y + reduikit.fx.sin(a + long * 0.5) * ry * 1.03, x0 + reduikit.fx.cos(a + long) * rx, y + reduikit.fx.sin(a + long) * ry, h * 0.011, p.on_accent)
+            }
+            reduikit.art.rod(mut c, x0 - rx * 0.8, top + h * 0.09, x0 - rx * 0.8, low - h * 0.07, w * 0.03, reduikit.fx.fade(p.on_accent, 0.6))
+        })
+        v.col("words", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+            v.spacer("push", .Fill, .Fill)
+            v.row("line", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                v.text("value", "${pct}%", value_sid)
+                v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+                if label != "" { v.text("label", label, label_sid) }
+            }
+        }
+    }
+}

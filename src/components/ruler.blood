@@ -1,0 +1,27 @@
+/// A measuring strip whose marks swell around the current value, like a lens passing over them.
+namespace reduikit.components
+
+priv const RULER_MAX_TICKS: u64 = 64u64
+
+pub fn ruler<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, ticks: u64, p: reduikit.Palette) {
+    let t = reduikit.unit(progress)
+    let n: u64 = std.num.clamp<u64>(ticks, 2u64, RULER_MAX_TICKS)
+    let last = (n - 1u64).to_f32()
+    let mark = (t * last + 0.5).to_u64()
+    let bar_w: f32 = if n > 32u64 { 2.0 } else { 4.0 }
+    let done_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(bar_w * 0.5)), animate: true })
+    let todo_sid = v.style(ui.Style { bg: .Some(p.selected), radii: .Some(reduikit.drop(bar_w * 0.5)), animate: true })
+    let here_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(bar_w * 0.5)), animate: true })
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .End }) { mut v =>
+        v.decorative()
+        for i in 0..n {
+            if i > 0u64 { v.spacer("gap${i}", .Fill, .Fixed { pt: 1.0 }) }
+            let away = reduikit.fx.mag(i.to_f32() / last - t) * 7.0
+            let swell = reduikit.fx.smooth(1.0 - away)
+            let sid = if i == mark { here_sid } else if i < mark { done_sid } else { todo_sid }
+            v.rect("tick${i}", ui.Box { w: .Fixed { pt: bar_w }, h: .Fixed { pt: 10.0 + swell * 26.0 }, style: sid })
+            // Only marks under the lens change height, so only they carry a spring.
+            if swell > 0.0 { v.spring_size() }
+        }
+    }
+}

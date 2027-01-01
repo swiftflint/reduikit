@@ -1,0 +1,49 @@
+/// Stacked strips of colour, cut with round ends, sliding along a wave.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn sliced_waves<Msg>(mut v: ui.View<Msg>, key: str, slices: u64, amplitude: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let n = std.num.clamp(slices, 4u64, 20u64)
+    let nf = n.to_f32()
+    let b = reduikit.unit(amplitude)
+    let mx = w * (0.5 + 0.28 * reduikit.fx.sin(t * 0.6))
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(p.on_accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            let s = h / nf
+            for i in 0..n {
+                let f = i.to_f32()
+                let y = (f + 0.5) * s
+                let v = y / h
+                let pull = reduikit.fx.smooth(1.0 - reduikit.fx.mag(y - my) / 60.0) * (mx - w * 0.5) * 0.35
+                let jolt = 46.0 * reduikit.fx.sat(1.0 - hit / 1.5) * reduikit.fx.sin(hit * 11.0 - f * 0.9)
+                let flip = i % 2u64 == 0u64
+                let amp = b * 92.0
+                let xa = w * 0.74 + amp * reduikit.fx.sin(v * 5.4 + t * 0.9) + pull + jolt
+                let xb = w * 0.5 + amp * reduikit.fx.sin(v * 5.4 + t * 0.9 + 0.5) + pull + jolt
+                let xc = w * 0.26 + amp * reduikit.fx.sin(v * 5.4 + t * 0.9 + 1.0) + pull + jolt
+                let dy = reduikit.fx.pick(flip, 0.0, 30.0)
+                let red = reduikit.fx.tint(flip, p.accent, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.14))
+                reduikit.fx.line(mut c, 0.0, y, w, y, s + 0.6, reduikit.fx.tint(flip, p.cool, reduikit.fx.blend(p.cool, p.on_accent, 0.25)))
+                reduikit.fx.line(mut c, -60.0, y, xa - dy, y, s + 0.3, p.on_accent)
+                reduikit.fx.disc(mut c, xa - dy, y, s * 0.5, p.on_accent)
+                reduikit.fx.line(mut c, -60.0, y, xb + dy * 0.7, y, s + 0.3, p.spark)
+                reduikit.fx.disc(mut c, xb + dy * 0.7, y, s * 0.5, p.spark)
+                reduikit.fx.line(mut c, -60.0, y, xc - dy, y, s + 0.3, red)
+                reduikit.fx.disc(mut c, xc - dy, y, s * 0.5, red)
+            }
+        })
+        v.decorative()
+    }
+}

@@ -1,0 +1,89 @@
+// A paper-cut island in stacked layers, with a flag on the summit and a boat going round.
+namespace reduikit.components
+
+priv fn topography_coast(a: f32, k: f32, t: f32) -> f32 {
+    let wide = 1.0 - k * 0.86
+    return wide * (1.0 + 0.16 * reduikit.fx.sin(a * 2.0 + k * 2.6) + 0.10 * reduikit.fx.sin(a * 3.0 - k * 3.4 + 1.0) + 0.05 * reduikit.fx.sin(a * 5.0 + k * 5.0 + t * 0.15))
+}
+
+priv fn topography_land(k: f32, p: reduikit.Palette) -> ui.Color {
+    if k < 0.34 { return reduikit.fx.blend(reduikit.fx.blend(p.spark, p.on_accent, 0.55), p.spark, k * 2.9) }
+    if k < 0.9 { return reduikit.fx.blend(p.spark, p.accent, (k - 0.34) * 2.2) }
+    return p.on_accent
+}
+
+pub fn topography<Msg>(mut v: ui.View<Msg>, key: str, elevation: f32, levels: u64, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let n = reduikit.art.whole(levels, 2, 14)
+    let up = h * (0.06 + 0.44 * reduikit.fx.sat(elevation))
+    let d = up / n
+    let x0 = w * 0.5
+    let y0 = h * 0.67
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.cool)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A layered island with a flag on top")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            for j_n in 0..3u64 {
+                let j = j_n.to_f32()
+                let u = reduikit.fx.fract(t * 0.16 + j / 3.0)
+                for i_n in 0..32u64 {
+                    let i = i_n.to_f32()
+                    let a = i * reduikit.fx.TAU / 32.0
+                    let b = (i + 1.0) * reduikit.fx.TAU / 32.0
+                    let k = 1.03 + u * 0.24
+                    reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a) * topography_coast(a, 0.0, t) * k * w * 0.32, y0 + reduikit.fx.sin(a) * topography_coast(a, 0.0, t) * k * h * 0.25, x0 + reduikit.fx.cos(b) * topography_coast(b, 0.0, t) * k * w * 0.32, y0 + reduikit.fx.sin(b) * topography_coast(b, 0.0, t) * k * h * 0.25, 3.0, reduikit.fx.fade(p.on_accent, 0.75 * (1.0 - u) * reduikit.fx.smooth(u * 5.0)))
+                }
+            }
+        })
+        for q_n in 0..5u64 {
+            let q = q_n.to_f32()
+            v.canvas("middle${q_n}", ui.Size { w, h }, |mut c, _| {
+                for j_n in 0..3u64 {
+                    let j = j_n.to_f32()
+                    let l = q * 3.0 + j
+                    if l < n {
+                        let k = l / reduikit.fx.most(n - 1.0, 1.0)
+                        let y = y0 - l * d
+                        let top = topography_land(k, p)
+                        let side = reduikit.fx.blend(top, reduikit.fx.deep(p), 0.32)
+                        for i_n in 0..20u64 {
+                            let i = i_n.to_f32()
+                            let a = i * reduikit.fx.TAU / 20.0
+                            let b = (i + 1.0) * reduikit.fx.TAU / 20.0
+                            let xa = x0 + reduikit.fx.cos(a) * topography_coast(a, k, t) * w * 0.32
+                            let ya = y + reduikit.fx.sin(a) * topography_coast(a, k, t) * h * 0.25
+                            let xb = x0 + reduikit.fx.cos(b) * topography_coast(b, k, t) * w * 0.32
+                            let yb = y + reduikit.fx.sin(b) * topography_coast(b, k, t) * h * 0.25
+                            if i < 10.0 { reduikit.fx.quad(mut c, xa, ya - 0.5, xb, yb - 0.5, xb, yb + d, xa, ya + d, side) }
+                            reduikit.fx.tri(mut c, x0, y, xa, ya, xb, yb, top)
+                        }
+                    }
+                }
+            })
+        }
+        v.canvas("front", ui.Size { w, h }, |mut c, _| {
+            let y = y0 - (n - 1.0) * d
+            reduikit.art.rod(mut c, x0, y, x0, y - h * 0.15, 3.0, reduikit.fx.deep(p))
+            let flap = reduikit.fx.sin(t * 4.0) * h * 0.012
+            reduikit.fx.quad(mut c, x0 + 1.0, y - h * 0.15, x0 + w * 0.07, y - h * 0.135 + flap, x0 + w * 0.07, y - h * 0.075 + flap, x0 + 1.0, y - h * 0.09, reduikit.fx.tint(n > 5.0, p.accent, p.cool))
+        })
+        v.canvas("top", ui.Size { w, h }, |mut c, _| {
+            let a = t * 0.22 + 0.9
+            let back = reduikit.fx.smooth(0.5 - reduikit.fx.sin(a) * 3.0)
+            let x = x0 + reduikit.fx.cos(a) * w * 0.43
+            let y = y0 + reduikit.fx.sin(a) * h * 0.25 + h * 0.03 + reduikit.fx.sin(t * 2.4) * 1.2
+            let s = h * (0.055 - 0.012 * back)
+            reduikit.fx.quad(mut c, x - s, y, x + s, y, x + s * 0.62, y + s * 0.5, x - s * 0.62, y + s * 0.5, p.accent)
+            reduikit.fx.tri(mut c, x - s * 0.1, y - s * 0.15, x - s * 0.1, y - s * 1.7, x - s * 0.9, y - s * 0.15, p.on_accent)
+            reduikit.fx.tri(mut c, x + s * 0.06, y - s * 0.15, x + s * 0.06, y - s * 1.4, x + s * 0.7, y - s * 0.15, p.spark)
+        })
+    }
+}

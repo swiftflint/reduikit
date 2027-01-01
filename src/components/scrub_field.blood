@@ -1,0 +1,47 @@
+/// A number field you scrub like a tape. Bars swell around the value; dragging emits `change(value)` from 0 to 100.
+namespace reduikit.components
+
+pub fn scrub_field<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, p: reduikit.Palette, change: |f32| -> Msg) {
+    let vv = if std.f32.is_finite(value) { std.f32.clamp(value, 0.0, 100.0) } else { 0.0 }
+    let t = vv / 100.0
+    let w: f32 = 300.0
+    let h: f32 = 118.0
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.selected, p.text)
+    let base_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        hover_bg
+        pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(22.0))
+    })
+    let label_sid = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_MEDIUM), color: .Some(p.text) })
+    let val_sid = v.style(ui.Style { font: ui.Font.sized(32.0, ui.FACE_BOLD), color: .Some(p.text) })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.rect("base", ui.Box { w: .Fill, h: .Fill, style: base_sid })
+        v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+            let q = if std.f32.is_finite(ev.ratio_x()) { ev.ratio_x() } else { 0.0 }
+            .Some(change(std.f32.clamp(q, 0.0, 1.0) * 100.0))
+        })
+        v.describe(ui.SELECTABLE, "${label} ${vv.to_u64()}")
+        v.col("bar_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("bars", ui.Size { w, h }, |mut c, _| {
+                let n: u64 = 31u64
+                let near = (t * 30.0 + 0.5).to_u64()
+                for i in 0..n {
+                    let x = 18.0 + (w - 36.0) * i.to_f32() / 30.0
+                    let d = (i.to_f32() - t * 30.0) / 2.6
+                    let tall = 8.0 + 40.0 / (1.0 + d * d)
+                    let ink = if i == near { p.spark } else if i < near { p.accent } else { p.border }
+                    reduikit.fx.line(mut c, x, h - 14.0 - tall, x, h - 14.0, 5.0, ink)
+                }
+            })
+        }
+        v.row("text_layer", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center, pad: ui.Insets { left: 20.0, top: 12.0, right: 20.0, bottom: 0.0 }, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.text("label", if label == "" { "Warmth" } else { label }, label_sid)
+            v.text("value", "${vv.to_u64()}", val_sid)
+        }
+    }
+}

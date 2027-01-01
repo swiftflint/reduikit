@@ -1,0 +1,53 @@
+/// A like button. A solid heart floods the tile with red and throws off drops when `liked`.
+namespace reduikit.components
+
+pub fn pulse_heart<Msg>(mut v: ui.View<Msg>, key: str, count: u32, liked: bool, p: reduikit.Palette, move toggle: Msg) {
+    let h: f32 = 64.0
+    let fill = if liked { p.accent } else { p.selected }
+    let ink = if liked { p.on_accent } else { p.text }
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(fill, ink)
+    let hit = v.style(ui.Style {
+        bg: .Some(fill)
+        hover_bg
+        pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(22.0))
+        focus_for: v.scope_id().child(key)
+        animate: true
+    })
+    let num = v.style(ui.Style { font: ui.Font.sized(23.0, ui.FACE_BOLD), color: .Some(ink), animate: true })
+    let face = v.style(ui.Style {
+        pad: ui.Insets { left: 6.0, top: 0.0, right: 22.0, bottom: 0.0 }
+        scale: if liked { 1.0 } else { 0.94 }
+        blocks_input: false
+        animate: true
+    })
+    let w: f32 = if count > 99999u32 { 210.0 } else if count > 999u32 { 158.0 } else { 134.0 }
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.button_box("action", "", .Fill, .Fill, hit, move toggle)
+        v.describe(if liked { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "Like, ${count}")
+        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 2.0, style: face }) { mut v =>
+            v.decorative()
+            v.canvas("heart", ui.Size { w: 64.0, h }, |mut c, _| {
+                let x: f32 = 33.0
+                let y: f32 = 25.0
+                let a: f32 = if liked { 10.0 } else { 9.0 }
+                let heart = if liked { p.on_accent } else { p.accent }
+                reduikit.fx.quad(mut c, x - a * 0.92, y - a * 0.3, x + a * 0.92, y - a * 0.3, x + a * 1.62, y + a * 0.7, x - a * 1.62, y + a * 0.7, heart)
+                reduikit.fx.tri(mut c, x - a * 1.62, y + a * 0.7, x + a * 1.62, y + a * 0.7, x, y + a * 2.3, heart)
+                reduikit.fx.disc(mut c, x - a * 0.92, y, a, heart)
+                reduikit.fx.disc(mut c, x + a * 0.92, y, a, heart)
+                if liked {
+                    for i in 0..8u64 {
+                        let t = i.to_f32() * 0.785 + 0.35
+                        let far = 24.0 + 3.0 * reduikit.agent_dots.seeded(i + 4u64)
+                        let tone = if i % 2u64 == 0u64 { p.spark } else { p.cool }
+                        reduikit.fx.disc(mut c, x + reduikit.fx.cos(t) * far, y + 6.0 + reduikit.fx.sin(t) * far, 2.0 + 1.6 * reduikit.agent_dots.seeded(i + 21u64), tone)
+                    }
+                }
+            })
+            v.text("count", "${count}", num)
+        }
+    }
+}

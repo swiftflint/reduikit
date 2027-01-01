@@ -1,0 +1,43 @@
+/// A card with a coloured sun set into its top corner. It rises when the card is lit.
+namespace reduikit.components
+
+// A quarter disc centred on the top right corner.
+priv fn corner_sun(r: f32) -> ui.CornerRadii { ui.CornerRadii.new(0.0, 0.0, 0.0, r) }
+
+pub fn spotlight_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, subtitle: str, lit: bool, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ()) {
+    let big: f32 = if lit { 104.0 } else { 46.0 }
+    let small: f32 = if lit { 54.0 } else { 20.0 }
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(if lit { p.accent } else { p.border })
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+        animate: true
+    })
+    let big_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(corner_sun(big)), animate: true, blocks_input: false })
+    let small_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(corner_sun(small)), animate: true, blocks_input: false })
+    v.stack(key, ui.Box { w: .Fill, h: .Hug, min_h: 128.0, style: card_sid }) { mut v =>
+        v.row("sun", ui.Box { w: .Fill, h: .Fixed { pt: big } }) { mut v =>
+            v.decorative()
+            v.spacer("sky", .Fill, .Fill)
+            v.rect("disc", ui.Box { w: .Fixed { pt: big }, h: .Fixed { pt: big }, style: big_sid })
+            v.spring_size()
+        }
+        v.row("core", ui.Box { w: .Fill, h: .Fixed { pt: small } }) { mut v =>
+            v.decorative()
+            v.spacer("sky", .Fill, .Fill)
+            v.rect("disc", ui.Box { w: .Fixed { pt: small }, h: .Fixed { pt: small }, style: small_sid })
+            v.spring_size()
+        }
+        v.col("content", ui.Box { w: .Fill, h: .Hug, gap: 14.0, pad: ui.Insets { left: 24.0, top: 24.0, right: 112.0, bottom: 24.0 } }) { mut v =>
+            if title != "" || subtitle != "" {
+                v.col("header", ui.Box { h: .Hug, gap: 5.0 }) { mut v =>
+                    if title != "" { v.text("title", title, v.style(reduikit.ink(22.0, ui.FACE_SEMIBOLD, p.text))) }
+                    if subtitle != "" { v.text("subtitle", subtitle, v.style(reduikit.ink(14.0, ui.FACE_REGULAR, p.muted))) }
+                }
+            }
+            body(mut v)
+        }
+    }
+}

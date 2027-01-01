@@ -1,0 +1,98 @@
+/// Four tiles of two widths, each with its own small chart. One tile can be lifted by `dx`, `dy`
+/// and leaves a hollow where it stood. Pass a `dragged` value past the end for none.
+namespace reduikit.components
+
+priv fn widget_value(i: u64) -> str {
+    match i { 0u64 => "184", 1u64 => "72%", 2u64 => "4.6", _ => "31" }
+}
+
+priv fn widget_art(mut c: ui.canvas.Ctx, i: u64, p: reduikit.Palette) {
+    let s: f32 = 62.0
+    if i == 0u64 {
+        for k in 0..3u64 { reduikit.fx.arc(mut c, s, s, 16.0 + k.to_f32() * 18.0, 3.1415927, 4.712389, 9.0, p.on_accent.with_alpha(0.95 - k.to_f32() * 0.28)) }
+    } else if i == 1u64 {
+        reduikit.fx.arc(mut c, s * 0.5, s * 0.5, 24.0, 0.0, reduikit.fx.TAU, 11.0, p.selected)
+        reduikit.fx.arc(mut c, s * 0.5, s * 0.5, 24.0, -1.5707963, -1.5707963 + reduikit.fx.TAU * 0.72, 11.0, p.accent)
+    } else if i == 2u64 {
+        let tall: [f32; 4] = [26.0, 44.0, 34.0, 56.0]
+        for k in 0..4u64 { reduikit.fx.line(mut c, 7.0 + k.to_f32() * 16.0, s, 7.0 + k.to_f32() * 16.0, s - tall[k], 11.0, if k == 3u64 { p.accent } else { p.spark }) }
+    } else {
+        for k in 0..16u64 { reduikit.fx.disc(mut c, 8.0 + (k % 4u64).to_f32() * 15.3, 8.0 + (k / 4u64).to_f32() * 15.3, 5.6, if k < 9u64 { p.cool } else { p.selected }) }
+    }
+}
+
+priv fn widget_tile<Msg>(mut v: ui.View<Msg>, i: u64, label: str, w: f32, h: f32, up: bool, p: reduikit.Palette) {
+    let red = i == 0u64
+    // Narrow tiles stack the chart above the number.
+    let tight = w < 130.0
+    let tile_sid = v.style(ui.Style {
+        bg: .Some(if red { p.accent } else { p.surface })
+        border: .Some(if up { p.accent } else { p.border })
+        border_w: if up { 2.0 } else { reduikit.edge(p) }
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.all(14.0)
+        scale: if up { 1.04 } else { 1.0 }
+        shadow_blur: if up { 26.0 } else { 0.0 }
+        shadow_dy: if up { 12.0 } else { 0.0 }
+        shadow_alpha: if up { 0.3 } else { 0.0 }
+        animate: true
+    })
+    v.stack("tile", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: tile_sid }) { mut v =>
+        v.col("art_at", ui.Box { w: .Fill, h: .Fill, align: .End, justify: if tight { .Center } else { .End } }) { mut v =>
+            v.canvas("art", ui.Size { w: 62.0, h: 62.0 }, |mut c, _| { widget_art(mut c, i, p) })
+            v.decorative()
+        }
+        v.col("words", ui.Box { w: .Fill, h: .Fill, justify: .SpaceBetween }) { mut v =>
+            v.text("label", label, v.style(reduikit.ink(15.0, ui.FACE_SEMIBOLD, if red { p.on_accent } else { p.muted })))
+            v.text("value", widget_value(i), v.style(reduikit.ink(if tight { 24.0 } else { 34.0 }, ui.FACE_BOLD, if red { p.on_accent } else { p.text })))
+        }
+    }
+}
+
+pub fn widget_grid<Msg>(
+    mut v: ui.View<Msg>, key: str, labels: [str], dragged: u64,
+    dx: f32, dy: f32, p: reduikit.Palette
+) {
+    let n = std.num.min(labels.len(), 4u64)
+    let ox: f32 = if std.f32.is_finite(dx) { std.num.clamp<f32>(dx, -400.0, 400.0) } else { 0.0 }
+    let oy: f32 = if std.f32.is_finite(dy) { std.num.clamp<f32>(dy, -300.0, 300.0) } else { 0.0 }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 240.0, 440.0) } else { 440.0 }
+    let pad: f32 = 10.0
+    let tile_h: f32 = if w < 360.0 { 150.0 } else { 130.0 }
+    let h = tile_h * 2.0 + pad * 3.0
+    let room = w - pad * 3.0
+    let board_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(28.0))
+    })
+    let hollow_sid = v.style(ui.Style { bg: .Some(p.raised), radii: .Some(reduikit.drop(reduikit.R_CARD)) })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: board_sid }) { mut v =>
+        // The lifted tile is drawn last, above its neighbours.
+        for pass in 0..2u64 {
+            for i in 0..n {
+                let up = i == dragged
+                // Wide and narrow tiles swap sides from row to row.
+                let wide = i == 0u64 || i == 3u64
+                let tw = room * (if wide { 0.56 } else { 0.44 })
+                let x0: f32 = if i % 2u64 == 0u64 { pad } else { w - pad - tw }
+                let y0 = pad + (i / 2u64).to_f32() * (tile_h + pad)
+                if up && pass == 0u64 {
+                    v.col("hollow_at", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x0, top: y0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.rect("hollow", ui.Box { w: .Fixed { pt: tw }, h: .Fixed { pt: tile_h }, style: hollow_sid })
+                        v.decorative()
+                    }
+                }
+                if up == (pass == 1u64) {
+                    let x = std.num.clamp<f32>(x0 + (if up { ox } else { 0.0 }), 2.0, w - tw - 2.0)
+                    let y = std.num.clamp<f32>(y0 + (if up { oy } else { 0.0 }), 2.0, h - tile_h - 2.0)
+                    v.col("at${i}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x, top: y, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        widget_tile(mut v, i, labels[i], tw, tile_h, up, p)
+                    }
+                }
+            }
+        }
+    }
+}

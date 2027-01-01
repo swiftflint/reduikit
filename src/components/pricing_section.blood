@@ -1,0 +1,110 @@
+/// Three plans as full-width rows, each with a growing pile of blocks for its size.
+/// The switch emits `toggle`; each plan button emits `choose(index)`.
+namespace reduikit.components
+
+// Blocks piled on an isometric grid, back to front. Six triangles each.
+priv fn plan_blocks(mut c: ui.canvas.Ctx, plan: u64, x0: f32, y0: f32, ink: ui.Color, other: ui.Color, dark: ui.Color) {
+    let a: f32 = 23.0
+    let b: f32 = 13.0
+    let z: f32 = 24.0
+    let side = plan + 1u64
+    for row in 0..side {
+        for q in 0..side {
+            let tall = if plan == 0u64 { 1u64 } else { 1u64 + (plan - 1u64) + side - 1u64 - std.num.max(row, q) }
+            let x = x0 + (q.to_f32() - row.to_f32()) * a
+            let floor = y0 + (q.to_f32() + row.to_f32() - (side - 1u64).to_f32()) * b
+            let up = z * tall.to_f32() * if plan == 2u64 { 0.5 } else { 1.0 }
+            let y = floor - up
+            let tone = if (row + q) % 2u64 == 0u64 { ink } else { other }
+            reduikit.fx.quad(mut c, x - a, y, x, y + b, x, floor + b, x - a, floor, reduikit.fx.blend(tone, dark, 0.24))
+            reduikit.fx.quad(mut c, x, y + b, x + a, y, x + a, floor, x, floor + b, reduikit.fx.blend(tone, dark, 0.46))
+            reduikit.fx.quad(mut c, x - a, y, x, y - b, x + a, y, x, y + b, tone)
+        }
+    }
+}
+
+pub fn pricing_section<Msg>(mut v: ui.View<Msg>, key: str, yearly: bool, p: reduikit.Palette, move toggle: Msg, choose: |u32| -> Msg) {
+    let title_sid = v.style(ui.Style { font: ui.Font.sized(44.0, ui.FACE_BOLD), color: .Some(p.text) })
+    let bill_sid = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    let track_sid = v.style(ui.Style {
+        bg: .Some(if yearly { p.accent } else { p.selected })
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(16.0))
+        animate: true
+    })
+    let knob_sid = v.style(ui.Style {
+        bg: .Some(if yearly { p.on_accent } else { p.text })
+        radii: .Some(reduikit.drop(11.0))
+        animate: true
+    })
+    let names = ["One centre", "A whole region", "Nationwide"]
+    let descs = ["Bookings and reminders for a single site.", "Up to twelve sites, with shared stock and staff.", "Every site you run, with your own sign-in and reports."]
+    let prices = ["$0", if yearly { "$23" } else { "$29" }, if yearly { "$63" } else { "$79" }]
+    let ctas = ["Start free", "Try for 14 days", "Talk to us"]
+    let fills = [p.surface, p.accent, p.selected]
+    let inks = [p.text, p.on_accent, p.text]
+
+    v.col(key, ui.Box { w: .Fixed { pt: 800.0 }, h: .Hug, gap: 10.0 }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center, pad: ui.Insets { left: 4.0, top: 0.0, right: 4.0, bottom: 14.0 } }) { mut v =>
+            v.text("title", "Pay for the sites you run", title_sid)
+            v.row("billing", ui.Box { w: .Hug, h: .Hug, gap: 12.0, align: .Center }) { mut v =>
+                v.text("bill", if yearly { "Yearly, a fifth off" } else { "Monthly" }, bill_sid)
+                v.stack("switch", ui.Box { w: .Fixed { pt: 74.0 }, h: .Fixed { pt: 40.0 }, style: track_sid }) { mut v =>
+                    v.on_click(move toggle)
+                    v.describe(if yearly { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "Pay yearly")
+                    v.row("rail", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                        v.decorative()
+                        v.spacer("slide", .Fixed { pt: if yearly { 40.0 } else { 6.0 } }, .Fill)
+                        v.spring_size()
+                        v.rect("knob", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, style: knob_sid })
+                    }
+                }
+            }
+        }
+        for i in 0..3u64 {
+            let mid = i == 1u64
+            let ink = inks[i]
+            let row_sid = v.style(ui.Style {
+                bg: .Some(fills[i])
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(26.0))
+                pad: ui.Insets { left: 14.0, top: 0.0, right: 24.0, bottom: 0.0 }
+            })
+            let btn_bg = if mid { p.on_accent } else { p.accent }
+            let btn_ink = if mid { p.accent } else { p.on_accent }
+            let (hover_bg, pressed_bg) = reduikit.hover_pair(btn_bg, btn_ink)
+            let cta_sid = v.style(ui.Style {
+                bg: .Some(btn_bg)
+                hover_bg
+                pressed_bg
+                radii: .Some(reduikit.drop(16.0))
+                color: .Some(btn_ink)
+                font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+                pad: ui.Insets.xy(0.0, reduikit.mid(52.0, 16.0))
+                animate: true
+            })
+            let name_sid = v.style(ui.Style { font: ui.Font.sized(25.0, ui.FACE_BOLD), color: .Some(ink) })
+            let desc_sid = v.style(ui.Style { font: ui.Font.sized(15.5, ui.FACE_REGULAR), color: .Some(ink) })
+            let price_sid = v.style(ui.Style { font: ui.Font.sized(44.0, ui.FACE_BOLD), color: .Some(ink) })
+            let per_sid = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_MEDIUM), color: .Some(ink) })
+            let bh: f32 = if mid { 158.0 } else { 136.0 }
+            v.row("plan${i}", ui.Box { w: .Fill, h: .Fixed { pt: bh }, gap: 18.0, align: .Center, style: row_sid }) { mut v =>
+                v.canvas("blocks", ui.Size { w: 150.0, h: bh }, |mut c, _| {
+                    plan_blocks(mut c, i, 75.0, bh * 0.5 + if i == 0u64 { 12.0 } else if mid { 24.0 } else { 20.0 }, if mid { p.on_accent } else { p.accent }, if mid { p.spark } else { p.cool }, reduikit.fx.deep(p))
+                })
+                v.decorative()
+                v.col("about", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                    v.text("name", names[i], name_sid)
+                    v.text("desc", descs[i], desc_sid)
+                }
+                v.col("price", ui.Box { w: .Fixed { pt: 104.0 }, h: .Hug }) { mut v =>
+                    v.text("num", prices[i], price_sid)
+                    v.text("per", if i == 0u64 { "for good" } else { "a month each" }, per_sid)
+                }
+                v.button_box("cta", ctas[i], .Fixed { pt: 150.0 }, .Fixed { pt: 52.0 }, cta_sid, choose(i.to_u32()))
+            }
+        }
+    }
+}

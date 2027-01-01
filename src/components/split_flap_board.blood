@@ -1,0 +1,57 @@
+// Station-board tiles on a bright board. Each tile drops a leaf as the message changes.
+// text: up to 12 characters. flip: 0 to 1, how far the change has run. accent: red tiles instead of plain ones.
+namespace reduikit.components
+
+pub fn split_flap_board<Msg>(mut v: ui.View<Msg>, key: str, text: str, flip: f32, accent: bool, p: reduikit.Palette) {
+    let k = reduikit.fx.sat(flip)
+    let most: u64 = 12u64
+    let shown: u64 = 0u64
+    for b in 0..text.len() {
+        if shown < most && text.is_char_boundary(b) { shown += 1u64 }
+    }
+    let room = reduikit.art.fit(v.width(), 660.0) - 36.0
+    let cw = std.num.clamp<f32>(room / std.num.max<f32>(shown.to_f32(), 1.0) - 6.0, 14.0, 46.0)
+    let ch = cw * 1.4
+    let tile = if accent { p.accent } else { p.surface }
+    let board_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(reduikit.R_CARD)), pad: ui.Insets.xy(18.0, 18.0) })
+    let tile_sid = v.style(ui.Style { bg: .Some(tile), radii: .Some(reduikit.drop(reduikit.R_CONTROL)), clip_children: true })
+    let glyph_sid = v.style(reduikit.ink(cw * 0.78, ui.FACE_SEMIBOLD, if accent { p.on_accent } else { p.text }))
+
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0, style: board_sid }) { mut v =>
+        v.describe_label(text)
+        let col: u64 = 0u64
+        for b in 0..text.len() {
+            if col < most && text.is_char_boundary(b) {
+                let lead = text.byte(b)
+                let clen: u64 = if lead < 0x80u8 { 1u64 } else if lead < 0xE0u8 { 2u64 } else if lead < 0xF0u8 { 3u64 } else { 4u64 }
+                let a = text.floor_char_boundary(b)
+                let e = text.floor_char_boundary(std.num.min(b + clen, text.len()))
+                if e > a {
+                    let lag = col.to_f32() / most.to_f32() * 0.9
+                    v.stack("tile${col}", ui.Box { w: .Fixed { pt: cw }, h: .Fixed { pt: ch }, style: tile_sid }) { mut v =>
+                        v.row("line", ui.Box { w: .Fixed { pt: cw }, h: .Fixed { pt: ch }, align: .Center }) { mut v =>
+                            v.spacer("l", .Fill, .Fixed { pt: 1.0 })
+                            v.text("letter", text[a..e], glyph_sid)
+                            v.spacer("r", .Fill, .Fixed { pt: 1.0 })
+                        }
+                        v.canvas("art", ui.Size { w: cw, h: ch }, |mut c, _| {
+                            let turn = reduikit.fx.sat(k * 1.9 - lag)
+                            let half = ch * 0.5
+                            if turn > 0.001 && turn < 0.999 {
+                                let a = reduikit.fx.smooth(turn) * 3.1415927
+                                let fall = -reduikit.fx.cos(a) * half
+                                let flare = reduikit.fx.sin(a) * cw * 0.07
+                                reduikit.fx.quad(mut c, 0.0, half, cw, half, cw + flare, half + fall, -flare, half + fall, reduikit.fx.blend(tile, reduikit.fx.deep(p), 0.1 + 0.22 * reduikit.fx.sin(a)))
+                                reduikit.fx.line(mut c, -flare, half + fall, cw + flare, half + fall, 2.0, reduikit.fx.blend(tile, p.on_accent, 0.35))
+                            }
+                            reduikit.fx.line(mut c, 0.0, half, cw, half, 2.5, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.2))
+                            reduikit.art.rod(mut c, 0.0, half - ch * 0.05, 0.0, half + ch * 0.05, 5.0, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.35))
+                            reduikit.art.rod(mut c, cw, half - ch * 0.05, cw, half + ch * 0.05, 5.0, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.35))
+                        })
+                    }
+                    col += 1u64
+                }
+            }
+        }
+    }
+}

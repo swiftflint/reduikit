@@ -1,0 +1,19 @@
+/// Bars rise and fall in a travelling wave.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn wave_bars<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let y0 = h * 0.5
+        for i in 0..9u64 {
+            let f = i.to_f32()
+            let k = 0.5 + 0.5 * reduikit.fx.sin(t * 4.2 - f * 0.62)
+            let bh = h * (0.14 + 0.6 * k * k)
+            let x = w * (0.1 + 0.1 * f)
+            reduikit.fx.line(mut c, x, y0 - bh * 0.5, x, y0 + bh * 0.5, w * 0.055, reduikit.fx.blend(p.accent, p.spark, k * 0.55))
+        }
+    })
+}

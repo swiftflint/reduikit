@@ -1,0 +1,28 @@
+/// A message being written: text appears in a bubble behind a solid block cursor.
+namespace reduikit.components
+
+pub fn typing_animation<Msg>(mut v: ui.View<Msg>, key: str, text: str, chars: u64, p: reduikit.Palette) {
+    let n = text.floor_char_boundary(std.num.min(chars, text.len()))
+    let done = n >= text.len()
+    let bubble_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(24.0))
+        pad: ui.Insets.xy(22.0, 16.0)
+    })
+    // While typing the cursor is a tall block; when the text is complete it settles into a drop.
+    let cursor_w: f32 = if done { 14.0 } else { 11.0 }
+    let cursor_h: f32 = if done { 14.0 } else { 26.0 }
+    let cursor_sid = v.style(ui.Style {
+        bg: .Some(if !done && chars % 2u64 == 1u64 { p.spark } else { p.accent })
+        radii: .Some(reduikit.drop(if done { 7.0 } else { 4.0 }))
+        animate: true
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, min_h: 58.0, align: .Center, gap: 6.0, style: bubble_sid }) { mut v =>
+        v.text("typed", text[0..n], v.style(reduikit.ink(20.0, ui.FACE_MEDIUM, p.text)))
+        v.rect("cursor", ui.Box { w: .Fixed { pt: cursor_w }, h: .Fixed { pt: cursor_h }, style: cursor_sid })
+        v.decorative()
+        v.spring_size()
+    }
+}

@@ -1,0 +1,46 @@
+/// A pile of notices: the newest in front, with coloured slabs showing how many wait behind it.
+namespace reduikit.components
+
+pub fn toast_stack<Msg>(mut v: ui.View<Msg>, key: str, titles: [str], p: reduikit.Palette) {
+    let count = std.num.min(titles.len(), 3u64)
+    if count == 0u64 { return }
+    let waiting = titles.len() - 1u64
+    let note: str = if waiting == 0u64 { "Nothing else waiting" } else if waiting == 1u64 { "1 more waiting" } else { "${waiting} more waiting" }
+    v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: 78.0 + (count - 1u64).to_f32() * 13.0 } }) { mut v =>
+        for k in 0..count {
+            let i = count - 1u64 - k
+            let depth = i.to_f32()
+            let bg = if i == 0u64 { p.overlay } else if i == 1u64 { p.spark } else { p.accent }
+            let slab_sid = v.style(ui.Style {
+                bg: .Some(bg)
+                border: .Some(p.border)
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(22.0))
+                pad: ui.Insets.xy(18.0, 0.0)
+                shadow_blur: if i == 0u64 { 14.0 } else { 0.0 }
+                shadow_dy: if i == 0u64 { 5.0 } else { 0.0 }
+                shadow_alpha: if i == 0u64 { 0.18 } else { 0.0 }
+                animate: true
+                blocks_input: false
+            })
+            v.col("layer${i}", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(depth * 16.0, 0.0) }) { mut v =>
+                v.spacer("drop", .Fill, .Fixed { pt: depth * 13.0 })
+                v.spring_size()
+                v.row("slab", ui.Box { style: slab_sid, w: .Fill, h: .Fixed { pt: 78.0 }, gap: 16.0, align: .Center }) { mut v =>
+                    if i == 0u64 {
+                        let bead_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(19.0)) })
+                        v.row("count", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: bead_sid }) { mut v =>
+                            v.decorative()
+                            v.text("n", "${titles.len()}", v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.on_accent)))
+                        }
+                        v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                            v.text("title", titles[0], v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.text)))
+                            v.text("note", note, v.style(reduikit.ink(13.5, ui.FACE_REGULAR, p.muted)))
+                        }
+                    }
+                }
+                if i > 0u64 { v.describe(0u8, titles[i]) }
+            }
+        }
+    }
+}

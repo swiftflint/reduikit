@@ -1,0 +1,54 @@
+/// A staircase menu. When `open`, five wide steps come down, each set further in than the last.
+namespace reduikit.components
+
+pub fn staggered_menu<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: reduikit.Palette, move toggle: Msg) {
+    let items = ["Book a visit", "Centres", "Your visits", "Stories", "Help"]
+    let dark = reduikit.fx.deep(p)
+    let fills = [p.accent, p.spark, p.cool, p.selected, p.text]
+    let inks = [p.on_accent, dark, dark, p.text, p.bg]
+    let name_sid = v.style(ui.Style { font: ui.Font.sized(22.0, ui.FACE_BOLD), color: .Some(p.text) })
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.selected, p.text)
+    let toggle_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        hover_bg
+        pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(16.0))
+        color: .Some(p.text)
+        font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(0.0, reduikit.mid(46.0, 15.0))
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: 400.0 }, h: .Hug, gap: 16.0 }) { mut v =>
+        v.row("header", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+            v.text("name", "Where to?", name_sid)
+            v.button_box("toggle", if open { "Close" } else { "Menu" }, .Fixed { pt: 96.0 }, .Fixed { pt: 46.0 }, toggle_sid, toggle)
+            v.describe(if open { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+        if open {
+            v.col("steps", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                for i in 0..5u64 {
+                    let step_sid = v.style(ui.Style {
+                        bg: .Some(fills[i])
+                        color: .Some(inks[i])
+                        border: .Some(p.border)
+                        border_w: reduikit.edge(p)
+                        // Only the outer corners are round, so the steps read as one solid.
+                        radii: .Some(ui.CornerRadii.new(5.0, 22.0, if i == 4u64 { 22.0 } else { 0.0 }, 5.0))
+                        font: ui.Font.sized(25.0, ui.FACE_BOLD)
+                        pad: ui.Insets.xy(20.0, 15.0)
+                        fade_enter: true
+                        animate: true
+                    })
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                        v.spacer("inset", .Fixed { pt: i.to_f32() * 34.0 }, .Fixed { pt: 1.0 })
+                        v.row("step", ui.Box { w: .Fill, h: .Hug, style: step_sid }) { mut v =>
+                            v.text("label", items[i], v.style(reduikit.ink(25.0, ui.FACE_BOLD, inks[i])))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

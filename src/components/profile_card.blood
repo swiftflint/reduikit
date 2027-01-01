@@ -1,0 +1,47 @@
+/// A name card with a cut-paper portrait. The sun, head and shoulders slide apart as the card tilts.
+namespace reduikit.components
+
+pub fn profile_card<Msg>(mut v: ui.View<Msg>, key: str, name: str, role: str, tiltX: f32, tiltY: f32, p: reduikit.Palette) {
+    let tx = if std.f32.is_finite(tiltX) { std.f32.clamp(tiltX, -1.0, 1.0) } else { 0.0 }
+    let ty = if std.f32.is_finite(tiltY) { std.f32.clamp(tiltY, -1.0, 1.0) } else { 0.0 }
+    let h: f32 = 220.0
+    let art: f32 = 190.0
+    let shell = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(26.0))
+        clip_children: true
+        animate: true
+        rotation: tx * 1.6
+        shadow_blur: 26.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.18
+    })
+    let field = v.style(ui.Style { bg: .Some(p.cool), clip_children: true })
+    let name_st = v.style(ui.Style { font: ui.Font.sized(31.0, ui.FACE_BOLD), color: .Some(p.text) })
+    let role_st = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_MEDIUM), color: .Some(p.muted) })
+    v.row(key, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.stack("art", ui.Box { w: .Fixed { pt: art }, h: .Fill, style: field }) { mut v =>
+            v.decorative()
+            v.canvas("portrait", ui.Size { w: art, h }, |mut c, _| {
+                let x = art * 0.5
+                let hair = reduikit.fx.deep(p)
+                let skin = reduikit.fx.blend(p.spark, p.on_accent, 0.55)
+                // Back to front, each layer moves further with the tilt.
+                reduikit.fx.disc(mut c, x + 42.0 + tx * 4.0, 62.0 + ty * 3.0, 40.0, p.spark)
+                reduikit.fx.disc(mut c, x + tx * 9.0, 232.0 + ty * 5.0, 78.0, p.accent)
+                reduikit.fx.disc(mut c, x + tx * 12.0, 112.0 + ty * 7.0, 42.0, hair)
+                reduikit.fx.line(mut c, x + tx * 11.0, 130.0 + ty * 7.0, x + tx * 10.0, 160.0 + ty * 6.0, 26.0, skin)
+                reduikit.fx.disc(mut c, x + 4.0 + tx * 15.0, 120.0 + ty * 8.0, 32.0, skin)
+                reduikit.fx.arc(mut c, x + 2.0 + tx * 15.0, 110.0 + ty * 8.0, 27.0, 3.3, 5.7, 15.0, hair)
+                // Collar.
+                reduikit.fx.arc(mut c, x + tx * 10.0, 154.0 + ty * 6.0, 17.0, 0.3, 2.84, 8.0, p.on_accent)
+            })
+        }
+        v.col("info", ui.Box { w: .Fill, h: .Fill, gap: 6.0, justify: .End, pad: ui.Insets { left: 24.0, top: 24.0, right: 20.0, bottom: 24.0 } }) { mut v =>
+            v.text("name", if name == "" { "Noor Adeyemi" } else { name }, name_st)
+            v.text("role", if role == "" { "Ward nurse" } else { role }, role_st)
+        }
+    }
+}

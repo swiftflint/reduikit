@@ -1,0 +1,99 @@
+/// The animated components must draw at any time and size, including bad numbers.
+namespace reduikit.components
+
+@derive(Copy, Eq) priv enum MoveMsg { Idle }
+
+priv fn move_set0(t: f32, size: f32, mut v: ui.View<MoveMsg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, .Safelight)
+    drop_loader(mut v, "drop_loader", t, size, p)
+    orbit_loader(mut v, "orbit_loader", t, size, p)
+    wave_bars(mut v, "wave_bars", t, size, p)
+    cube_loader(mut v, "cube_loader", t, size, p)
+    infinity_loader(mut v, "infinity_loader", t, size, p)
+    hourglass(mut v, "hourglass", t, size, p)
+    grid_ripple(mut v, "grid_ripple", t, size, p)
+    clock_sweep(mut v, "clock_sweep", t, size, p)
+    drop_chain(mut v, "drop_chain", t, size, size, p)
+    wire_globe(mut v, "wire_globe", t, size, p)
+    spin_cube(mut v, "spin_cube", t, size, p)
+    cube_stack(mut v, "cube_stack", t, size, p)
+    dna_helix(mut v, "dna_helix", t, size, size, p)
+    gyro_rings(mut v, "gyro_rings", t, size, p)
+    gem_spin(mut v, "gem_spin", t, size, p)
+}
+
+priv fn move_set1(t: f32, size: f32, mut v: ui.View<MoveMsg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, .Safelight)
+    coin_flip(mut v, "coin_flip", t, size, p)
+    ring_tunnel(mut v, "ring_tunnel", t, size, p)
+    solar_orbit(mut v, "solar_orbit", t, size, size, p)
+    card_spin(mut v, "card_spin", t, size, size, p)
+    donut_chart(mut v, "donut_chart", [0.4, t, 0.2], t, size, p)
+    radial_bars(mut v, "radial_bars", [0.4, t, 0.2], t, size, p)
+    needle_gauge(mut v, "needle_gauge", t, t, size, size, p)
+    pulse_line(mut v, "pulse_line", t, size, size, p)
+    live_signal(mut v, "live_signal", t, size, size, p)
+    candle_chart(mut v, "candle_chart", t, size, size, p)
+    stream_chart(mut v, "stream_chart", t, size, size, p)
+    blood_rain(mut v, "blood_rain", t, size, size, p)
+    star_warp(mut v, "star_warp", t, size, size, p)
+    wave_floor(mut v, "wave_floor", t, size, size, p)
+    ember_rise(mut v, "ember_rise", t, size, size, p)
+}
+
+priv fn move_set2(t: f32, size: f32, mut v: ui.View<MoveMsg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, .Safelight)
+    link_field(mut v, "link_field", t, size, size, p)
+    vortex(mut v, "vortex", t, size, size, p)
+    ribbon_flow(mut v, "ribbon_flow", t, size, size, p)
+    pendulum_wave(mut v, "pendulum_wave", t, size, size, p)
+    bloom_dial(mut v, "bloom_dial", t, size, p)
+    liquid_fill(mut v, "liquid_fill", t, t, size, p)
+    success_check(mut v, "success_check", t, size, p)
+    confetti_burst(mut v, "confetti_burst", t, size, size, p)
+    signal_rings(mut v, "signal_rings", t, size, p)
+    beating_drop(mut v, "beating_drop", t, size, p)
+    charge_cell(mut v, "charge_cell", t, t, size, size, p)
+    countdown_ring(mut v, "countdown_ring", t, t, size, p)
+}
+
+test "animated set 0 draws at every time and size" {
+    let nan: f32 = 0.0 / 0.0
+    let times: [f32; 6] = [0.0, 0.3, 1.4, -5.0, 1.0e9, nan]
+    for t in times {
+        let w = ui.Scene.open<MoveMsg>(64, 900.0, 9000.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set0(s, 160.0, mut v))
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set0(s, nan, mut v))
+    }
+}
+
+test "animated set 1 draws at every time and size" {
+    let nan: f32 = 0.0 / 0.0
+    let times: [f32; 6] = [0.0, 0.3, 1.4, -5.0, 1.0e9, nan]
+    for t in times {
+        let w = ui.Scene.open<MoveMsg>(64, 900.0, 9000.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set1(s, 160.0, mut v))
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set1(s, nan, mut v))
+    }
+}
+
+test "animated set 2 draws at every time and size" {
+    let nan: f32 = 0.0 / 0.0
+    let times: [f32; 6] = [0.0, 0.3, 1.4, -5.0, 1.0e9, nan]
+    for t in times {
+        let w = ui.Scene.open<MoveMsg>(64, 900.0, 9000.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set2(s, 160.0, mut v))
+        let _ = w.step_with(t, mut sh, ui.OutlineText {}, |s: f32, mut v: ui.View<MoveMsg>| move_set2(s, nan, mut v))
+    }
+}
+
+test "fx clamps values and wraps time" {
+    assert reduikit.fx.clock(3601.0) == 1.0
+    assert reduikit.fx.clock(0.0 / 0.0) == 0.0
+    assert reduikit.fx.val([0.5], 4u64) == 0.0
+    assert reduikit.fx.val([7.0], 0u64) == 1.0
+    assert reduikit.fx.smooth(2.0) == 1.0
+}

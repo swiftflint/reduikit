@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read pinned Blood version
+        id: version
+        run: |
+          set -euo pipefail
+          ver="$(python3 -c "import re; t=open('package.lock', encoding='utf-8').read(); print(max(set(re.findall(r'refs/tags/v(\d+\.\d+\.\d+)', t)), key=lambda s: tuple(map(int, s.split('.')))))")"
+          echo "blood=$ver" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/install-blood
+        with:
+          version: ${{ steps.version.outputs.blood }}
+
+      - name: Install Clang and Linux UI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang \
+            libwayland-dev libxkbcommon-dev libxcb1-dev libx11-dev \
+            libfreetype-dev libharfbuzz-dev libfontconfig-dev libvulkan-dev
+
+      - name: Check, test, and verify generated docs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/blood_upgrade.py \
+            --verify-only \
+            --to "${{ steps.version.outputs.blood }}" \
+            --blood "$(command -v blood)"

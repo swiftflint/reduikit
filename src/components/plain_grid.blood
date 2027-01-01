@@ -1,0 +1,98 @@
+/// A table without lines. Rows sit on alternating tones and the chosen row is a solid red bar.
+namespace reduikit.components
+
+priv fn plain_grid_column_width(viewport_width: f32, count: u64) -> f32 {
+    if count == 0u64 { return 132.0 }
+    let available = std.num.max<f32>(
+        72.0 * count.to_f32(),
+        viewport_width - 24.0,
+    )
+    available / count.to_f32()
+}
+
+pub fn plain_grid<Msg>(
+    mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.all(6.0)
+        clip_children: true
+    })
+    let head_sid = v.style(ui.Style { pad: ui.Insets.xy(12.0, 0.0) })
+    let head_text_sid = v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.muted))
+    let empty_sid = v.style(ui.Style {
+        font: ui.Font.sized(15.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+        pad: ui.Insets.xy(14.0, 22.0)
+    })
+    let sel = if rows.len() == 0 { 0u64 } else { std.num.min(selected, rows.len() - 1u64) }
+    let column_count = headers.len()
+    for row in rows {
+        column_count = std.num.max<u64>(column_count, row.len())
+    }
+    let column_width = plain_grid_column_width(v.width(), column_count)
+
+    // Ordinary column counts shrink through plain_grid_column_width (72pt floor)
+    // and keep the table. Stack every row as "header: value" lines only
+    // when even that minimum table width cannot fit the available width, so wide
+    // retained column sets stay inside a phone gutter.
+    let cols = headers.len().to_f32()
+    let avail: f32 = if v.width() > 32.0 { v.width() - 32.0 } else { 0.0 }
+    let min_table_w = 72.0 * cols + 36.0
+    let stacked = avail > 0.0 && avail < min_table_w
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug }) { mut v =>
+        if headers.len() > 0 && !stacked {
+            v.row("header", ui.Box { style: head_sid, w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center }) { mut v =>
+                for c in 0..headers.len() {
+                    v.text_box("h${c}", headers[c], .Fixed { pt: column_width }, .Hug, head_text_sid)
+                }
+            }
+        }
+        if rows.len() == 0 {
+            v.text("empty", "No rows yet", empty_sid)
+        } else {
+            v.scroll("body", ui.Box { w: .Fill, max_h: 340.0 }) { mut v =>
+                v.col("rows", ui.Box { w: .Fill, gap: 0.0 }) { mut v =>
+                    for i in 0..rows.len() {
+                        let row = rows[i]
+                        let on = i == sel
+                        let bg = if on { p.accent } else if i % 2u64 == 0u64 { p.raised } else { p.surface }
+                        let row_sid = v.style(ui.Style {
+                            bg: .Some(bg)
+                            hover_bg: .Some(if on { p.accent } else { p.selected })
+                            radii: .Some(reduikit.drop(13.0))
+                            pad: ui.Insets.xy(12.0, 9.0)
+                        })
+                        v.row_ix(i, ui.Box { style: row_sid, w: .Fill, h: .Hug, min_h: 46.0, align: .Center }) { mut v =>
+                            v.on_click(pick(i))
+                            if stacked {
+                                v.col("fields", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }) { mut v =>
+                                    for c in 0..row.len() {
+                                        let line: str = if c == 0u64 || c >= headers.len() { "${row[c]}" } else { "${headers[c]}: ${row[c]}" }
+                                        v.text("c${c}", line, v.style(plain_grid_cell(c, on, p)))
+                                    }
+                                }
+                            } else {
+                                for c in 0..row.len() {
+                                    v.text_box("c${c}", row[c], .Fixed { pt: column_width }, .Hug, v.style(plain_grid_cell(c, on, p)))
+                                }
+                            }
+                        }
+                        v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The first column leads; every cell on the chosen row uses the accent's own ink.
+priv fn plain_grid_cell(c: u64, on: bool, p: reduikit.Palette) -> ui.Style {
+    let ink = if on { p.on_accent } else if c == 0u64 { p.text } else { p.muted }
+    reduikit.ink(14.5, if c == 0u64 { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, ink)
+}

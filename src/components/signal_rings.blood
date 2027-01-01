@@ -1,0 +1,20 @@
+/// Calm rings that spread from a live point.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn signal_rings<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..4u64 {
+            let f = i.to_f32()
+            let u = reduikit.fx.fract(t * 0.42 + f * 0.25)
+            reduikit.fx.arc(mut c, x0, y0, w * (0.08 + 0.36 * u), 0.0, reduikit.fx.TAU, 5.0 * (1.0 - u) + 0.5, reduikit.fx.fade(p.accent, (1.0 - u) * 0.85))
+        }
+        reduikit.fx.disc(mut c, x0, y0, w * 0.075, p.accent)
+        reduikit.fx.disc(mut c, x0, y0, w * 0.03, p.on_accent)
+    })
+}

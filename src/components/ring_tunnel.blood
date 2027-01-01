@@ -1,0 +1,19 @@
+/// Rings fly toward you down a curving tunnel.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn ring_tunnel<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 260.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..14u64 {
+            let f = i.to_f32()
+            let z = reduikit.fx.fract(f / 14.0 + t * 0.16)
+            let s = z * z
+            reduikit.fx.arc(mut c, x0 + reduikit.fx.sin(t * 0.8 + z * 3.0) * w * 0.1 * (1.0 - z), y0 + reduikit.fx.cos(t * 0.6 + z * 3.0) * h * 0.1 * (1.0 - z), w * 0.56 * s + 2.0, 0.0, reduikit.fx.TAU, 1.0 + s * 12.0, reduikit.fx.fade(reduikit.fx.tint(i % 4u64 == 0u64, p.spark, p.accent), reduikit.fx.smooth(z * 3.0) * reduikit.fx.smooth((1.0 - z) * 5.0)))
+        }
+    })
+}

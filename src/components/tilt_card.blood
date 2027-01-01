@@ -1,0 +1,61 @@
+/// A thick card that leans towards one corner while its picture shifts in layers.
+/// `tilt` picks the corner: 0 top left, 1 top right, 2 bottom right, 3 bottom left.
+namespace reduikit.components
+
+pub fn tilt_card<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, subtitle: str, tilt: u64,
+    p: reduikit.Palette, body: |mut ui.View<Msg>| -> ()
+) {
+    let dir = tilt % 4u64
+    let qx: f32 = if dir == 0u64 || dir == 3u64 { -1.0 } else { 1.0 }
+    let qy: f32 = if dir < 2u64 { -1.0 } else { 1.0 }
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 360.0) } else { 360.0 }
+    let scene_w = w - 24.0
+    let scene_h: f32 = 190.0
+
+    let slab_sid = v.style(ui.Style {
+        bg: .Some(reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.4))
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        animate: true
+    })
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+        animate: true
+    })
+    let scene_sid = v.style(ui.Style { bg: .Some(p.accent), clip_children: true })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Hug }) { mut v =>
+        // The card's thickness shows on the side it leans away from.
+        v.col("depth", ui.Box {
+            w: .Fill, h: .Fill
+            pad: ui.Insets { left: 12.0 - qx * 11.0, top: 12.0 - qy * 11.0, right: 12.0 + qx * 11.0, bottom: 12.0 + qy * 11.0 }
+        }) { mut v =>
+            v.rect("slab", ui.Box { w: .Fill, h: .Fill, style: slab_sid })
+            v.decorative()
+        }
+        v.col("front", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.all(12.0) }) { mut v =>
+            v.col("card", ui.Box { w: .Fill, h: .Hug, style: card_sid }) { mut v =>
+                v.stack("scene", ui.Box { w: .Fill, h: .Fixed { pt: scene_h }, style: scene_sid }) { mut v =>
+                    v.canvas("art", ui.Size { w: scene_w, h: scene_h }, |mut c, _| {
+                        let dark = reduikit.fx.deep(p)
+                        // Near layers travel further than far ones.
+                        reduikit.fx.disc(mut c, scene_w * 0.68 + qx * 5.0, 74.0 + qy * 4.0, 52.0, p.spark)
+                        reduikit.fx.disc(mut c, scene_w * 0.2 + qx * 10.0, 236.0 + qy * 6.0, 128.0, reduikit.fx.blend(p.accent, dark, 0.28))
+                        reduikit.fx.disc(mut c, scene_w * 0.86 + qx * 17.0, 262.0 + qy * 10.0, 130.0, reduikit.fx.blend(p.accent, dark, 0.52))
+                        reduikit.fx.disc(mut c, scene_w * 0.34 + qx * 27.0, 126.0 + qy * 16.0, 20.0, p.cool)
+                    })
+                    v.decorative()
+                }
+                v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 8.0, pad: ui.Insets.all(20.0) }) { mut v =>
+                    if title != "" { v.text("title", title, v.style(reduikit.ink(24.0, ui.FACE_BOLD, p.text))) }
+                    if subtitle != "" { v.text("subtitle", subtitle, v.style(reduikit.ink(14.5, ui.FACE_REGULAR, p.muted))) }
+                    body(mut v)
+                }
+            }
+        }
+    }
+}

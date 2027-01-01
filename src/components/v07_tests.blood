@@ -1,0 +1,105 @@
+// Headless render and clamp tests for the Round 07 awesomebits/React Bits ports.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+priv enum V07TestMsg {
+    Hold
+}
+
+@derive(Copy)
+priv struct V07TestState {
+    ticks: u64 = 0
+}
+
+priv fn v07_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+}
+
+priv fn v07_light_palette() -> reduikit.Palette {
+    reduikit.palette(ui.tokens.Theme.Light, reduikit.Pack.Paper)
+}
+
+priv fn v07_shaders_a_draw(_s: V07TestState, mut v: ui.View<V07TestMsg>) {
+    let p = v07_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        aurora(mut v, "aurora", 0.7, 0.5, 42u64, p)
+        balatro(mut v, "balatro", 0.6, 4.0, 90u64, p)
+        ferrofluid(mut v, "ferrofluid", 0.8, 12u64, 150u64, p)
+        molten_metal(mut v, "molten", 0.75, 0.5, 200u64, p)
+    }
+}
+
+priv fn v07_shaders_b_draw(_s: V07TestState, mut v: ui.View<V07TestMsg>) {
+    let p = v07_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        liquid_chrome(mut v, "chrome", 0.5, 0.6, 60u64, p)
+        topography(mut v, "topo", 0.7, 8u64, 120u64, p)
+        crt_warp(mut v, "crt", 0.4, 0.7, 180u64, p)
+        holo_mosaic(mut v, "holo", 24u64, 0.8, 240u64, p)
+    }
+}
+
+priv fn v07_optical_ui_draw(_s: V07TestState, mut v: ui.View<V07TestMsg>) {
+    let p = v07_light_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 640.0 } }) { mut v =>
+        light_rays(mut v, "rays", 0.6, 0.8, 30u64, p)
+        radar(mut v, "radar", 0.5, 6u64, 75u64, p)
+        meta_balls(mut v, "meta", 5u64, 0.7, 110u64, p)
+        electric_border(mut v, "eb", "Voltage", 0.5, 45u64, p)
+        hold_button(mut v, "hb", "Hold to purge", 0.45, false, p, .Hold)
+        hold_button(mut v, "hb_done", "Confirmed", 1.0, true, p, .Hold)
+        slosh_gauge(mut v, "sg", "Load", 0.62, 0.2, 80u64, p)
+    }
+}
+
+priv fn v07_extremes_draw(_s: V07TestState, mut v: ui.View<V07TestMsg>) {
+    let p = v07_palette()
+    v.col("root", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 900.0 } }) { mut v =>
+        aurora(mut v, "au_x", std.f32.NAN, -9.0, std.u64.MAX, p)
+        balatro(mut v, "ba_x", std.f32.INFINITY, -4.0, std.u64.MAX, p)
+        ferrofluid(mut v, "fe_x", -2.0, std.u64.MAX, std.u64.MAX, p)
+        molten_metal(mut v, "mo_x", std.f32.NAN, std.f32.INFINITY, std.u64.MAX, p)
+        liquid_chrome(mut v, "lc_x", -1.0, std.f32.NAN, std.u64.MAX, p)
+        topography(mut v, "to_x", 99.0, std.u64.MAX, std.u64.MAX, p)
+        crt_warp(mut v, "cr_x", std.f32.NAN, 99.0, std.u64.MAX, p)
+        holo_mosaic(mut v, "hm_x", std.u64.MAX, -5.0, std.u64.MAX, p)
+        light_rays(mut v, "lr_x", std.f32.INFINITY, std.f32.NAN, std.u64.MAX, p)
+        radar(mut v, "ra_x", -3.0, std.u64.MAX, std.u64.MAX, p)
+        meta_balls(mut v, "mb_x", std.u64.MAX, std.f32.NAN, std.u64.MAX, p)
+        electric_border(mut v, "eb_x", "Extreme", std.f32.INFINITY, std.u64.MAX, p)
+        hold_button(mut v, "hb_x", "Bad", std.f32.NAN, false, p, .Hold)
+        slosh_gauge(mut v, "sg_x", "Bad", std.f32.INFINITY, -99.0, std.u64.MAX, p)
+    }
+}
+
+test "v07 shader pack A renders cleanly" {
+    let s = V07TestState {}
+    let w = ui.Scene.open<V07TestMsg>(64, 640.0, 640.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v07_shaders_a_draw)
+    assert true
+}
+
+test "v07 shader pack B renders cleanly" {
+    let s = V07TestState {}
+    let w = ui.Scene.open<V07TestMsg>(64, 640.0, 640.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v07_shaders_b_draw)
+    assert true
+}
+
+test "v07 optical and interactive components render cleanly on light palette" {
+    let s = V07TestState {}
+    let w = ui.Scene.open<V07TestMsg>(64, 640.0, 640.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v07_optical_ui_draw)
+    assert true
+}
+
+test "v07 components clamp extreme ticks, counts, NaN and infinity safely" {
+    let s = V07TestState {}
+    let w = ui.Scene.open<V07TestMsg>(64, 640.0, 900.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, v07_extremes_draw)
+    assert true
+}

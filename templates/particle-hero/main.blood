@@ -1,0 +1,133 @@
+// Particle Hero — a full hero screen template built on reduikit.components.particle_scene.
+// One particle flock morphs through five forms (glyph, cube, sphere, heart, torus)
+// while a statement swaps per station. Move to disturb, click Pulse to scatter.
+namespace reduikit.template.particle_hero
+
+@derive(Copy)
+struct State {
+    shape: u64 = 0
+    phase: f32 = 0.0
+    tick: u64 = 0
+    burst: f32 = 0.0
+    auto: bool = true
+    paused: bool = false
+}
+
+@derive(Copy, Eq) enum Msg {
+    Tick, Pick(u64), Pulse, ToggleAuto, TogglePause, Next, Prev
+}
+
+fn shape_name(shape: u64) -> str {
+    let s = shape % 5u64
+    if s == 0u64 { "Glyph" } else if s == 1u64 { "Cube" } else if s == 2u64 { "Sphere" } else if s == 3u64 { "Heart" } else { "Torus" }
+}
+
+fn statement(shape: u64) -> str {
+    let s = shape % 5u64
+    if s == 0u64 { "ONE MARK. FIVE FORMS." }
+    else if s == 1u64 { "STRUCTURE, SUSPENDED." }
+    else if s == 2u64 { "A SINGLE ORBIT." }
+    else if s == 3u64 { "SIGNAL WITH PULSE." }
+    else { "THE LOOP CLOSES." }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Tick => {
+            if !s.paused {
+                s.tick += 1u64
+                s.phase = std.f32.fract(s.phase + 0.004)
+                if s.burst > 0.0 {
+                    s.burst = std.num.max<f32>(0.0, s.burst - 0.045)
+                }
+                if s.auto && s.tick % 135u64 == 0u64 {
+                    s.shape = (s.shape + 1u64) % 5u64
+                    s.burst = 1.0
+                }
+            }
+            cmds.after(std.time.millis(33), .Tick)
+        }
+        .Pick(i) => {
+            s.shape = i % 5u64
+            s.burst = 1.0
+        }
+        .Pulse => { s.burst = 1.0 }
+        .ToggleAuto => { s.auto = !s.auto }
+        .TogglePause => { s.paused = !s.paused }
+        .Next => {
+            s.shape = (s.shape + 1u64) % 5u64
+            s.burst = 1.0
+        }
+        .Prev => {
+            s.shape = (s.shape + 4u64) % 5u64
+            s.burst = 1.0
+        }
+    }
+    move cmds
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, .Safelight)
+    let root_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        pad: ui.Insets.all(28.0)
+    })
+    let eyebrow_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(32.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let lead_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let hint_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.0, ui.FACE_MEDIUM)
+        color: .Some(p.faint)
+    })
+    let names = ["Glyph", "Cube", "Sphere", "Heart", "Torus"]
+
+    v.col("root", ui.Box { h: .Fill, gap: 14.0, style: root_sid }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, align: .Center }) { mut v =>
+            v.text("eyebrow", "RED UI KIT TEMPLATE · PARTICLE HERO", eyebrow_sid)
+            v.space()
+            reduikit.components.badge(mut v, "ver", "Blood v0.0.30", .Neutral, p)
+        }
+
+        v.col("hero", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0 }) { mut v =>
+            v.text("statement", statement(s.shape), title_sid)
+            v.text("lead", "One particle flock, five forms. Move to disturb, pulse to scatter.", lead_sid)
+            reduikit.components.particle_scene(mut v, "scene", s.shape, s.phase, s.tick, s.burst, p)
+        }
+
+        v.row("controls", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
+            for i in 0..5u64 {
+                let spec = if s.shape == i {
+                    reduikit.components.ButtonSpec { kind: .Primary, size: .Sm }
+                } else {
+                    reduikit.components.ButtonSpec { kind: .Secondary, size: .Sm }
+                }
+                reduikit.components.button(mut v, "shape${i}", names[i], spec, p, .Pick(i))
+            }
+            v.space()
+            reduikit.components.button(mut v, "prev", "‹", reduikit.components.ButtonSpec { kind: .Ghost, size: .Sm }, p, .Prev)
+            reduikit.components.button(mut v, "next", "›", reduikit.components.ButtonSpec { kind: .Ghost, size: .Sm }, p, .Next)
+            reduikit.components.button(mut v, "pulse", "Pulse", reduikit.components.ButtonSpec { kind: .Ghost, size: .Sm }, p, .Pulse)
+            reduikit.components.button(mut v, "auto", if s.auto { "Auto: on" } else { "Auto: off" }, reduikit.components.ButtonSpec { kind: .Ghost, size: .Sm }, p, .ToggleAuto)
+            reduikit.components.button(mut v, "pause", if s.paused { "Resume" } else { "Pause" }, reduikit.components.ButtonSpec { kind: .Secondary, size: .Sm }, p, .TogglePause)
+        }
+
+        v.row("foot", ui.Box { w: .Fill, align: .Center }) { mut v =>
+            v.text("hint", "STATION 0${s.shape + 1u64} / 05 · ${shape_name(s.shape)} · PHASE ${s.phase}", hint_sid)
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("Red UI Kit — Particle Hero", 900.0, 620.0, State {}, draw, on)
+    }
+}

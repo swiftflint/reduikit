@@ -1,0 +1,41 @@
+/// Drop-shaped toggle with a spring-translated knob driven by a layout spacer.
+namespace reduikit.components
+
+pub fn switch_toggle<Msg>(
+    mut v: ui.View<Msg>, key: str, label: str, on: bool, p: reduikit.Palette, move msg: Msg
+) {
+    let track_sid = v.style(ui.Style {
+        bg: .Some(if on { p.accent } else { p.selected })
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(13.0))
+        animate: true
+    })
+    let knob_sid = v.style(ui.Style {
+        bg: .Some(if on { p.on_accent } else { p.text })
+        radii: .Some(reduikit.drop(9.0))
+        animate: true
+        blocks_input: false
+    })
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(p.text)
+    })
+    let offset: f32 = if on { 26.0 } else { 4.0 }
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 26.0 }, gap: 10.0, align: .Center }) { mut v =>
+        v.stack("track", ui.Box { style: track_sid, w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 26.0 } }) { mut v =>
+            v.on_click(move msg)
+            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            v.row("knob_rail", ui.Box { w: .Fill, h: .Fill, align: .Center }, |mut v| {
+                v.decorative()
+                v.spacer("knob", .Fixed { pt: offset }, .Fill)
+                v.rect("knob_dot", ui.Box { style: knob_sid, w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 } })
+                v.decorative()
+            })
+        }
+        if label != "" {
+            v.text("label", label, label_sid)
+        }
+    }
+}

@@ -1,0 +1,44 @@
+/// Components that were wider than a phone must stay inside a 16pt gutter.
+namespace reduikit.components
+
+priv enum ResponsiveMsg { Pick(u64), Key(str) }
+
+priv fn responsive_render(which: u64, mut v: ui.View<ResponsiveMsg>) {
+    let p = reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight)
+    let five = ["Overview", "Analytics", "Customers", "Settings", "Billing"]
+    match which {
+        0 => mechanical_keyboard(mut v, "c", "A", KeyboardTheme.Classic, p, |k| ResponsiveMsg.Key(k.clone()))
+        1 => collapsible_sidebar(mut v, "c", five, 1u64, true, p, |i| ResponsiveMsg.Pick(i))
+        2 => glass_folder_cards(mut v, "c", ["Design", "Photos", "Archive"], 0u64, p, |i| ResponsiveMsg.Pick(i))
+        3 => calendar_grid(mut v, "c", "December", 31u64, 12u64, p, |i| ResponsiveMsg.Pick(i))
+        4 => footer_four_grids(mut v, "c", "Red UI Kit", ["Product", "Company", "Resources", "Legal"], ["Components", "Changelog", "About", "Careers", "Docs", "Blog", "Privacy", "Terms"], p)
+        5 => folder_stack(mut v, "c", ["Design", "Research", "Invoices"], 0u64, p, |i| ResponsiveMsg.Pick(i))
+        6 => widget_grid(mut v, "c", ["Weather", "Calendar", "Stocks", "Music"], 9u64, 0.0, 0.0, p)
+        7 => spotlight_navbar(mut v, "c", "Red UI Kit", five, 1u64, 560.0, p, |i| ResponsiveMsg.Pick(i))
+        _ => data_table(mut v, "c", ["Name", "Status", "Latency", "Region", "Owner"], [["Alpha service", "ok", "12ms", "us-east-1", "Ada"]], 0u64, p, |i| ResponsiveMsg.Pick(i))
+    }
+}
+
+test "wide components fit a phone viewport" {
+    let widths: [f32; 2] = [320.0, 390.0]
+    for which in 0..9u64 {
+        for s in 0..2u64 {
+            let vw = widths[s]
+            let w = ui.Scene.open<ResponsiveMsg>(2048, vw, 844.0)
+            let sh = ui.FakeShell {}
+            let _ = w.step_with(which, mut sh, ui.OutlineText {}, |n: u64, mut v: ui.View<ResponsiveMsg>| {
+                let sid = v.style(ui.Style { pad: ui.Insets.all(16.0) })
+                v.col("root", ui.Box { w: .Fill, h: .Hug, style: sid }) { mut v =>
+                    responsive_render(n, mut v)
+                }
+            })
+            let overflow: f32 = 0.0
+            for i in 0..w.slab.shown.presented.len() {
+                let r = w.slab.shown.presented[i]
+                if r.w <= 0.0 || r.h <= 0.0 || r.w >= vw - 0.5 { continue }
+                overflow = std.num.max(overflow, (r.x + r.w) - (vw - 16.0))
+            }
+            assert overflow <= 0.5
+        }
+    }
+}

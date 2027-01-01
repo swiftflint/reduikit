@@ -1,0 +1,44 @@
+/// A slingshot send button. `pull` (0 to 1) draws the ball back; `fired` lands it in the target.
+namespace reduikit.components
+
+pub fn sling_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, pull: f32, fired: bool, p: reduikit.Palette, move send: Msg) {
+    let t = if fired { 0.0 } else { reduikit.unit(pull) }
+    let w: f32 = 260.0
+    let h: f32 = 64.0
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.selected, p.text)
+    let btn = v.style(ui.Style {
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+        bg: .Some(p.selected)
+        hover_bg
+        pressed_bg
+        color: .Some(p.text)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(20.0))
+        pad: ui.Insets { left: 84.0, top: reduikit.mid(h, 16.0), right: 62.0, bottom: 0.0 }
+        focus_for: v.scope_id().child(key)
+        animate: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        v.button_box("action", if fired { "Sent" } else { label }, .Fill, .Fill, btn, move send)
+        v.col("lane", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("sling", ui.Size { w, h }, |mut c, _| {
+                let y = h * 0.5
+                let post: f32 = 62.0
+                let goal = w - 36.0
+                let bx = if fired { goal } else { post - t * 32.0 }
+                // Target rings.
+                reduikit.fx.arc(mut c, goal, y, 17.0, 0.0, reduikit.fx.TAU, 6.0, if fired { p.spark } else { p.cool })
+                // Bands stretch from the two posts round the back of the ball.
+                let hold = if fired { post + 4.0 } else { bx - 8.0 }
+                reduikit.fx.line(mut c, post, 12.0, hold, y, 4.0 - 1.6 * t, p.accent_ink)
+                reduikit.fx.line(mut c, post, h - 12.0, hold, y, 4.0 - 1.6 * t, p.accent_ink)
+                reduikit.fx.disc(mut c, post, 12.0, 5.0, p.text)
+                reduikit.fx.disc(mut c, post, h - 12.0, 5.0, p.text)
+                reduikit.fx.disc(mut c, bx, y, 11.0, p.accent)
+                reduikit.fx.disc(mut c, bx - 3.5, y - 3.5, 2.6, p.on_accent.with_alpha(0.7))
+            })
+        }
+    }
+}

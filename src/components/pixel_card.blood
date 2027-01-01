@@ -1,0 +1,52 @@
+/// A poster whose pixels are scattered until `active`, then snap together into a drop.
+namespace reduikit.components
+
+pub fn pixel_card<Msg>(mut v: ui.View<Msg>, key: str, label: str, active: bool, p: reduikit.Palette) {
+    let w: f32 = 280.0
+    let art: f32 = 226.0
+    let shell = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(26.0))
+        clip_children: true
+        animate: true
+    })
+    let word = v.style(ui.Style {
+        font: ui.Font.sized(27.0, ui.FACE_BOLD)
+        color: .Some(reduikit.fx.deep(p))
+        pad: ui.Insets { left: 22.0, top: 0.0, right: 22.0, bottom: 20.0 }
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, style: shell }) { mut v =>
+        v.canvas("pixels", ui.Size { w, h: art }, |mut c, _| {
+            // Cells per row of the drop, tip first: 56 cells, plus 8 loose ones. Two triangles each.
+            let rows: [u64; 10] = [1u64, 3u64, 3u64, 5u64, 7u64, 7u64, 9u64, 9u64, 7u64, 5u64]
+            let s: f32 = 17.0
+            let n: u64 = 0u64
+            for r in 0..10u64 {
+                for q in 0..rows[r] {
+                    let off = q.to_f32() - (rows[r] - 1u64).to_f32() * 0.5
+                    let a = reduikit.agent_dots.seeded(n * 7u64 + 3u64)
+                    let b = reduikit.agent_dots.seeded(n * 13u64 + 11u64)
+                    let x = if active { w * 0.5 + off * s } else { 20.0 + a * (w - 40.0) }
+                    let y = if active { 34.0 + r.to_f32() * s } else { 18.0 + b * (art - 36.0) }
+                    let k: f32 = if active { s * 0.5 - 0.9 } else { 2.5 + 3.0 * a }
+                    let lit = r >= 5u64 && r <= 7u64 && off < -1.5 && off > -3.5
+                    let shade = off > 2.5 || r == 9u64
+                    let ink = if lit { p.on_accent } else if shade { reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.35) } else { p.accent }
+                    reduikit.fx.quad(mut c, x - k, y - k, x + k, y - k, x + k, y + k, x - k, y + k, ink)
+                    n = n + 1u64
+                }
+            }
+            for i in 0..8u64 {
+                let side: f32 = if i % 2u64 == 0u64 { -1.0 } else { 1.0 }
+                let x = w * 0.5 + side * (88.0 + 30.0 * reduikit.agent_dots.seeded(i + 40u64))
+                let y = 28.0 + i.to_f32() * 23.0
+                let k: f32 = if active { 7.0 } else { 3.0 }
+                reduikit.fx.quad(mut c, x - k, y - k, x + k, y - k, x + k, y + k, x - k, y + k, p.cool)
+            }
+        })
+        v.decorative()
+        v.text("word", if label == "" { "One drop" } else { label }, word)
+    }
+}

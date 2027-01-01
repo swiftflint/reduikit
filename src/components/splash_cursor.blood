@@ -1,0 +1,64 @@
+/// Paint splats bursting along a wandering trail of beads.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+// Repeatable scatter in 0..1 for any seed.
+priv fn splash_cursor_rnd(x: f32) -> f32 { reduikit.fx.fract(reduikit.fx.sin(x * 12.9898 + 4.1) * 437.585) }
+
+// One splat. `k` runs from 0 when it lands to 1 when it has dried away.
+priv fn splash_cursor_splat(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, k: f32, seed: f32, swirl: f32, ink: ui.Color, glint: ui.Color) {
+    let pop = reduikit.fx.smooth(k * 5.0) * (1.0 + 0.16 * reduikit.fx.sin(reduikit.fx.sat(k * 3.0) * 9.0) * (1.0 - reduikit.fx.sat(k * 3.0)))
+    let gone = 1.0 - reduikit.fx.smooth((k - 0.7) / 0.3)
+    let size = r * pop * gone
+    if size > 0.4 {
+        reduikit.fx.disc(mut c, x, y, size, ink)
+        for i in 0..9u64 {
+            let f = i.to_f32()
+            let a0 = seed + f * reduikit.fx.TAU / 9.0 + 0.3 * reduikit.fx.sin(seed * 5.0 + f * 3.0)
+            let long = size * (1.3 + 0.75 * splash_cursor_rnd(seed * 3.0 + f * 7.1))
+            let a1 = a0 + swirl * 0.5
+            let ex = x + reduikit.fx.cos(a1) * long
+            let ey = y + reduikit.fx.sin(a1) * long
+            let tip = size * (0.1 + 0.12 * splash_cursor_rnd(seed + f * 2.7))
+            reduikit.fx.tri(mut c, x + reduikit.fx.cos(a0 - 0.34) * size * 0.9, y + reduikit.fx.sin(a0 - 0.34) * size * 0.9, x + reduikit.fx.cos(a0 + 0.34) * size * 0.9, y + reduikit.fx.sin(a0 + 0.34) * size * 0.9, ex, ey, ink)
+            reduikit.fx.disc(mut c, reduikit.fx.mix(x, ex, 0.97), reduikit.fx.mix(y, ey, 0.97), tip, ink)
+            let fly = r * (1.5 + 1.5 * splash_cursor_rnd(seed + f * 4.9)) * reduikit.fx.smooth(k * 3.2)
+            let a2 = a0 + 0.3 + swirl * 1.1 * reduikit.fx.smooth(k * 2.0)
+            reduikit.fx.disc(mut c, x + reduikit.fx.cos(a2) * fly, y + reduikit.fx.sin(a2) * fly, tip * 0.8, ink)
+        }
+        reduikit.fx.disc(mut c, x - size * 0.34, y - size * 0.38, size * 0.17, reduikit.fx.blend(ink, glint, 0.75))
+    }
+}
+
+pub fn splash_cursor<Msg>(mut v: ui.View<Msg>, key: str, swirl: f32, radius: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let a = reduikit.unit(swirl)
+    let b = reduikit.unit(radius)
+    let frame = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for i in 0..4u64 {
+                let f = i.to_f32()
+                let beat = t * 0.3 + f * 0.25
+                let seed = reduikit.fx.floor(beat) * 1.7 + f * 2.3
+                let x = w * (0.16 + 0.68 * splash_cursor_rnd(seed * 3.3 + 1.0))
+                let y = h * (0.24 + 0.52 * splash_cursor_rnd(seed * 5.9 + 2.0))
+                splash_cursor_splat(mut c, x, y, 15.0 + 25.0 * b, reduikit.fx.fract(beat), seed, a, reduikit.fx.tint(i % 3u64 == 0u64, p.accent, reduikit.fx.tint(i % 3u64 == 1u64, p.on_accent, p.cool)), p.on_accent)
+            }
+            for i in 0..14u64 {
+                let f = i.to_f32()
+                let z = t - f * 0.07
+                reduikit.fx.disc(mut c, w * (0.5 + 0.28 * reduikit.fx.sin(z * 0.9)), h * (0.48 + 0.26 * reduikit.fx.cos(z * 1.3)), (4.0 + 8.0 * b) * (1.0 - f / 14.0), p.accent)
+            }
+        })
+        v.decorative()
+    }
+}

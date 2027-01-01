@@ -1,0 +1,57 @@
+namespace reduikit.components
+
+pub fn stepper<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], current: u64, p: reduikit.Palette) {
+    // Horizontal step rail: completed and current circles in arterial crimson,
+    // hairline connectors, tabular-mono step numbers.
+    if labels.len() == 0u64 { return }
+    let count = labels.len()
+    let step = std.num.min(current, count - 1u64)
+    let line_done_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+    })
+    let line_todo_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+    })
+
+    v.row(key, ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+        for i in 0..count {
+            let reached = i <= step
+            let is_current = i == step
+            let circle_sid = v.style(ui.Style {
+                bg: .Some(if reached { p.accent } else { p.selected })
+                border: .Some(if reached { p.accent } else { p.border })
+                border_w: reduikit.edge(p)
+                radii: .Some(reduikit.drop(10.0))
+            })
+            let num_sid = v.style(ui.Style {
+                font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
+                color: .Some(if reached { p.on_accent } else { p.muted })
+            })
+            let label_sid = v.style(ui.Style {
+                font: ui.Font.sized(13.0, if is_current { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM })
+                color: .Some(if reached { p.text } else { p.muted })
+            })
+            v.col_ix(i, ui.Box { w: .Hug, h: .Hug, gap: 6.0 }) { mut v =>
+                v.col("badge", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, style: circle_sid }) { mut v =>
+                    v.decorative()
+                    v.spacer("top", .Fill, .Fill)
+                    v.text("num", "${i + 1}", num_sid)
+                    v.spacer("bottom", .Fill, .Fill)
+                }
+                v.text("label", labels[i], label_sid)
+            }
+            if is_current {
+                v.describe(ui.SELECTED, "")
+            }
+            if i + 1u64 < count {
+                let conn_sid = if i < step { line_done_sid } else { line_todo_sid }
+                v.col_ix(i + count, ui.Box { w: .Fill, h: .Fixed { pt: 30.0 } }) { mut v =>
+                    v.decorative()
+                    v.spacer("top", .Fill, .Fill)
+                    v.rect("line", ui.Box { style: conn_sid, w: .Fill, h: .Fixed { pt: 3.0 } })
+                    v.spacer("bottom", .Fill, .Fill)
+                }
+            }
+        }
+    }
+}

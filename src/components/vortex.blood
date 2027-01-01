@@ -1,0 +1,20 @@
+/// Points spiral into a slow whirlpool.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn vortex<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 420.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 240.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..150u64 {
+            let f = i.to_f32()
+            let u = reduikit.fx.fract(f / 150.0 + t * 0.05)
+            let r = (1.0 - u) * w * 0.5
+            let a = f * 2.399963 + u * 7.0 + t * 0.4
+            reduikit.fx.disc(mut c, x0 + reduikit.fx.cos(a) * r, y0 + reduikit.fx.sin(a) * r * 0.5, 1.0 + (1.0 - u) * 3.4, reduikit.fx.fade(reduikit.fx.tint(i % 6u64 == 0u64, p.spark, p.accent), reduikit.fx.smooth(u * 6.0) * reduikit.fx.smooth((1.0 - u) * 4.0)))
+        }
+    })
+}

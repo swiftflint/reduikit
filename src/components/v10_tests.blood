@@ -1,0 +1,113 @@
+/// Render and interaction tests for the Red UI Kit additions.
+namespace reduikit.components
+
+@derive(Copy, Eq) priv enum TenMsg { Pick(u64), Act }
+@derive(Copy) priv struct TenState { last: u64 = 999, acted: bool = false }
+
+priv fn ten_on(mut s: TenState, move msg: TenMsg, move cmds: ui.Cmds<TenMsg>) -> ui.Cmds<TenMsg> {
+    match msg {
+        .Pick(i) => s.last = i
+        .Act => s.acted = true
+    }
+    move cmds
+}
+
+priv fn ten_press(id: ui.Id, draw: |TenState, mut ui.View<TenMsg>| -> ()) -> TenState {
+    let w = ui.Scene.open<TenMsg>(64, 900.0, 600.0)
+    let sh = ui.FakeShell {}
+    let s = TenState {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut s, .Activate { id: id }, draw, ten_on)
+    s
+}
+
+priv fn ten_p() -> reduikit.Palette { reduikit.palette(ui.tokens.Theme.Dark, .Safelight) }
+
+priv fn ten_pages(_s: TenState, mut v: ui.View<TenMsg>) { pagination(mut v, "pg", 4u64, 9u64, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_last(_s: TenState, mut v: ui.View<TenMsg>) { pagination(mut v, "pg", 8u64, 9u64, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_rate(_s: TenState, mut v: ui.View<TenMsg>) { drop_rating(mut v, "r", 2u64, 5u64, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_qty(_s: TenState, mut v: ui.View<TenMsg>) { quantity_stepper(mut v, "q", 3u64, 1u64, 4u64, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_qty_max(_s: TenState, mut v: ui.View<TenMsg>) { quantity_stepper(mut v, "q", 9u64, 1u64, 4u64, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_crumb(_s: TenState, mut v: ui.View<TenMsg>) { breadcrumb(mut v, "b", ["Home", "Team", "Ana"], ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_tags(_s: TenState, mut v: ui.View<TenMsg>) { tag_list(mut v, "t", ["ui", "native"], ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_pin(_s: TenState, mut v: ui.View<TenMsg>) { pin_code(mut v, "pin", ["4", "1"], 6u64, false, ten_p(), |i| TenMsg.Pick(i)) }
+priv fn ten_alert(_s: TenState, mut v: ui.View<TenMsg>) { alert_banner(mut v, "al", "Payment failed", "Update your card.", .Danger, ten_p(), "Update card", .Act) }
+
+test "pagination sends the page that was picked" {
+    assert ten_press(ui.key("pg").child("p5"), ten_pages).last == 5u64
+    assert ten_press(ui.key("pg").child("next"), ten_pages).last == 5u64
+    assert ten_press(ui.key("pg").child("prev"), ten_pages).last == 3u64
+}
+
+test "pagination next is disabled on the last page" {
+    assert ten_press(ui.key("pg").child("next"), ten_last).last == 999u64
+}
+
+test "rating sends a value starting at one" {
+    assert ten_press(ui.key("r").child("slot3").child("drop"), ten_rate).last == 4u64
+}
+
+test "quantity stepper changes by one and stops at the limit" {
+    assert ten_press(ui.key("q").child("more"), ten_qty).last == 4u64
+    assert ten_press(ui.key("q").child("less"), ten_qty).last == 2u64
+    assert ten_press(ui.key("q").child("more"), ten_qty_max).last == 999u64
+}
+
+test "breadcrumb, tags, pin code and alert send their messages" {
+    assert ten_press(ui.key("b").child("c1"), ten_crumb).last == 1u64
+    assert ten_press(ui.key("t").child("native").child("remove"), ten_tags).last == 1u64
+    assert ten_press(ui.key("pin").child("d2"), ten_pin).last == 2u64
+    assert ten_press(ui.key("al").child("action"), ten_alert).acted
+}
+
+priv fn ten_render(p: reduikit.Palette, width: f32, bad: bool) {
+    let w = ui.Scene.open<TenMsg>(1024, width, 2400.0)
+    let sh = ui.FakeShell {}
+    let nan: f32 = 0.0 / 0.0
+    let x: f32 = if bad { nan } else { 0.6 }
+    let size: f32 = if bad { -40.0 } else { 140.0 }
+    let _ = w.step_with(TenState {}, mut sh, ui.OutlineText {}, |_s: TenState, mut v: ui.View<TenMsg>| {
+        v.col("root", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+            ring_gauge(mut v, "ring", x, "CPU", size, p)
+            area_chart(mut v, "area", [1.0, x, 4.0, 2.0], size, size, p)
+            area_chart(mut v, "area_empty", [], 200.0, 90.0, p)
+            bar_chart(mut v, "bars", ["Mon", "Tue"], [x, 3.0], 1u64, size, p, |i| TenMsg.Pick(i))
+            heat_calendar(mut v, "heat", [0.0, 0.2, x, 0.9, 1.0, 7.0, 0.1, 0.5], p)
+            timeline(mut v, "time", ["09:00"], ["Created", "Shipped"], ["By Ana", ""], 1u64, p)
+            avatar_group(mut v, "av", ["AK", "BT", "CM", "DO"], 2u64, 36.0, p)
+            avatar_group(mut v, "av_none", [], 0u64, 36.0, p)
+            drop_rating(mut v, "rate", 3u64, 5u64, p, |i| TenMsg.Pick(i))
+            pagination(mut v, "pages", 50u64, 3u64, p, |i| TenMsg.Pick(i))
+            pagination(mut v, "pages_none", 0u64, 0u64, p, |i| TenMsg.Pick(i))
+            breadcrumb(mut v, "crumb", ["Home", "Here"], p, |i| TenMsg.Pick(i))
+            alert_banner(mut v, "alert", "Saved", "", .Ok, p, "", .Act)
+            pin_code(mut v, "pin", ["1", "2", "3"], 3u64, true, p, |i| TenMsg.Pick(i))
+            chat_bubble(mut v, "me", "Ship it", "09:41", true, p)
+            chat_bubble(mut v, "them", "On it", "", false, p)
+            choice_cards(mut v, "choice", ["Solo", "Team"], ["One seat"], 1u64, p, |i| TenMsg.Pick(i))
+            tag_list(mut v, "tags", ["a", "b"], p, |i| TenMsg.Pick(i))
+            quantity_stepper(mut v, "qty", 2u64, 5u64, 1u64, p, |i| TenMsg.Pick(i))
+            menu_list(mut v, "menu", ["Rename", "Delete"], ["F2"], 1u64, p, |i| TenMsg.Pick(i))
+            usage_meter(mut v, "use", ["Photos", "Apps"], [x, 0.9], size, p)
+            detail_list(mut v, "det", ["Plan", "Seats"], ["Team", "12"], p)
+        }
+    })
+}
+
+test "every addition renders in all six palettes" {
+    for pack in [reduikit.Pack.Safelight, .Paper, .Graphite, .Rosewood, .HighContrast, .Midnight] {
+        ten_render(reduikit.palette(ui.tokens.Theme.Dark, pack), 900.0, false)
+    }
+    assert true
+}
+
+test "additions accept bad numbers and narrow windows" {
+    ten_render(ten_p(), 320.0, true)
+    assert true
+}
+
+test "drop corners keep one tight corner and survive bad input" {
+    let c = reduikit.drop(20.0)
+    assert c.tl == 20.0 && c.tr == 20.0 && c.br == 20.0 && c.bl < 6.0
+    assert reduikit.drop(-4.0).tl == 0.0
+}

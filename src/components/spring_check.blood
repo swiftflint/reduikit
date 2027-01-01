@@ -1,0 +1,37 @@
+/// A checkbox seen from above. Ticking it raises a red block out of its slot; the whole row emits `toggle`.
+namespace reduikit.components
+
+pub fn spring_check<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, p: reduikit.Palette, move toggle: Msg) {
+    let row_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.text.with_alpha(0.06))
+        pressed_bg: .Some(p.text.with_alpha(0.12))
+        radii: .Some(reduikit.drop(18.0))
+        pad: ui.Insets { left: 8.0, top: 0.0, right: 18.0, bottom: 0.0 }
+        animate: true
+    })
+    let label_sid = v.style(ui.Style { font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    v.row(key, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 64.0 }, gap: 14.0, align: .Center, style: row_sid }) { mut v =>
+        v.on_click(move toggle)
+        v.describe(if checked { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        v.canvas("block", ui.Size { w: 64.0, h: 58.0 }, |mut c, _| {
+            let x: f32 = 32.0
+            let y: f32 = 38.0
+            let dark = reduikit.fx.deep(p)
+            let rim = reduikit.fx.blend(p.selected, p.text, 0.28)
+            // The slot: a rim and a darker floor.
+            reduikit.fx.quad(mut c, x - 30.0, y, x, y - 17.0, x + 30.0, y, x, y + 17.0, rim)
+            reduikit.fx.quad(mut c, x - 24.0, y + 1.0, x, y - 12.6, x + 24.0, y + 1.0, x, y + 14.6, p.selected)
+            if checked {
+                let z: f32 = 16.0
+                reduikit.fx.quad(mut c, x - 24.0, y - z, x, y + 13.6 - z, x, y + 14.0, x - 24.0, y, reduikit.fx.blend(p.accent, dark, 0.32))
+                reduikit.fx.quad(mut c, x, y + 13.6 - z, x + 24.0, y - z, x + 24.0, y, x, y + 14.0, reduikit.fx.blend(p.accent, dark, 0.52))
+                reduikit.fx.quad(mut c, x - 24.0, y - z, x, y - 13.6 - z, x + 24.0, y - z, x, y + 13.6 - z, p.accent)
+                reduikit.fx.line(mut c, x - 10.0, y - z - 1.0, x - 2.0, y - z + 5.0, 3.6, p.on_accent)
+                reduikit.fx.line(mut c, x - 2.0, y - z + 5.0, x + 9.0, y - z - 5.5, 3.6, p.on_accent)
+            }
+        })
+        v.decorative()
+        v.text("label", if label == "" { "Remind me the day before" } else { label }, label_sid)
+    }
+}

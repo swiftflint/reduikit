@@ -1,0 +1,76 @@
+/// A word that stands on coloured blocks. The blocks rise under the letter being pointed at.
+/// `hover_index` past the end of the text lifts the middle letter.
+namespace reduikit.components
+
+pub fn text_hover_effect<Msg>(
+    mut v: ui.View<Msg>, key: str, text: str, hover_index: u64, p: reduikit.Palette
+) {
+    let room: f32 = if v.width() > 32.0 { v.width() - 32.0 } else { 600.0 }
+    text_hover_effect_sized(mut v, key, text, hover_index, room, p)
+}
+
+// Room one bold letter needs, as a share of the text size. Slightly generous, so no letter is cut.
+priv fn text_hover_effect_share(lead: u8) -> f32 {
+    if lead == 0x57u8 || lead == 0x4Du8 || lead == 0x6Du8 || lead == 0x40u8 || lead == 0x25u8 { return 1.0 }
+    if lead == 0x77u8 { return 0.86 }
+    if lead == 0x69u8 || lead == 0x6Au8 || lead == 0x6Cu8 || lead == 0x49u8 || (lead >= 0x20u8 && lead <= 0x2Eu8) { return 0.38 }
+    if lead == 0x66u8 || lead == 0x72u8 || lead == 0x74u8 { return 0.46 }
+    if lead >= 0x41u8 && lead <= 0x5Au8 { return 0.82 }
+    if lead >= 0xE0u8 { return 1.1 }
+    if lead >= 0x80u8 { return 0.84 }
+    0.66
+}
+
+/// The same word fitted to `room` points. Use it inside a parent narrower than the window.
+pub fn text_hover_effect_sized<Msg>(
+    mut v: ui.View<Msg>, key: str, text: str, hover_index: u64, room: f32, p: reduikit.Palette
+) {
+    if text.is_empty() { return }
+    let limit = text.floor_char_boundary(std.num.min(text.len(), 192u64))
+    let count: u64 = 0u64
+    let shares: f32 = 0.0
+    for b in 0..limit {
+        if count < 28u64 && text.is_char_boundary(b) {
+            count += 1u64
+            shares += text_hover_effect_share(text.byte(b))
+        }
+    }
+    if count == 0u64 { return }
+    let hov = if hover_index >= count { count / 2u64 } else { hover_index }
+    let avail = if std.f32.is_finite(room) { std.num.clamp<f32>(room, 40.0, 4000.0) } else { 600.0 }
+    let size = std.num.clamp<f32>((avail - 2.0 * count.to_f32()) / shares, 10.0, 64.0)
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: size * 2.5 }, align: .End, gap: 2.0 }) { mut v =>
+        let i: u64 = 0u64
+        for b in 0..limit {
+            if i < 28u64 && text.is_char_boundary(b) {
+                let lead = text.byte(b)
+                let len: u64 = if lead < 0x80u8 { 1u64 } else if lead < 0xE0u8 { 2u64 } else if lead < 0xF0u8 { 3u64 } else { 4u64 }
+                let end = text.floor_char_boundary(std.num.min(b + len, text.len()))
+                if end > b {
+                    let d = if i >= hov { i - hov } else { hov - i }
+                    let rise: f32 = if d == 0u64 { 1.0 } else if d == 1u64 { 0.62 } else if d == 2u64 { 0.3 } else { 0.1 }
+                    let fill = if d == 0u64 { p.accent } else if d == 1u64 { p.spark } else if d == 2u64 { p.cool } else { p.selected }
+                    let glyph_sid = v.style(ui.Style {
+                        font: ui.Font.aligned(size, ui.FACE_BOLD, .Center)
+                        color: .Some(if d == 0u64 { p.accent_ink } else { p.text })
+                        animate: true
+                    })
+                    let block_sid = v.style(ui.Style {
+                        bg: .Some(fill)
+                        radii: .Some(reduikit.drop(size * 0.16))
+                        animate: true
+                    })
+                    v.col("c${i}", ui.Box { w: .Hug, min_w: size * text_hover_effect_share(lead), h: .Hug, align: .Center }) { mut v =>
+                        v.text("glyph", text[b..end], glyph_sid)
+                        v.decorative()
+                        v.rect("block", ui.Box { w: .Fill, h: .Fixed { pt: std.num.max<f32>(size * rise, 4.0) }, style: block_sid })
+                        v.spring_size()
+                        v.decorative()
+                    }
+                    i += 1u64
+                }
+            }
+        }
+    }
+}
