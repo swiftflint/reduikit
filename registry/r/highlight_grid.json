@@ -1,0 +1,14 @@
+{
+  "name": "highlight_grid",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/highlight_grid.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A board of choices with one red tile that slides to the selection."
+}

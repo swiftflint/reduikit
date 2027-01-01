@@ -1,0 +1,14 @@
+{
+  "name": "hover_reveal_list",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/hover_reveal_list.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A list of names beside a large poster that changes as you move through them."
+}

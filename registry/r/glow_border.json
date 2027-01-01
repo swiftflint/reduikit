@@ -1,0 +1,14 @@
+{
+  "name": "glow_border",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/glow_border.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card in a thick red frame, with gold and sky bands for extra notice."
+}

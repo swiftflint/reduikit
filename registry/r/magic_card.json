@@ -1,0 +1,15 @@
+{
+  "name": "magic_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/magic_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card topped with a field of drops that swell and point towards the pointer."
+}

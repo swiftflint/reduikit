@@ -1,0 +1,17 @@
+{
+  "name": "gooey_menu",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/gooey_menu.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A round button that drips its menu out as liquid pills."
+}

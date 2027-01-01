@@ -1,0 +1,15 @@
+{
+  "name": "empty_state",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/empty_state.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "An open box waiting for its first drop, with a plain sentence and one action."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "progress_bar",
+  "namespace": "reduikit.components",
+  "category": "indicators",
+  "files": [
+    "src/components/progress.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A thick rounded bar that fills to show how much is done."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "footer_section",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/footer_section.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "Red UI Kit original",
+  "description": "A footer that rises like a tide, with one large line, a sign-up card and links."
+}

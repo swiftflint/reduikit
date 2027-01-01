@@ -1,0 +1,17 @@
+{
+  "name": "fold_send",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/fold_send.blood",
+    "src/fx.blood",
+    "src/agent_dots.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (FoldSend) via reactbits.dev (MIT)",
+  "description": "A send button where the letter slips into its envelope, the flap closes and it flies off."
+}

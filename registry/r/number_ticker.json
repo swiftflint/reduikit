@@ -1,0 +1,14 @@
+{
+  "name": "number_ticker",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/number_ticker.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A big number whose digits each stand on a column as tall as their value."
+}

@@ -1,0 +1,18 @@
+{
+  "name": "molten_metal",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/molten_metal.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (MoltenMetal) via awesomebits.vercel.app (MIT)",
+  "description": "A ladle pours glowing metal into a mould while finished bars cool beside it."
+}

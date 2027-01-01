@@ -1,0 +1,17 @@
+{
+  "name": "heatwave",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/heatwave.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Heatwave) via awesomebits.vercel.app (MIT)",
+  "description": "A red sun wobbles in hot air above the dunes, and each click sends a surge of heat through it."
+}

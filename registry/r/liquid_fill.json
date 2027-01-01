@@ -1,0 +1,15 @@
+{
+  "name": "liquid_fill",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/liquid_fill.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A round tank that fills with sloshing liquid to match a value."
+}

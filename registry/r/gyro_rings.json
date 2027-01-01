@@ -1,0 +1,15 @@
+{
+  "name": "gyro_rings",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/gyro_rings.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Three rings turning on different axes around a bright core."
+}

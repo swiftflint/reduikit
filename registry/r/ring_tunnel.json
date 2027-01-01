@@ -1,0 +1,15 @@
+{
+  "name": "ring_tunnel",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/ring_tunnel.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Rings fly toward you down a curving tunnel."
+}

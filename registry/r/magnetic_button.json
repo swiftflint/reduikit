@@ -1,0 +1,14 @@
+{
+  "name": "magnetic_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/magnetic_button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A label and a gold bead that join into one shape when the pointer comes near."
+}

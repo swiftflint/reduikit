@@ -1,0 +1,15 @@
+{
+  "name": "pendulum_wave",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/pendulum_wave.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Fifteen pendulums drift in and out of step."
+}

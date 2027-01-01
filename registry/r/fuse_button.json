@@ -1,0 +1,17 @@
+{
+  "name": "fuse_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/fuse_button.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (FuseButton) via reactbits.dev (MIT)",
+  "description": "A two-step button whose coiled fuse burns inwards, so you can stop it before it acts and undo it after."
+}

@@ -1,0 +1,17 @@
+{
+  "name": "prismatic_burst",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/prismatic_burst.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PrismaticBurst) via awesomebits.vercel.app (MIT)",
+  "description": "Petals of red, white and marigold burst from one corner and reach for the pointer."
+}

@@ -1,0 +1,17 @@
+{
+  "name": "particle_scene",
+  "namespace": "reduikit.components",
+  "category": "particles",
+  "files": [
+    "src/components/particle_scene.blood",
+    "src/fx.blood",
+    "src/art.blood",
+    "src/particles.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A stage where a cloud of beads gathers into a drop, cube, ball, heart or ring."
+}

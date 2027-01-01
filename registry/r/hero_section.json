@@ -1,0 +1,16 @@
+{
+  "name": "hero_section",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/hero_section.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "Red UI Kit original",
+  "description": "A red page opener with the message on one side and a small city of blocks on the other."
+}

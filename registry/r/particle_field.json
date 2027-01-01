@@ -1,0 +1,15 @@
+{
+  "name": "particle_field",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/particle_field.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Blood cells and bright platelets flowing through a vessel at three depths."
+}

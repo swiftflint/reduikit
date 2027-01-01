@@ -1,0 +1,18 @@
+{
+  "name": "light_rays",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_rays.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Light Rays) via awesomebits.vercel.app (MIT)",
+  "description": "Sunlight that slants through arched windows and lands in pools on the floor."
+}

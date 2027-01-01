@@ -1,0 +1,15 @@
+{
+  "name": "pagination",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/pagination.blood",
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Page numbers that keep the current page in view. Pages start at 0."
+}

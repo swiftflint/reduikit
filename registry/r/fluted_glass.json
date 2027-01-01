@@ -1,0 +1,17 @@
+{
+  "name": "fluted_glass",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/fluted_glass.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "description": "A ribbed glass pane that slides over a landscape and bends the view behind it."
+}

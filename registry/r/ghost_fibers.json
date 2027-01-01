@@ -1,0 +1,17 @@
+{
+  "name": "ghost_fibers",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/ghost_fibers.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (GhostFibers) via awesomebits.vercel.app (MIT)",
+  "description": "Three ghosts made of loose hanging threads that sway, flare out and watch the pointer."
+}

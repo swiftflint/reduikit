@@ -1,0 +1,15 @@
+{
+  "name": "needle_gauge",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/needle_gauge.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A dial with a needle that swings to the value and settles."
+}

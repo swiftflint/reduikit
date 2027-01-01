@@ -1,0 +1,17 @@
+{
+  "name": "lightning",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/lightning.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Lightning) via awesomebits.vercel.app (MIT)",
+  "description": "Chunky marigold bolts strike from a white cloud through falling drops, and land where you click."
+}

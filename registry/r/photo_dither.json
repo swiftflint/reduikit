@@ -1,0 +1,17 @@
+{
+  "name": "photo_dither",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/photo_dither.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A picture printed in dots, lines or dashes, with coarse or fine grain."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "radial_bars",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/radial_bars.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Concentric bars that sweep to their values."
+}

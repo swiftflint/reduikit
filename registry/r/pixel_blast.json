@@ -1,0 +1,17 @@
+{
+  "name": "pixel_blast",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/pixel_blast.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PixelBlast) via awesomebits.vercel.app (MIT)",
+  "description": "A pixel drop that blows into tumbling squares when clicked, then pulls itself back together."
+}

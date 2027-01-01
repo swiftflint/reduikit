@@ -1,0 +1,16 @@
+{
+  "name": "key_reveal",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/key_reveal.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (KeyReveal) via reactbits.dev (MIT)",
+  "description": "A secret field with a padlock button that turns each coloured drop into the character it hides."
+}

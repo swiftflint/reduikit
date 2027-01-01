@@ -1,0 +1,14 @@
+{
+  "name": "floating_dock",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/floating_dock.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A tray of keys where the open section stands taller than the rest."
+}

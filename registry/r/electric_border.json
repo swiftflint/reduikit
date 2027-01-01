@@ -1,0 +1,18 @@
+{
+  "name": "electric_border",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/electric_border.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Electric Border) via awesomebits.vercel.app (MIT)",
+  "description": "A card ringed with studs, and lightning that jumps between them."
+}

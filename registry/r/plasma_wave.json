@@ -1,0 +1,17 @@
+{
+  "name": "plasma_wave",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/plasma_wave.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PlasmaWave) via awesomebits.vercel.app (MIT)",
+  "description": "Red and white cells ride golden plasma through a winding vessel that bulges with each pulse."
+}

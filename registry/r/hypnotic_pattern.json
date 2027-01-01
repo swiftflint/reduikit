@@ -1,0 +1,17 @@
+{
+  "name": "hypnotic_pattern",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/hypnotic_pattern.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Six moving patterns: drops, rings, spiral, checks, waves and rays."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "glass_folder_cards",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/glass_folder_cards.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Three solid folders in a drawer, where the active one rises and shows its page."
+}

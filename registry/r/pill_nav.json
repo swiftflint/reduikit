@@ -1,0 +1,15 @@
+{
+  "name": "pill_nav",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/pill_nav.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PillNav) via reactbits.dev (MIT)",
+  "description": "A solid red navigation bar with a pale tile that stretches from page to page like liquid."
+}

@@ -1,0 +1,17 @@
+{
+  "name": "flux_lines",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/flux_lines.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (FluxLines) via awesomebits.vercel.app (MIT)",
+  "description": "A field of needles lines up between a red and a blue magnet, and one of them follows the pointer."
+}

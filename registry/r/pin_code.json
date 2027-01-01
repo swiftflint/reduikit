@@ -1,0 +1,14 @@
+{
+  "name": "pin_code",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/pin_code.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Boxes for a one-time code. The caller owns the digits."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "profile_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/profile_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (ProfileCard) via reactbits.dev (MIT)",
+  "description": "A name card with a cut-paper portrait whose layers slide apart as the card tilts."
+}

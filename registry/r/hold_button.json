@@ -1,0 +1,17 @@
+{
+  "name": "hold_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/hold_button.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Hold Button) via awesomebits.vercel.app (MIT)",
+  "description": "A thick block you hold to push down until it sits flush and the action is confirmed."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "glide_select",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/glide_select.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (GlideSelect) via reactbits.dev (MIT)",
+  "description": "A select with a red drawer and a pale plate that slides to the option you point at."
+}

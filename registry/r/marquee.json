@@ -1,0 +1,14 @@
+{
+  "name": "marquee",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/marquee.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A wide red band of large words that scrolls past without stopping."
+}

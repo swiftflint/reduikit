@@ -1,0 +1,17 @@
+{
+  "name": "particle_torus",
+  "namespace": "reduikit.components",
+  "category": "particles",
+  "files": [
+    "src/components/particle_torus.blood",
+    "src/fx.blood",
+    "src/art.blood",
+    "src/particles.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A fat ring of beads with candy stripes that roll around it."
+}

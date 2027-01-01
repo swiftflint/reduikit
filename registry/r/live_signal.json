@@ -1,0 +1,15 @@
+{
+  "name": "live_signal",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/live_signal.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Three sine signals layered into one moving band."
+}

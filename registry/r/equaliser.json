@@ -1,0 +1,14 @@
+{
+  "name": "equaliser",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/equaliser.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Five columns of beads that light up to match sound levels."
+}

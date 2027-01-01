@@ -1,0 +1,17 @@
+{
+  "name": "grid_scan",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/grid_scan.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (GridScan) via awesomebits.vercel.app (MIT)",
+  "description": "A bar of light sweeps across small tiles, swelling them and revealing a hidden drop."
+}

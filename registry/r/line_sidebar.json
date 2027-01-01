@@ -1,0 +1,16 @@
+{
+  "name": "line_sidebar",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/line_sidebar.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (LineSidebar) via reactbits.dev (MIT)",
+  "description": "A list beside one flowing line that bends out to carry a drop to the current entry."
+}

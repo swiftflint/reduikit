@@ -1,0 +1,17 @@
+{
+  "name": "particle_heart",
+  "namespace": "reduikit.components",
+  "category": "particles",
+  "files": [
+    "src/components/particle_heart.blood",
+    "src/fx.blood",
+    "src/art.blood",
+    "src/particles.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A heart made of beads that beats, and scatters when you burst it."
+}

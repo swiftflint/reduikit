@@ -1,0 +1,14 @@
+{
+  "name": "heat_calendar",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/heat_calendar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Activity grid: weeks across, seven days down, five heat levels."
+}

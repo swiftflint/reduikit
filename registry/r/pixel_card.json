@@ -1,0 +1,17 @@
+{
+  "name": "pixel_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/pixel_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PixelCard) via reactbits.dev (MIT)",
+  "description": "A marigold poster whose scattered pixels snap together into a drop."
+}

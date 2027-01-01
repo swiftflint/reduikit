@@ -1,0 +1,17 @@
+{
+  "name": "liquid_ether",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/liquid_ether.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LiquidEther) via awesomebits.vercel.app (MIT)",
+  "description": "Two thick liquids reach across a blue gap, stretch into necks and pinch off glossy drops."
+}

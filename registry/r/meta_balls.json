@@ -1,0 +1,18 @@
+{
+  "name": "meta_balls",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/meta_balls.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Meta Balls) via awesomebits.vercel.app (MIT)",
+  "description": "Blobs of goo that rise and fall between two pools, stretching before they snap."
+}

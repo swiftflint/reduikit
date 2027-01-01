@@ -1,0 +1,15 @@
+{
+  "name": "gem_spin",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/gem_spin.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A cut gem that catches the light as it turns."
+}

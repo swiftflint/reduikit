@@ -1,0 +1,17 @@
+{
+  "name": "particle_glyph",
+  "namespace": "reduikit.components",
+  "category": "particles",
+  "files": [
+    "src/components/particle_glyph.blood",
+    "src/fx.blood",
+    "src/art.blood",
+    "src/particles.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A blood drop made of beads, with a red level that laps inside it."
+}

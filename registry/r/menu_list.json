@@ -1,0 +1,14 @@
+{
+  "name": "menu_list",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/menu_list.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Dropdown or context menu rows with optional shortcuts."
+}

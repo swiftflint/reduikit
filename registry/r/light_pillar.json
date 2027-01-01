@@ -1,0 +1,17 @@
+{
+  "name": "light_pillar",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_pillar.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LightPillar) via awesomebits.vercel.app (MIT)",
+  "description": "A column of stacked pill-shaped lights that breathe in turn and lean towards the pointer."
+}

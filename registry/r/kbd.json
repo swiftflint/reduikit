@@ -1,0 +1,14 @@
+{
+  "name": "kbd",
+  "namespace": "reduikit.components",
+  "category": "typography",
+  "files": [
+    "src/components/kbd.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A keyboard key drawn as a small raised cap."
+}

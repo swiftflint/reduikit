@@ -1,0 +1,17 @@
+{
+  "name": "galaxy",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/galaxy.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Galaxy) via awesomebits.vercel.app (MIT)",
+  "description": "A tilted pinwheel of bright round stars turning around a marigold sun on a blood red sky."
+}

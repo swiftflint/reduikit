@@ -1,0 +1,14 @@
+{
+  "name": "file_tree",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/file_tree.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Nested folders and files with a solid red row for the selected one."
+}

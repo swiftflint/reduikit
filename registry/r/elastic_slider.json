@@ -1,0 +1,16 @@
+{
+  "name": "elastic_slider",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/elastic_slider.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (ElasticSlider) via reactbits.dev (MIT)",
+  "description": "A slider made of a taut string, with the value hanging from it in a drop."
+}

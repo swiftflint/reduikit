@@ -1,0 +1,15 @@
+{
+  "name": "footer_four_grids",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/footer_four_grids.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A page footer with a red brand panel beside four tiles of links."
+}

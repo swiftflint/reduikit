@@ -1,0 +1,15 @@
+{
+  "name": "quantity_stepper",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/quantity_stepper.blood",
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Number with minus and plus buttons, held between a minimum and maximum."
+}

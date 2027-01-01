@@ -1,0 +1,14 @@
+{
+  "name": "icon_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A single icon on a whole drop, in three sizes, with a spoken label for screen readers."
+}

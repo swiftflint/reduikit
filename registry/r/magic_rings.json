@@ -1,0 +1,17 @@
+{
+  "name": "magic_rings",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/magic_rings.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (MagicRings) via awesomebits.vercel.app (MIT)",
+  "description": "Solid rings stay linked in a chain while they bob, and glint where they cross."
+}

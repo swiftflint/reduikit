@@ -1,0 +1,14 @@
+{
+  "name": "ring_gauge",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/ring_gauge.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Circular gauge with the value in the middle."
+}

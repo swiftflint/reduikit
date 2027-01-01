@@ -1,0 +1,17 @@
+{
+  "name": "iridescence",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/iridescence.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Iridescence) via awesomebits.vercel.app (MIT)",
+  "description": "A sheet of overlapping scales that shifts from red to marigold, pearl and sky as light rolls over it."
+}

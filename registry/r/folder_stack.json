@@ -1,0 +1,15 @@
+{
+  "name": "folder_stack",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/folder_stack.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A pile of solid trays seen at an angle, where the chosen one slides out."
+}

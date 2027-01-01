@@ -1,0 +1,14 @@
+{
+  "name": "pulse_rings",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/pulse_rings.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Filled ripples spreading from a drop to show that something is live."
+}

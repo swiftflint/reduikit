@@ -1,0 +1,15 @@
+{
+  "name": "ribbon_flow",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/ribbon_flow.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Wide silk ribbons twisting across the view."
+}

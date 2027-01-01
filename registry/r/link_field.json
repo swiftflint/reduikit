@@ -1,0 +1,15 @@
+{
+  "name": "link_field",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/link_field.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Drifting points that join up when they come close."
+}

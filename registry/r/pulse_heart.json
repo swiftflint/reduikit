@@ -1,0 +1,17 @@
+{
+  "name": "pulse_heart",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/pulse_heart.blood",
+    "src/fx.blood",
+    "src/agent_dots.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PulseHeart) via reactbits.dev (MIT)",
+  "description": "A like button that floods red, beats once and throws off coloured drops."
+}

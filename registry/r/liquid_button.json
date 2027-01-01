@@ -1,0 +1,15 @@
+{
+  "name": "liquid_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/liquid_button.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A button filled like a tank, with two waves that sink when you hold it down."
+}

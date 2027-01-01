@@ -1,0 +1,17 @@
+{
+  "name": "prism",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/prism.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Prism) via awesomebits.vercel.app (MIT)",
+  "description": "Three solid prisms turn on a pale table and throw fans of coloured light across it."
+}

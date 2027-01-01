@@ -1,0 +1,14 @@
+{
+  "name": "flip_words",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/flip_words.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A sentence whose last word changes on a tilted red label."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "kinetic_loader",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/kinetic_loader.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Three coloured drops that hop in turn while something loads."
+}

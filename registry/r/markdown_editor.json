@@ -1,0 +1,15 @@
+{
+  "name": "markdown_editor",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/markdown_editor.blood",
+    "src/components/tabs.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A Markdown editor with the formatted page shown beside your text."
+}

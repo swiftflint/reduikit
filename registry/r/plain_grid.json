@@ -1,0 +1,14 @@
+{
+  "name": "plain_grid",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/plain_grid.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A simple table with no lines, alternating row tones and one selected row."
+}

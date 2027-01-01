@@ -1,0 +1,16 @@
+{
+  "name": "faq_section",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/faq_section.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "Red UI Kit original",
+  "description": "Six questions on the left and one large answer on the right, with a drop for each question."
+}

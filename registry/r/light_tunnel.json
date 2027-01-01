@@ -1,0 +1,17 @@
+{
+  "name": "light_tunnel",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_tunnel.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LightTunnel) via awesomebits.vercel.app (MIT)",
+  "description": "Fly through nested drop-shaped gates in red, marigold, white and sky towards a small light."
+}

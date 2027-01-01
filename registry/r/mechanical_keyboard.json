@@ -1,0 +1,15 @@
+{
+  "name": "mechanical_keyboard",
+  "namespace": "reduikit.components",
+  "category": "keyboard",
+  "files": [
+    "src/components/mechanical_keyboard.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A full keyboard of tall sculpted keys in a coloured case, with a strip that names the key you press."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "infinity_loader",
+  "namespace": "reduikit.components",
+  "category": "loaders",
+  "files": [
+    "src/components/infinity_loader.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A glowing trail runs round a figure of eight."
+}
