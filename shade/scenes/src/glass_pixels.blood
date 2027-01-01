@@ -1,0 +1,131 @@
+/// What the graphics card draws for `glass`, in Blood. After a change run `shade_cli`.
+namespace reduikit.scenes
+
+pub struct GlassUniforms {
+    pub view: math.Vec4,
+    pub pill: math.Vec4,
+    pub tank: math.Vec4,
+    pub hand: math.Vec4,
+    pub accent: math.Vec4,
+    pub light: math.Vec4,
+    pub drips: [math.Vec4; 12],
+}
+
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    let h = (k - (a - b).abs()).max(0.0) / k
+    a.min(b) - h * h * k * 0.25
+}
+
+fn capsule(g: GlassUniforms, p: math.Vec2) -> f32 {
+    let q = p.abs().sub(shade.zw(g.pill)).add(math.Vec2.splat(g.pill.w))
+    q.max(math.Vec2.splat(0.0)).length() + q.x.max(q.y).min(0.0) - g.pill.w
+}
+
+/// Every drip at once: a thread that thins upwards, with a heavy drop on its end.
+fn drops(g: GlassUniforms, p: math.Vec2) -> f32 {
+    let d: f32 = 1000.0
+    for i in 0..12 {
+        let k = g.drips[i]
+        if k.z > 0.05 {
+            let span = (k.y - k.w).max(0.001)
+            let h = shade.saturate((p.y - k.w) / span)
+            let wave = (p.y * 0.045 + k.x).sin() * (span * 0.012).min(1.4)
+            let thin = k.z * shade.mix(0.2, 0.55, h * h)
+            let thread = shade.vec2(p.x - k.x - wave, p.y - k.w - h * span).length() - thin
+            // Longer above than below, as a hanging drop is.
+            let o = shade.vec2(p.x - k.x - wave, p.y - k.y)
+            o.y *= shade.mix(1.0, 0.62, shade.step(o.y, 0.0))
+            d = smin(d, smin(thread, o.length() - k.z, k.z * 1.1), 5.0)
+        }
+    }
+    d
+}
+
+fn runoff(g: GlassUniforms, p: math.Vec2) -> f32 {
+    // A swollen seam along the lower edge that the drips hang from.
+    let shell = (capsule(g, p) + 0.6).abs() - g.tank.w
+    let low = shade.smoothstep(0.35, 1.0, p.y / g.pill.w)
+    let seam = shade.mix(30.0, shell, low)
+    smin(seam, drops(g, p), 9.0)
+}
+
+fn room(n: math.Vec2) -> f32 {
+    shade.smoothstep(0.35, 0.75, -n.y - 0.25 * n.x) + 0.35 * shade.smoothstep(0.55, 0.9, n.y + 0.4 * n.x)
+}
+
+pub fn glass_pixel(g: GlassUniforms, place: math.Vec2) -> math.Vec4 {
+    let p = shade.vec2(place.x, 1.0 - place.y).mul(shade.xy(g.view)).sub(shade.xy(g.pill))
+    let t = g.view.w
+    let px = 1.0 / g.view.z
+    let blood = shade.to_light(g.accent.truncate())
+    let bone = shade.to_light(g.light.truncate())
+    let r = g.pill.w
+    let d = capsule(g, p)
+    let inside = 1.0 - shade.smoothstep(-px, px, d)
+    let e = shade.vec2(0.7, 0.0)
+    let slope = shade.vec2(capsule(g, p.add(shade.vec2(e.x, e.y))) - capsule(g, p.sub(shade.vec2(e.x, e.y))), capsule(g, p.add(shade.vec2(e.y, e.x))) - capsule(g, p.sub(shade.vec2(e.y, e.x)))).scale(1.0 / 1.4)
+    // Round like a lens: steep at the rim, flat in the middle.
+    let bend = shade.saturate(1.0 + d / (r * 0.75)).pow(2.2)
+    let n = slope.scale(bend)
+
+    // What is seen inside is shifted by the glass.
+    let q = p.sub(n.scale(r).scale(0.55))
+    let x = q.x / g.pill.z
+    let wave = g.tank.y * x * r + g.tank.z * (x * 5.0 + t * 2.3).sin() * r * 0.12 + (x * 9.0 - t * 1.7).sin() * r * 0.022 + (x * 3.1 + t * 0.9).sin() * r * 0.03
+    let level = r - 2.0 * r * g.tank.x + wave
+    let under = q.y - level
+    let full = shade.smoothstep(-px, px, under)
+    let deep = shade.saturate(under / (1.6 * r))
+    let s = q.scale(1.0 / r)
+    let c = shade.waves(s.scale(0.9).add(shade.vec2(t * 0.06, -t * 0.1)))
+    let swirl = shade.waves(s.scale(1.7).add(shade.vec2(c.z, -c.y).scale(0.5)).add(shade.vec2(-t * 0.05, 3.0))).x
+    let fluid = blood.scale(shade.mix(0.95, 0.16, deep)).scale(0.8 + 1.5 * swirl * (1.0 - 0.4 * deep))
+    // Light that comes through the glass gathers near the floor.
+    fluid = fluid.add(blood.scale(1.2).scale(shade.smoothstep(0.55, 1.0, bend)).scale(shade.smoothstep(0.1, 0.9, n.y)))
+    let skin = 1.0 - shade.smoothstep(0.0, r * 0.07, under.abs())
+    fluid = fluid.add(blood.scale(skin).scale(0.8).add(bone.scale(skin).scale(0.08)))
+    for i in 0..5 {
+        let k = i.to_f32()
+        let a = shade.hash1(shade.vec2(k, 5.0))
+        let rise = shade.fract(a + t * (0.06 + 0.05 * shade.hash1(shade.vec2(k, 9.0))))
+        let at = shade.vec2((a * 1.7 - 0.85) * (g.pill.z - r * 0.4), shade.mix(r * 0.95, level + 2.0, rise))
+        let o = q.sub(at).length() - r * (0.03 + 0.04 * shade.hash1(shade.vec2(k, 13.0)))
+        fluid = fluid.add(bone.scale(1.0 - shade.smoothstep(0.0, 1.1, o.abs())).scale(0.16).scale(full))
+    }
+
+    let rim = shade.smoothstep(0.55, 1.0, bend)
+    let fres = 0.05 + 0.75 * rim * rim
+    let lamp = room(n)
+    let streak = shade.smoothstep(0.32, 0.42, bend) * (1.0 - shade.smoothstep(0.62, 0.78, bend)) * shade.smoothstep(0.55, 0.95, -slope.y) * (0.6 + 0.4 * (1.0 - shade.smoothstep(0.1, 1.0, (p.x / g.pill.z).abs())))
+    let hand = (-p.sub(shade.xy(g.hand)).dot(p.sub(shade.xy(g.hand))) / (r * r * 0.9)).exp() * g.hand.z
+    let col = fluid.scale(full)
+    let alpha = full * 0.95
+    // Empty glass stays clear, tinted by the film the blood left on it.
+    col = col.add(blood.scale(0.05).scale(1.0 - full))
+    alpha += 0.16 * (1.0 - full)
+    let light = bone.scale(streak * 0.6 + lamp * fres * 0.85 + rim * rim * 0.1 + hand * 0.07).add(blood.scale(hand).scale(0.5).scale(full))
+    col = col.add(light)
+    alpha = shade.saturate(alpha + light.dot(math.Vec3.splat(0.33)))
+    let line = 1.0 - shade.smoothstep(0.0, 1.0, (d + 0.8).abs())
+    col = col.add(bone.scale(line).scale(0.12 + 0.6 * shade.smoothstep(0.2, 1.0, -slope.y - 0.3 * slope.x)))
+    alpha = alpha.max(line * 0.5)
+    col = col.scale(inside)
+    alpha *= inside
+
+    // Blood outside the glass.
+    let w = runoff(g, p)
+    let wet = 1.0 - shade.smoothstep(-px, px, w)
+    if w < 2.0 {
+        let ws = shade.vec2(runoff(g, p.add(shade.vec2(e.x, e.y))) - runoff(g, p.sub(shade.vec2(e.x, e.y))), runoff(g, p.add(shade.vec2(e.y, e.x))) - runoff(g, p.sub(shade.vec2(e.y, e.x)))).scale(1.0 / 1.4)
+        let round_ = shade.saturate(1.0 + w / 7.0)
+        let wn = ws.scale(round_)
+        let nz = (1.0 - wn.dot(wn)).max(0.02).sqrt()
+        let l = shade.unit3(shade.vec3(-0.45, -0.65, 0.6))
+        let spec = wn.extend(nz).dot(shade.unit3(l.add(shade.vec3(0.0, 0.0, 1.0)))).max(0.0).pow(34.0)
+        let liquid = blood.scale(0.16 + 0.6 * wn.extend(nz).dot(l).max(0.0)).add(blood.scale(0.5).scale(shade.smoothstep(0.4, 1.0, wn.y))).add(bone.scale(spec).scale(0.9))
+        col = col.lerp(liquid, wet)
+        alpha = shade.mix(alpha, 1.0, wet)
+    }
+    let o = shade.to_screen(col.scale(1.0 / alpha.max(0.001)).clamp(math.Vec3.ZERO, math.Vec3.ONE))
+    o.scale(alpha).extend(alpha)
+}

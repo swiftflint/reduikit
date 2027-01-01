@@ -1,0 +1,14 @@
+{
+  "name": "tag_list",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/tag_list.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Tags that can each be removed."
+}

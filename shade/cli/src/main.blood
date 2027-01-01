@@ -1,0 +1,56 @@
+/// `shade_cli [--check] LIBRARY FOLDER`
+///
+/// Reads the shared functions in the file LIBRARY and every `*_pixels.blood` in FOLDER, and writes
+/// `<scene>_shader.blood` beside each. With `--check` it writes nothing and fails when one is out of date.
+namespace shade_cli
+
+pub fn main() fails { std.sys.IoError, std.Malformed, Stale } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let check = args.contains("--check")
+        let places: Vec<str> = [a.clone() for a in args if a != "--check"]
+        if places.len() != 2 {
+            std.sys.Stdio.eprintln("usage: shade_cli [--check] LIBRARY FOLDER")
+            fail Stale { what: "nothing was read" }
+        }
+        run(places[0], places[1], check)?
+    }
+}
+
+/// A shader is not what its Blood says, or there was nothing to do.
+@derive(Eq, Show)
+pub struct Stale { pub what: str }
+
+const PIXELS: str = "_pixels.blood"
+
+pub fn run(library: str, folder: str, check: bool) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Stale } {
+    let names: Vec<str> = []
+    for e in std.sys.Fs.list(folder)? {
+        if e.name.ends_with(PIXELS) { names.push(e.name.clone()) }
+    }
+    names.sort()
+    if names.len() == 0 { fail Stale { what: "no `*$PIXELS` in $folder" } }
+    let shared = std.sys.Fs.read_text(library)?
+    for name in names {
+        let path = std.path.join(folder, name)
+        let sources = [shade.Source { path: library.clone(), text: shared.clone() }, shade.Source { path: path.clone(), text: std.sys.Fs.read_text(path)? }]
+        let scenes = try { shade.translate(sources)? } catch {
+            shade.Refusal { path: p, line, col, why } => {
+                std.sys.Stdio.eprintln("$p:$line:$col: $why")
+                fail Stale { what: "$name was not translated" }
+            }
+        }
+        for s in scenes {
+            let to = std.path.join(folder, "${s.name}_shader.blood")
+            let text = s.to_blood(name)
+            let old = if std.sys.Fs.exists(to)? { std.sys.Fs.read_text(to)? } else { "" }
+            if old.replace("\r\n", "\n") == text {
+                std.sys.Stdio.eprintln("same   $to")
+                continue
+            }
+            if check { fail Stale { what: "$to is out of date" } }
+            std.sys.write_text(to, text)?
+            std.sys.Stdio.eprintln("wrote  $to")
+        }
+    }
+}

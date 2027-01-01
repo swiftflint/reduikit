@@ -1,0 +1,15 @@
+{
+  "name": "wire_globe",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/wire_globe.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A turning globe with cities and arcs between them."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "vortex",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/vortex.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Points spiral into a slow whirlpool."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "scrub_field",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/scrub_field.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (ScrubField) via reactbits.dev (MIT)",
+  "description": "A number field you drag across, with bars that swell around the value."
+}

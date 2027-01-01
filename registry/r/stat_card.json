@@ -1,0 +1,14 @@
+{
+  "name": "stat_card",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/statcard.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "One large number with its label and how much it has changed."
+}

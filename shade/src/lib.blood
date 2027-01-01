@@ -1,0 +1,72 @@
+/// What a pixel function may call besides the methods of `math.Vec2`, `math.Vec3` and `math.Vec4`.
+/// Each of these runs here as written and becomes the function of the same meaning on the graphics card.
+namespace shade
+
+pub fn vec2(x: f32, y: f32) -> math.Vec2 { math.Vec2.new(x, y) }
+pub fn vec3(x: f32, y: f32, z: f32) -> math.Vec3 { math.Vec3.new(x, y, z) }
+pub fn vec4(x: f32, y: f32, z: f32, w: f32) -> math.Vec4 { math.Vec4.new(x, y, z, w) }
+
+/// The first two parts of a `Vec4`.
+pub fn xy(v: math.Vec4) -> math.Vec2 { math.Vec2.new(v.x, v.y) }
+/// The last two parts of a `Vec4`.
+pub fn zw(v: math.Vec4) -> math.Vec2 { math.Vec2.new(v.z, v.w) }
+
+/// 0 where `x` is below `edge`, else 1.
+pub fn step(edge: f32, x: f32) -> f32 { if x < edge { 0.0f32 } else { 1.0f32 } }
+
+/// 0 below `low`, 1 above `high`, and a soft curve between. `low` must be the smaller one.
+pub fn smoothstep(low: f32, high: f32, x: f32) -> f32 {
+    let t = clamp((x - low) / (high - low), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a * (1.0 - t) + b * t }
+pub fn clamp(x: f32, low: f32, high: f32) -> f32 { x.max(low).min(high) }
+/// `x` limited to 0..1.
+pub fn saturate(x: f32) -> f32 { clamp(x, 0.0, 1.0) }
+/// What is left of `x` above the whole number below it. Never negative, unlike `std.f32.fract`.
+pub fn fract(x: f32) -> f32 { x - x.floor() }
+/// `x` wrapped to 0..`y`.
+pub fn wrap(x: f32, y: f32) -> f32 { x - y * (x / y).floor() }
+
+/// `v` with length 1. As on the graphics card, a `v` of length 0 has no answer.
+pub fn unit2(v: math.Vec2) -> math.Vec2 { v.scale(1.0 / v.length()) }
+/// `v` with length 1. As on the graphics card, a `v` of length 0 has no answer.
+pub fn unit3(v: math.Vec3) -> math.Vec3 { v.scale(1.0 / v.length()) }
+/// `v` thrown back by a surface that faces `n`, which has length 1.
+pub fn reflect(v: math.Vec3, n: math.Vec3) -> math.Vec3 { v.sub(n.scale(2.0 * n.dot(v))) }
+/// `e` to the power of each part.
+pub fn exp3(v: math.Vec3) -> math.Vec3 { math.Vec3.new(v.x.exp(), v.y.exp(), v.z.exp()) }
+
+/// How much `x` changes from one pixel to the next. A pixel alone cannot know, so here it is 0,
+/// and what depends on it is drawn with its sharpest edge.
+pub fn fwidth(_x: f32) -> f32 { 0.0 }
+
+/// A colour as written in a palette, turned into light that can be added up.
+pub fn to_light(c: math.Vec3) -> math.Vec3 { math.Vec3.new(light(c.x), light(c.y), light(c.z)) }
+/// Light turned back into a colour for the screen.
+pub fn to_screen(c: math.Vec3) -> math.Vec3 { math.Vec3.new(screen(c.x), screen(c.y), screen(c.z)) }
+
+priv fn light(c: f32) -> f32 { if c < 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).pow(2.4) } }
+priv fn screen(c: f32) -> f32 { if c < 0.0031308 { c * 12.92 } else { 1.055 * c.max(0.0).pow(1.0 / 2.4) - 0.055 } }
+
+/// Even noise, 0..1, that hides steps between shades when added to a pixel at `c`.
+pub fn ign(c: math.Vec2) -> f32 { fract(52.9829189 * fract(c.x * 0.06711056 + c.y * 0.00583715)) }
+
+/// A picture the page hands to a scene. Here it holds one grey value a pixel, rows from the top.
+pub struct Picture { pub width: u64, pub height: u64, pub grey: Vec<f32> }
+
+/// The picture at `uv`, 0..1. `level` picks a smaller copy on the graphics card and is not used here.
+pub fn sample(p: Picture, uv: math.Vec2, _level: f32) -> math.Vec4 {
+    if p.width == 0 || p.height == 0 || p.grey.len() < p.width * p.height { return math.Vec4.new(0.0, 0.0, 0.0, 1.0) }
+    let x = clamp(uv.x * p.width.to_f32() - 0.5, 0.0, (p.width - 1).to_f32())
+    let y = clamp(uv.y * p.height.to_f32() - 0.5, 0.0, (p.height - 1).to_f32())
+    let x0 = x.floor().to_u64()
+    let y0 = y.floor().to_u64()
+    let x1 = std.num.min(x0 + 1, p.width - 1)
+    let y1 = std.num.min(y0 + 1, p.height - 1)
+    let above = mix(p.grey[y0 * p.width + x0], p.grey[y0 * p.width + x1], fract(x))
+    let below = mix(p.grey[y1 * p.width + x0], p.grey[y1 * p.width + x1], fract(x))
+    let v = mix(above, below, fract(y))
+    math.Vec4.new(v, v, v, 1.0)
+}

@@ -1,0 +1,16 @@
+{
+  "name": "warm_tooltip",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/warm_tooltip.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (WarmTooltip) via reactbits.dev (MIT)",
+  "description": "A marigold tip that grows out of its trigger through two small drops."
+}

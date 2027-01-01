@@ -1,0 +1,14 @@
+{
+  "name": "timeline",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/timeline.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Vertical list of events in time order, with the current one marked."
+}

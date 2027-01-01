@@ -1,0 +1,14 @@
+{
+  "name": "text_hover_effect",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/text_hover_effect.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A word standing on coloured blocks that rise under the letter you point at."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "terminal_window",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/terminal_window.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Command line output grouped by command, with success and failure in their own colours."
+}

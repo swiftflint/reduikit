@@ -1,0 +1,15 @@
+{
+  "name": "success_check",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/success_check.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A ring closes, then a check mark draws itself with a burst."
+}

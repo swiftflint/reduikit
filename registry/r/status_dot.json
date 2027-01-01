@@ -1,0 +1,14 @@
+{
+  "name": "status_dot",
+  "namespace": "reduikit.components",
+  "category": "indicators",
+  "files": [
+    "src/components/badge.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A status label whose mark changes shape as well as colour, so it reads without colour."
+}

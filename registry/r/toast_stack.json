@@ -1,0 +1,14 @@
+{
+  "name": "toast_stack",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/toast_stack.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A pile of notices that shows the front one and how many are waiting."
+}

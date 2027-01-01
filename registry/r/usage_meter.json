@@ -1,0 +1,14 @@
+{
+  "name": "usage_meter",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/usage_meter.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "One bar split into parts, with a legend. Parts are shares of the whole, 0 to 1."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "spotlight_navbar",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/spotlight_navbar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A red navigation bar whose current page opens into the content below it."
+}

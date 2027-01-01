@@ -1,0 +1,15 @@
+{
+  "name": "ruler",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/ruler.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A row of marks that rise around the current value, with the finished part in red."
+}

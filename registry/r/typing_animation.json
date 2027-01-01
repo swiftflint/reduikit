@@ -1,0 +1,14 @@
+{
+  "name": "typing_animation",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/typing_animation.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A speech bubble that types its message, then swaps the cursor for a drop."
+}

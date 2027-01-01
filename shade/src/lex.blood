@@ -1,0 +1,119 @@
+/// Cuts Blood source into the pieces the translator reads.
+namespace shade
+
+/// One file of Blood, with the name to use for it in messages.
+pub struct Source { pub path: str, pub text: str }
+
+/// Why a shader cannot be translated, and where.
+@derive(Eq, Show)
+pub struct Refusal { pub path: str, pub line: u64, pub col: u64, pub why: str }
+
+/// `path:line:col: why`, as compilers write it.
+pub fn Refusal.text(r: Refusal) -> str { "${r.path}:${r.line}:${r.col}: ${r.why}" }
+
+@derive(Copy, Eq)
+pub enum Kind { Name, Number, Text, Sign, End }
+
+pub struct Token {
+    pub kind: Kind,
+    pub text: str,
+    /// Which source it is from.
+    pub file: u32,
+    pub line: u64,
+    pub col: u64,
+    /// The first one on its line, which ends the statement before it.
+    pub fresh: bool,
+}
+
+const SIGNS: str = " ..= <<= >>= -> => == != <= >= && || += -= *= /= %= ^= |= &= << >> .. ?? :: "
+
+priv fn is_digit(b: u8) -> bool { b >= 48u8 && b <= 57u8 }
+priv fn is_word(b: u8) -> bool { is_digit(b) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b == 95u8 }
+
+/// The end of the text literal that begins at `at`.
+priv fn text_end(s: str, at: u64) -> u64 {
+    let n = s.len()
+    if s[at..n].starts_with("\"\"\"") {
+        return try { s.find_from("\"\"\"", at + 3)? + 3 } catch { std.NotFound => n }
+    }
+    let quote = s.byte(at)
+    let i = at + 1
+    while i < n && s.byte(i) != quote {
+        i += if s.byte(i) == 92u8 { 2 } else { 1 }
+    }
+    std.num.min(i + 1, n)
+}
+
+priv fn number_end(s: str, at: u64) -> u64 {
+    let n = s.len()
+    let i = at
+    while i < n {
+        let b = s.byte(i)
+        let power = i > at && (s.byte(i - 1) == 101u8 || s.byte(i - 1) == 69u8) && !s[at..i].starts_with("0x")
+        let point = b == 46u8 && i + 1 < n && is_digit(s.byte(i + 1)) && !s[at..i].contains(".")
+        let sign = (b == 45u8 || b == 43u8) && power
+        if !is_word(b) && !point && !sign { break }
+        i += 1
+    }
+    i
+}
+
+/// Adds the tokens of `src`, which is source number `file`.
+pub fn lex(src: Source, file: u32, mut out: Vec<Token>) fails { Refusal } {
+    let s = src.text
+    let n = s.len()
+    let i: u64 = 0
+    let line: u64 = 1
+    let start: u64 = 0
+    let fresh = true
+    while i < n {
+        let b = s.byte(i)
+        if b == 10u8 {
+            line += 1
+            i += 1
+            start = i
+            fresh = true
+            continue
+        }
+        if b == 32u8 || b == 9u8 || b == 13u8 {
+            i += 1
+            continue
+        }
+        if b == 47u8 && i + 1 < n && s.byte(i + 1) == 47u8 {
+            while i < n && s.byte(i) != 10u8 { i += 1 }
+            continue
+        }
+        let end = i + 1
+        let kind = Kind.Sign
+        if is_digit(b) {
+            kind = .Number
+            end = number_end(s, i)
+        } else if is_word(b) {
+            kind = .Name
+            while end < n && is_word(s.byte(end)) { end += 1 }
+        } else if b == 34u8 || b == 39u8 {
+            kind = .Text
+            end = text_end(s, i)
+        } else if b >= 128u8 {
+            fail Refusal { path: src.path.clone(), line, col: i - start + 1, why: "only plain ASCII is read outside comments and text" }
+        } else {
+            for size in [3u64, 2u64] {
+                if end > i + 1 || i + size > n || !s.is_char_boundary(i + size) { continue }
+                if SIGNS.contains(" ${s[i..i + size]} ") { end = i + size }
+            }
+        }
+        let text = s[i..end].clone()
+        let col = i - start + 1
+        // A long text literal may span lines.
+        for k in i..end {
+            if s.byte(k) == 10u8 {
+                line += 1
+                start = k + 1
+            }
+        }
+        out.push(Token { kind, text, file, line, col, fresh })
+        fresh = false
+        i = end
+    }
+    out.push(Token { kind: .End, text: "", file, line, col: i - start + 1, fresh: true })
+}

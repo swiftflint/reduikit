@@ -1,0 +1,14 @@
+{
+  "name": "toast",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/toast.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A short notice with a status drop, a title, a detail and one action."
+}

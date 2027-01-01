@@ -1,0 +1,1146 @@
+/// Turns a pixel function written in Blood into GLSL ES 3.00 and WGSL.
+///
+/// It reads a small part of Blood and refuses the rest with the place and the reason. The Blood compiler checks the
+/// same files, so types and names are right before they get here. What is left out: methods and types of your own
+/// beyond plain structs, `match`, closures, lists other than the uniforms' and calls that come back to themselves.
+namespace shade
+
+/// A translated scene.
+pub struct Shader {
+    /// The scene's name: `vials` for the function `vials_pixel`.
+    pub name: str,
+    /// The namespace and the name of the struct that holds its uniforms, and the struct's fields.
+    pub space: str,
+    pub uniforms: str,
+    pub fields: Vec<Slot>,
+    pub glsl: str,
+    pub wgsl: str,
+}
+
+/// A field or a parameter.
+pub struct Slot { pub name: str, pub ty: Ty }
+
+@derive(Copy, Eq)
+priv enum What { Fn, Const, Struct }
+
+priv struct Item {
+    what: What,
+    space: str,
+    name: str,
+    /// Its name in the shader.
+    out: str,
+    /// The token after its name.
+    at: u64,
+    glsl: str,
+    wgsl: str,
+    uses: Vec<u64>,
+    /// 0 unseen, 1 written, 2 being placed, 3 placed.
+    state: u8,
+}
+
+priv struct Local { name: str, out: str, ty: Ty, mutable: bool }
+
+/// An expression in both languages. `solid` ones need no brackets. `loose` is the last operator of the others,
+/// with `*` for `/` and `+` for `-`.
+priv struct Val { ty: Ty, glsl: str, wgsl: str, solid: bool, loose: str }
+
+/// Where the value of a block goes.
+@derive(Copy, Eq)
+priv enum Sink { Drop, Return, Store }
+
+priv struct Writer {
+    toks: Vec<Token>,
+    paths: Vec<str>,
+    items: Vec<Item>,
+    rules: Vec<Rule>,
+    at: u64,
+    /// The struct of uniforms, by its place in `items`.
+    globals: u64,
+    // The function being written.
+    space: str,
+    locals: Vec<Local>,
+    names: Vec<str>,
+    uses: Vec<u64>,
+    ret: Ty,
+    glsl: str,
+    wgsl: str,
+    indent: u64,
+    /// How deep in brackets, where a new line does not end a statement.
+    inside: u64,
+    /// In the head of an `if` or a loop, where `{` begins the block.
+    head: bool,
+    depth: u64,
+    /// What `Sink.Store` writes to, and what it has seen.
+    target: str,
+    target_ty: Ty,
+}
+
+const DEEPEST: u64 = 64
+
+// ---------------------------------------------------------------- reading
+
+priv fn Writer.refuse(w: Writer, at: u64, why: str) -> Refusal {
+    let t = w.toks[at]
+    Refusal { path: w.paths[t.file.to_u64()].clone(), line: t.line, col: t.col, why: why.clone() }
+}
+
+priv fn Writer.is(w: Writer, text: str) -> bool {
+    let t = w.toks[w.at]
+    t.text == text && (t.kind == Kind.Sign || t.kind == Kind.Name)
+}
+
+priv fn Writer.next_is(w: Writer, text: str) -> bool {
+    w.at + 1 < w.toks.len() && w.toks[w.at + 1].text == text
+}
+
+priv fn Writer.accept(mut w: Writer, text: str) -> bool {
+    if !w.is(text) { return false }
+    w.at += 1
+    true
+}
+
+priv fn Writer.expect(mut w: Writer, text: str) fails { Refusal } {
+    if w.accept(text) { return }
+    let found = if w.toks[w.at].kind == Kind.End { "the end of the file" } else { "`${w.toks[w.at].text}`" }
+    fail w.refuse(w.at, "`$text` should be here, not $found")
+}
+
+priv fn Writer.word(mut w: Writer) -> str fails { Refusal } {
+    if w.toks[w.at].kind != Kind.Name { fail w.refuse(w.at, "a name should be here, not `${w.toks[w.at].text}`") }
+    let out = w.toks[w.at].text.clone()
+    w.at += 1
+    out
+}
+
+/// Whether the statement ends before the next token.
+priv fn Writer.ends(w: Writer) -> bool {
+    let t = w.toks[w.at]
+    t.kind == Kind.End || (t.fresh && w.inside == 0) || t.text == "}" || t.text == ";"
+}
+
+/// The place after the bracket that closes the one at `at`.
+priv fn Writer.after(w: Writer, at: u64) -> u64 {
+    let depth: u64 = 0
+    let i = at
+    while i < w.toks.len() && w.toks[i].kind != Kind.End {
+        if w.toks[i].kind == Kind.Sign {
+            let t = w.toks[i].text
+            if t == "(" || t == "[" || t == "{" { depth += 1 }
+            if t == ")" || t == "]" || t == "}" {
+                if depth <= 1 { return i + 1 }
+                depth -= 1
+            }
+        }
+        i += 1
+    }
+    i
+}
+
+/// Lists the functions, structs and constants at the top of every file.
+priv fn Writer.scan(mut w: Writer) {
+    let space = ""
+    let i: u64 = 0
+    while i < w.toks.len() {
+        let kind = w.toks[i].kind
+        let text = w.toks[i].text.clone()
+        if kind == Kind.Sign && (text == "{" || text == "(" || text == "[") {
+            i = w.after(i)
+            continue
+        }
+        i += 1
+        if kind != Kind.Name || i >= w.toks.len() { continue }
+        if text == "namespace" {
+            space = w.toks[i].text.clone()
+            i += 1
+            while i + 1 < w.toks.len() && w.toks[i].text == "." {
+                space.push(".")
+                space.push(w.toks[i + 1].text)
+                i += 2
+            }
+            continue
+        }
+        let what = if text == "fn" { What.Fn } else if text == "const" { What.Const } else if text == "struct" { What.Struct } else { continue }
+        let name = w.toks[i].text.clone()
+        i += 1
+        // `T.f` is a method, which shaders do not call.
+        if i < w.toks.len() && w.toks[i].text == "." { continue }
+        let out = if is_taken(name) { "${name}_" } else { name.clone() }
+        let base = out.clone()
+        let k: u64 = 2
+        while w.items.any(|it| it.out == out) {
+            out = "${base}_$k"
+            k += 1
+        }
+        w.items.push(Item { what, space: space.clone(), name, out, at: i, glsl: "", wgsl: "", uses: [], state: 0 })
+    }
+}
+
+priv fn Writer.item(w: Writer, path: str) -> Option<u64> {
+    let full = if path.contains(".") { path.clone() } else { "${w.space}.$path" }
+    for i in 0..w.items.len() {
+        if "${w.items[i].space}.${w.items[i].name}" == full { return .Some(i) }
+    }
+    .None
+}
+
+priv fn Writer.rule_named(w: Writer, path: str) -> bool {
+    let full = if path.contains(".") { path.clone() } else { "${w.space}.$path" }
+    w.rules.any(|r| r.name == full)
+}
+
+/// A type after `:` or `->`.
+priv fn Writer.ty(mut w: Writer) -> Ty fails { Refusal } {
+    let start = w.at
+    if w.accept("[") {
+        let of = w.ty()?
+        w.expect(";")?
+        let len = try { std.num.parse_u64(w.toks[w.at].text)? } catch { _ => fail w.refuse(w.at, "write the length of the list as a plain number") }
+        w.at += 1
+        w.expect("]")?
+        if of != Ty.V4 { fail w.refuse(start, "a list of uniforms holds `math.Vec4`") }
+        return .List { len }
+    }
+    let path = w.word()?
+    while w.is(".") {
+        w.at += 1
+        path.push(".")
+        path.push(w.word()?)
+    }
+    let ty = match path {
+        "f32" => Ty.F, "i32" => Ty.I, "u32" => Ty.U, "u64" => Ty.N, "bool" => Ty.B,
+        "math.Vec2" => Ty.V2, "math.Vec3" => Ty.V3, "math.Vec4" => Ty.V4, "shade.Picture" => Ty.Picture,
+        _ => Ty.Nothing,
+    }
+    if ty != Ty.Nothing { return ty }
+    let .Some(id) = w.item(path) else { fail w.refuse(start, "a shader cannot hold a `$path`") }
+    if w.items[id].what != What.Struct { fail w.refuse(start, "`$path` is not a type") }
+    .Record { id }
+}
+
+priv fn Writer.ty_name(w: Writer, t: Ty, wgsl: bool) -> str {
+    match t {
+        .F => if wgsl { "f32" } else { "float" },
+        .I => if wgsl { "i32" } else { "int" },
+        .U | .N => if wgsl { "u32" } else { "uint" },
+        .B => "bool",
+        .V2 => if wgsl { "vec2f" } else { "vec2" },
+        .V3 => if wgsl { "vec3f" } else { "vec3" },
+        .V4 => if wgsl { "vec4f" } else { "vec4" },
+        .Picture => if wgsl { "texture_2d<f32>" } else { "highp sampler2D" },
+        .Record { id } => w.items[id].out.clone(),
+        _ => "",
+    }
+}
+
+/// The fields of a struct.
+priv fn Writer.fields(mut w: Writer, id: u64) -> Vec<Slot> fails { Refusal } {
+    let back = w.at
+    let space = w.space.clone()
+    w.at = w.items[id].at
+    w.space = w.items[id].space.clone()
+    let out: Vec<Slot> = []
+    w.expect("{")?
+    while !w.accept("}") {
+        let _ = w.accept("pub") || w.accept("priv")
+        let name = w.word()?
+        w.expect(":")?
+        let ty = w.ty()?
+        if w.is("=") { fail w.refuse(w.at, "a struct in a shader has no defaults") }
+        out.push(Slot { name, ty })
+        let _ = w.accept(",")
+    }
+    w.at = back
+    w.space = space
+    out
+}
+
+// ---------------------------------------------------------------- writing
+
+priv fn clean(name: str) -> str { if is_taken(name) { "${name}_" } else { name.clone() } }
+
+/// A name nothing else in this function has.
+priv fn Writer.fresh_name(mut w: Writer, name: str) -> str {
+    let base = clean(name)
+    let out = base.clone()
+    let k: u64 = 2
+    while w.names.contains(out) || w.items.any(|it| it.out == out) {
+        out = "${base}_$k"
+        k += 1
+    }
+    w.names.push(out.clone())
+    out
+}
+
+priv fn Writer.line(mut w: Writer, glsl: str, wgsl: str) {
+    for _ in 0..w.indent {
+        w.glsl.push("  ")
+        w.wgsl.push("  ")
+    }
+    w.glsl.push(glsl)
+    w.glsl.push("\n")
+    w.wgsl.push(wgsl)
+    w.wgsl.push("\n")
+}
+
+priv fn Writer.use_item(mut w: Writer, id: u64) {
+    if !w.uses.contains(id) { w.uses.push(id) }
+}
+
+priv fn boxed(code: str, solid: bool) -> str { if solid { code.clone() } else { "($code)" } }
+
+/// Gives a whole number the kind that is wanted, and refuses any other difference.
+priv fn Writer.fit(w: Writer, move v: Val, want: Ty, at: u64) -> Val fails { Refusal } {
+    if v.ty == want { return v }
+    if v.ty == Ty.Whole && (want == Ty.I || want == Ty.U || want == Ty.N) {
+        v.ty = want
+        if want != Ty.I {
+            v.glsl.push("u")
+            v.wgsl.push("u")
+        }
+        return v
+    }
+    fail w.refuse(at, "this is ${v.ty.blood()}, and ${want.blood()} is needed")
+}
+
+priv fn Writer.number(mut w: Writer) -> Val fails { Refusal } {
+    let at = w.at
+    let text = w.toks[at].text.replace("_", "")
+    w.at += 1
+    let ty = Ty.Whole
+    let hex = text.starts_with("0x")
+    for end in [("f32", Ty.F), ("u32", Ty.U), ("i32", Ty.I), ("u64", Ty.N)] {
+        if text.ends_with(end.0) && !(hex && end.1 == Ty.F) {
+            ty = end.1
+            text = text[0..text.len() - 3].clone()
+            break
+        }
+    }
+    if !hex && (text.contains(".") || text.contains("e")) {
+        if ty != Ty.Whole && ty != Ty.F { fail w.refuse(at, "a whole number has no point") }
+        ty = .F
+    } else if ty == Ty.F {
+        text.push(".0")
+    }
+    if !hex && text.ends_with("f64") { fail w.refuse(at, "a shader has no `f64`") }
+    if ty == Ty.U || ty == Ty.N { text.push("u") }
+    Val { ty, glsl: text.clone(), wgsl: text, solid: true, loose: "" }
+}
+
+/// Arguments up to `)`.
+priv fn Writer.args(mut w: Writer) -> Vec<Val> fails { Refusal } {
+    let head = w.head
+    w.head = false
+    w.inside += 1
+    let out: Vec<Val> = []
+    while !w.is(")") {
+        out.push(w.expr(1)?)
+        if !w.accept(",") { break }
+    }
+    w.expect(")")?
+    w.inside -= 1
+    w.head = head
+    out
+}
+
+priv fn fill(code: str, args: [Val], wgsl: bool) -> str {
+    let out = ""
+    let from: u64 = 0
+    let i: u64 = 0
+    while i + 1 < code.len() {
+        let b = code.byte(i)
+        let n = code.byte(i + 1)
+        if (b == 36u8 || b == 35u8) && n >= 48u8 && n <= 57u8 {
+            let k = (n - 48u8).to_u64()
+            let text = if wgsl { args[k].wgsl.clone() } else { args[k].glsl.clone() }
+            out.push(code[from..i])
+            out.push(if b == 35u8 { boxed(text, args[k].solid) } else { text })
+            i += 2
+            from = i
+            continue
+        }
+        i += 1
+    }
+    out.push(code[from..code.len()])
+    out
+}
+
+/// Finds the rule for `name` whose arguments these are. Whole numbers fit any kind of number that is not `f32`.
+priv fn Writer.by_rule(w: Writer, name: str, move args: Vec<Val>, at: u64) -> Val fails { Refusal } {
+    let known = false
+    for r in 0..w.rules.len() {
+        if w.rules[r].name != name { continue }
+        known = true
+        if w.rules[r].args.len() != args.len() { continue }
+        let fits = true
+        for i in 0..args.len() {
+            let want = w.rules[r].args[i]
+            let open = args[i].ty == Ty.Whole && (want == Ty.I || want == Ty.U || want == Ty.N)
+            if args[i].ty != want && !open { fits = false }
+        }
+        if !fits { continue }
+        let ready: Vec<Val> = []
+        let i: u64 = 0
+        for a in move args {
+            ready.push(w.fit(a, w.rules[r].args[i], at)?)
+            i += 1
+        }
+        let code = w.rules[r].glsl
+        let first = code.byte(0)
+        let solid = first != 35u8 && first != 45u8
+        return Val {
+            ty: w.rules[r].ret, glsl: fill(code, ready, false), wgsl: fill(w.rules[r].wgsl, ready, true), solid, loose: "",
+        }
+    }
+    let kinds: Vec<str> = [a.ty.blood() for a in args]
+    if known { fail w.refuse(at, "`$name` does not take (${std.text.join(kinds, ", ")}) in a shader") }
+    let on = if name.starts_with(".") && kinds.len() > 0 { " on ${kinds[0]}" } else { "" }
+    fail w.refuse(at, "a shader cannot call `$name`$on")
+}
+
+/// A call of a function of the program, after its `(`.
+priv fn Writer.call(mut w: Writer, id: u64, at: u64) -> Val fails { Refusal } {
+    let args = w.args()?
+    let (params, ret) = w.signature(id)?
+    if params.len() != args.len() { fail w.refuse(at, "`${w.items[id].name}` takes ${params.len()} arguments, not ${args.len()}") }
+    w.use_item(id)
+    let glsl: Vec<str> = []
+    let wgsl: Vec<str> = []
+    let i: u64 = 0
+    for a in move args {
+        let want = params[i].ty
+        i += 1
+        let v = w.fit(a, want, at)?
+        // The uniforms are there for every function, so nobody hands them on.
+        if want is .Record { id: record } && record == w.globals { continue }
+        glsl.push(v.glsl.clone())
+        wgsl.push(v.wgsl.clone())
+    }
+    let name = w.items[id].out.clone()
+    Val { ty: ret, glsl: "$name(${std.text.join(glsl, ", ")})", wgsl: "$name(${std.text.join(wgsl, ", ")})", solid: true, loose: "" }
+}
+
+/// `Name { field: value }`, after its `{`.
+priv fn Writer.record(mut w: Writer, name: str, move slots: Vec<Slot>, ty: Ty, at: u64) -> Val fails { Refusal } {
+    let head = w.head
+    w.head = false
+    w.inside += 1
+    let found: Vec<Option<Val>> = []
+    for _ in 0..slots.len() { found.push(.None) }
+    while !w.is("}") {
+        let place = w.at
+        let field = w.word()?
+        let v = if w.accept(":") { w.expr(1)? } else {
+            w.at = place
+            w.expr(10)?
+        }
+        let known = false
+        for i in 0..slots.len() {
+            if slots[i].name != field { continue }
+            known = true
+            found[i] = .Some(w.fit(v.clone(), slots[i].ty, place)?)
+        }
+        if !known { fail w.refuse(place, "there is no field `$field`") }
+        if !w.accept(",") { break }
+    }
+    w.expect("}")?
+    w.inside -= 1
+    w.head = head
+    let glsl: Vec<str> = []
+    let wgsl: Vec<str> = []
+    for f in found {
+        let .Some(v) = f else { fail w.refuse(at, "every field of the struct needs a value") }
+        glsl.push(v.glsl.clone())
+        wgsl.push(v.wgsl.clone())
+    }
+    let (a, b) = match ty {
+        .Record { id: _ } => (name.clone(), name.clone()),
+        _ => (w.ty_name(ty, false), w.ty_name(ty, true)),
+    }
+    Val { ty, glsl: "$a(${std.text.join(glsl, ", ")})", wgsl: "$b(${std.text.join(wgsl, ", ")})", solid: true, loose: "" }
+}
+
+/// `if a { b } else { c }` in the middle of an expression, where each side is one value.
+priv fn Writer.choice(mut w: Writer) -> Val fails { Refusal } {
+    let at = w.at
+    w.expect("if")?
+    let head = w.head
+    w.head = true
+    let raw = w.expr(1)?
+    let cond = w.fit(raw, .B, at)?
+    w.head = false
+    w.expect("{")?
+    if w.is("let") { fail w.refuse(w.at, "give this `if` a `let` of its own, or keep to one value in each part") }
+    let yes = w.expr(1)?
+    w.expect("}")?
+    w.expect("else")?
+    let no = if w.is("if") { w.choice()? } else {
+        w.expect("{")?
+        let v = w.expr(1)?
+        w.expect("}")?
+        v
+    }
+    w.head = head
+    let ty = if yes.ty == Ty.Whole { no.ty } else { yes.ty }
+    if ty == Ty.Whole { fail w.refuse(at, "say which whole number this is, as in `1u32`") }
+    let a = w.fit(yes, ty, at)?
+    let b = w.fit(no, ty, at)?
+    let glsl = "${boxed(cond.glsl, cond.solid)} ? ${boxed(a.glsl, a.solid)} : ${boxed(b.glsl, b.solid)}"
+    Val { ty, glsl, wgsl: "select(${b.wgsl}, ${a.wgsl}, ${cond.wgsl})", solid: false, loose: "" }
+}
+
+/// A name, and what follows its dots: a local, a constant, a call or a struct.
+priv fn Writer.named(mut w: Writer) -> Val fails { Refusal } {
+    let at = w.at
+    let path = w.word()?
+    if path == "true" || path == "false" { return Val { ty: .B, glsl: path.clone(), wgsl: path, solid: true, loose: "" } }
+    // The last one with the name hides the others.
+    let i = w.locals.len()
+    while i > 0 {
+        i -= 1
+        if w.locals[i].name == path {
+            return Val { ty: w.locals[i].ty, glsl: w.locals[i].out.clone(), wgsl: w.locals[i].out.clone(), solid: true, loose: "" }
+        }
+    }
+    loop {
+        if w.is("{") && !w.head {
+            let ty = match path { "math.Vec2" => Ty.V2, "math.Vec3" => Ty.V3, "math.Vec4" => Ty.V4, _ => Ty.Nothing }
+            if ty != Ty.Nothing {
+                let slots: Vec<Slot> = []
+                for part in ["x", "y", "z", "w"] {
+                    if slots.len() < parts(ty) { slots.push(Slot { name: part.clone(), ty: .F }) }
+                }
+                w.at += 1
+                return w.record("", slots, ty, at)?
+            }
+        }
+        if w.item(path) is .Some(id) {
+            match w.items[id].what {
+                .Fn => {
+                    w.expect("(")?
+                    return w.call(id, at)?
+                }
+                .Const => {
+                    w.use_item(id)
+                    let ty = w.const_ty(id)?
+                    let out = w.items[id].out.clone()
+                    return Val { ty, glsl: out.clone(), wgsl: out, solid: true, loose: "" }
+                }
+                .Struct => {
+                    w.expect("{")?
+                    w.use_item(id)
+                    let slots = w.fields(id)?
+                    let out = w.items[id].out.clone()
+                    return w.record(out, slots, .Record { id }, at)?
+                }
+            }
+        }
+        if w.rule_named(path) {
+            let full = if path.contains(".") { path.clone() } else { "${w.space}.$path" }
+            let args = if w.accept("(") { w.args()? } else { [] }
+            return w.by_rule(full, args, at)?
+        }
+        if !w.is(".") { fail w.refuse(at, "a shader does not know `$path`") }
+        w.at += 1
+        path.push(".")
+        path.push(w.word()?)
+    }
+}
+
+/// How many numbers a vector has.
+priv fn parts(t: Ty) -> u64 { match t { .V2 => 2, .V3 => 3, .V4 => 4, _ => 0 } }
+
+/// A value with the fields, calls and places in lists that follow it.
+priv fn Writer.postfix(mut w: Writer) -> Val fails { Refusal } {
+    let at = w.at
+    let kind = w.toks[at].kind
+    let v = if kind == Kind.Number { w.number()? } else if w.is("if") { w.choice()? } else if kind == Kind.Name { w.named()? } else if w.accept("(") {
+        let head = w.head
+        w.head = false
+        w.inside += 1
+        let inner = w.expr(1)?
+        w.expect(")")?
+        w.inside -= 1
+        w.head = head
+        inner.loose = ""
+        inner
+    } else {
+        fail w.refuse(at, "a value should be here, not `${w.toks[at].text}`")
+    }
+    loop {
+        if w.is("[") && !w.ends() {
+            let place = w.at
+            w.at += 1
+            w.inside += 1
+            let raw = w.expr(1)?
+            let i = w.fit(raw, .N, place)?
+            w.expect("]")?
+            w.inside -= 1
+            let .List { len: _ } = v.ty else { fail w.refuse(place, "only a list among the uniforms has places") }
+            v = Val { ty: .V4, glsl: "${v.glsl}[${i.glsl}]", wgsl: "${v.wgsl}[${i.wgsl}]", solid: true, loose: "" }
+            continue
+        }
+        // A dot may begin a line and still belong here.
+        if !w.is(".") { return v }
+        w.at += 1
+        let place = w.at
+        let name = w.word()?
+        if w.is("(") {
+            w.at += 1
+            let all: Vec<Val> = [v]
+            for a in move w.args()? { all.push(a) }
+            v = w.by_rule(".$name", all, place)?
+            continue
+        }
+        let glsl = "${boxed(v.glsl, v.solid)}.$name"
+        let wgsl = "${boxed(v.wgsl, v.solid)}.$name"
+        let ty = w.field_ty(v.ty, name, place)?
+        if v.ty is .Record { id: _ } {
+            glsl = "${v.glsl}.${clean(name)}"
+            wgsl = "${v.wgsl}.${clean(name)}"
+        }
+        v = Val { ty, glsl, wgsl, solid: true, loose: "" }
+    }
+}
+
+priv fn Writer.field_ty(mut w: Writer, of: Ty, name: str, at: u64) -> Ty fails { Refusal } {
+    if of is .Record { id } {
+        for s in w.fields(id)? {
+            if s.name == name { return s.ty }
+        }
+    }
+    let n = parts(of)
+    if (name == "x" || name == "y") && n >= 2 || name == "z" && n >= 3 || name == "w" && n >= 4 { return .F }
+    fail w.refuse(at, "there is no `$name` in ${of.blood()}")
+}
+
+priv fn Writer.unary(mut w: Writer) -> Val fails { Refusal } {
+    let at = w.at
+    w.depth += 1
+    if w.depth > DEEPEST { fail w.refuse(at, "this is nested too deeply") }
+    let out = if w.accept("-") {
+        let v = w.unary()?
+        if v.ty != Ty.F && v.ty != Ty.I && v.ty != Ty.Whole { fail w.refuse(at, "`-` does not work on ${v.ty.blood()}; vectors have `.neg()`") }
+        if v.ty == Ty.Whole { v.ty = .I }
+        Val { ty: v.ty, glsl: "-${boxed(v.glsl, v.solid)}", wgsl: "-${boxed(v.wgsl, v.solid)}", solid: false, loose: "" }
+    } else if w.accept("!") {
+        let raw = w.unary()?
+        let v = w.fit(raw, .B, at)?
+        Val { ty: .B, glsl: "!${boxed(v.glsl, v.solid)}", wgsl: "!${boxed(v.wgsl, v.solid)}", solid: false, loose: "" }
+    } else { w.postfix()? }
+    w.depth -= 1
+    out
+}
+
+priv fn rank(op: str) -> u64 {
+    match op {
+        "||" => 1, "&&" => 2, "==" | "!=" | "<" | ">" | "<=" | ">=" => 3,
+        "|" | "^" | "&" | "<<" | ">>" => 4, "+" | "-" => 5, "*" | "/" | "%" => 6, _ => 0,
+    }
+}
+
+/// One side of `op`, with brackets where the languages might read it another way.
+priv fn side(code: str, v: Val, op: str, left: bool) -> str {
+    let sum = op == "+" || op == "-"
+    let product = op == "*" || op == "/"
+    let plain = v.solid || (v.loose == "*" && (sum || (product && left) || rank(op) == 3)) || (v.loose == "+" && ((sum && left) || rank(op) == 3))
+    boxed(code, plain)
+}
+
+/// An expression whose operators bind at least as tightly as `least`.
+priv fn Writer.expr(mut w: Writer, least: u64) -> Val fails { Refusal } {
+    let l = w.unary()?
+    loop {
+        let at = w.at
+        let op = w.toks[at].text.clone()
+        let r = if w.toks[at].kind == Kind.Sign { rank(op) } else { 0 }
+        if r == 0 || r < least || w.ends() { return l }
+        w.at += 1
+        let v = w.expr(r + 1)?
+        let bits = r == 4
+        if (l.loose != "" && l.loose != op && (bits || rank(l.loose) == 4)) || (v.loose != "" && (bits || rank(v.loose) == 4)) {
+            fail w.refuse(at, "put brackets around the parts of `$op`, so that nobody has to know which goes first")
+        }
+        if r == 3 && rank(l.loose) == 3 { fail w.refuse(at, "comparisons do not chain") }
+        let ty = if l.ty == Ty.Whole { v.ty } else { l.ty }
+        if ty == Ty.Whole { fail w.refuse(at, "say which whole number this is, as in `1u32`") }
+        let number = ty == Ty.F || ty == Ty.I || ty == Ty.U || ty == Ty.N
+        let good = match r {
+            1 | 2 => ty == Ty.B,
+            3 => number || (ty == Ty.B && (op == "==" || op == "!=")),
+            4 => ty == Ty.U,
+            _ => number && !(op == "%" && ty == Ty.F),
+        }
+        if !good {
+            let hint = if parts(ty) > 0 { "; vectors have `.add()`, `.sub()`, `.mul()` and `.scale()`" } else if op == "%" { "; use `shade.wrap`" } else { "" }
+            fail w.refuse(at, "`$op` does not work on ${ty.blood()} in a shader$hint")
+        }
+        let a = w.fit(l, ty, at)?
+        let b = w.fit(v, ty, at)?
+        let glsl = "${side(a.glsl, a, op, true)} $op ${side(b.glsl, b, op, false)}"
+        let wgsl = "${side(a.wgsl, a, op, true)} $op ${side(b.wgsl, b, op, false)}"
+        let loose = if op == "/" { "*" } else if op == "-" { "+" } else { op }
+        l = Val { ty: if r <= 3 { Ty.B } else { ty }, glsl, wgsl, solid: false, loose }
+    }
+}
+
+// ---------------------------------------------------------------- statements
+
+/// Whether the `if` at the cursor is the last thing in its block, so that its value is the block's.
+priv fn Writer.is_last_if(w: Writer) -> bool {
+    let i = w.at
+    loop {
+        while w.toks[i].kind != Kind.End && w.toks[i].text != "{" {
+            i = if w.toks[i].text == "(" || w.toks[i].text == "[" { w.after(i) } else { i + 1 }
+        }
+        i = w.after(i)
+        if i >= w.toks.len() || w.toks[i].text != "else" { break }
+        i += 1
+    }
+    i < w.toks.len() && w.toks[i].text == "}"
+}
+
+/// Hands the value of a block to where it goes.
+priv fn Writer.give(mut w: Writer, move v: Val, sink: Sink, at: u64) fails { Refusal } {
+    match sink {
+        .Drop => fail w.refuse(at, "this value goes nowhere"),
+        .Return => {
+            let ready = w.fit(v, w.ret, at)?
+            w.line("return ${ready.glsl};", "return ${ready.wgsl};")
+        }
+        .Store => {
+            if w.target_ty == Ty.Nothing {
+                if v.ty == Ty.Whole { fail w.refuse(at, "say which whole number this is, as in `1u32`") }
+                w.target_ty = v.ty
+            }
+            let ready = w.fit(v, w.target_ty, at)?
+            w.line("${w.target} = ${ready.glsl};", "${w.target} = ${ready.wgsl};")
+        }
+    }
+}
+
+/// `if` with its parts, each a block.
+priv fn Writer.branches(mut w: Writer, sink: Sink) fails { Refusal } {
+    let word = "if"
+    loop {
+        let at = w.at
+        w.expect("if")?
+        w.head = true
+        let raw = w.expr(1)?
+        w.head = false
+        let cond = w.fit(raw, .B, at)?
+        w.line("$word (${cond.glsl}) {", "$word (${cond.wgsl}) {")
+        w.block(sink)?
+        if !w.accept("else") {
+            if sink != Sink.Drop { fail w.refuse(at, "this `if` gives a value, so it needs an `else`") }
+            break
+        }
+        if w.is("if") {
+            word = "} else if"
+            continue
+        }
+        w.line("} else {", "} else {")
+        w.block(sink)?
+        break
+    }
+    w.line("}", "}")
+}
+
+/// A block, from its `{` to its `}`.
+priv fn Writer.block(mut w: Writer, sink: Sink) fails { Refusal } {
+    let scope = w.locals.len()
+    let inside = w.inside
+    w.inside = 0
+    w.depth += 1
+    if w.depth > DEEPEST { fail w.refuse(w.at, "this is nested too deeply") }
+    w.expect("{")?
+    w.indent += 1
+    let given = false
+    while !w.accept("}") {
+        if given { fail w.refuse(w.at, "nothing can follow the value of a block") }
+        given = w.statement(sink)?
+        let _ = w.accept(";")
+    }
+    if !given && sink != Sink.Drop { fail w.refuse(w.at - 1, "this block should end with a value") }
+    w.indent -= 1
+    w.depth -= 1
+    w.inside = inside
+    w.locals.truncate(scope)
+}
+
+/// Writes one statement. True when it gave the block its value or left the function.
+priv fn Writer.statement(mut w: Writer, sink: Sink) -> bool fails { Refusal } {
+    let at = w.at
+    if w.accept("let") {
+        w.binding()?
+        return false
+    }
+    if w.is("if") {
+        let last = sink != Sink.Drop && w.is_last_if()
+        w.branches(if last { sink } else { Sink.Drop })?
+        return last
+    }
+    if w.accept("for") {
+        w.counting()?
+        return false
+    }
+    if w.accept("while") {
+        w.head = true
+        let raw = w.expr(1)?
+        w.head = false
+        let cond = w.fit(raw, .B, at)?
+        w.line("while (${cond.glsl}) {", "while (${cond.wgsl}) {")
+        w.block(.Drop)?
+        w.line("}", "}")
+        return false
+    }
+    if w.accept("return") {
+        if w.ends() { fail w.refuse(at, "a shader function returns a value") }
+        let v = w.expr(1)?
+        w.give(v, .Return, at)?
+        return sink != Sink.Drop
+    }
+    if w.accept("break") {
+        if !w.ends() { fail w.refuse(w.at, "`break` takes no value in a shader") }
+        w.line("break;", "break;")
+        return false
+    }
+    if w.accept("continue") {
+        if !w.ends() { fail w.refuse(w.at, "`continue` takes no value in a shader") }
+        w.line("continue;", "continue;")
+        return false
+    }
+    if w.assignment()? { return false }
+    let v = w.expr(1)?
+    if !w.ends() { fail w.refuse(w.at, "`${w.toks[w.at].text}` should not be here") }
+    if !w.is("}") { fail w.refuse(at, "this value goes nowhere") }
+    w.give(v, sink, at)?
+    true
+}
+
+/// `name: T = value`, after `let`.
+priv fn Writer.binding(mut w: Writer) fails { Refusal } {
+    let at = w.at
+    let name = w.word()?
+    let ty = if w.accept(":") { w.ty()? } else { Ty.Nothing }
+    w.expect("=")?
+    if w.is("if") {
+        // Each part of the `if` writes to the new name, which is declared first, once its type is known.
+        let (outer, outer_ty) = (w.target.clone(), w.target_ty)
+        let (g, s) = (w.glsl.len(), w.wgsl.len())
+        let out = w.fresh_name(name)
+        w.target = out.clone()
+        w.target_ty = ty
+        w.branches(.Store)?
+        let found = w.target_ty
+        w.target = outer
+        w.target_ty = outer_ty
+        let (rest_g, rest_s) = (w.glsl[g..w.glsl.len()].clone(), w.wgsl[s..w.wgsl.len()].clone())
+        w.glsl = w.glsl[0..g].clone()
+        w.wgsl = w.wgsl[0..s].clone()
+        w.line("${w.ty_name(found, false)} $out;", "var $out: ${w.ty_name(found, true)};")
+        w.glsl.push(rest_g)
+        w.wgsl.push(rest_s)
+        w.locals.push(Local { name, out, ty: found, mutable: true })
+    } else {
+        let v = w.expr(1)?
+        if ty == Ty.Nothing && v.ty == Ty.Whole { fail w.refuse(at, "say which whole number this is, as in `1u32`") }
+        let want = if ty == Ty.Nothing { v.ty } else { ty }
+        let ready = w.fit(v, want, at)?
+        if ready.ty is .List { len: _ } | .Picture { fail w.refuse(at, "a shader cannot keep ${ready.ty.blood()} under another name") }
+        if ready.ty is .Record { id } && id == w.globals { fail w.refuse(at, "the uniforms cannot get another name") }
+        let out = w.fresh_name(name)
+        w.line("${w.ty_name(ready.ty, false)} $out = ${ready.glsl};", "var $out = ${ready.wgsl};")
+        w.locals.push(Local { name, out, ty: ready.ty, mutable: true })
+    }
+    if !w.ends() { fail w.refuse(w.at, "`${w.toks[w.at].text}` should not be here") }
+}
+
+/// `i in a..b { }`, after `for`.
+priv fn Writer.counting(mut w: Writer) fails { Refusal } {
+    let at = w.at
+    let name = w.word()?
+    w.expect("in")?
+    w.head = true
+    let low = w.expr(1)?
+    let past = if w.accept("..=") { "<=" } else {
+        w.expect("..")?
+        "<"
+    }
+    let high = w.expr(1)?
+    w.head = false
+    let ty = if low.ty != Ty.Whole { low.ty } else if high.ty != Ty.Whole { high.ty } else { Ty.N }
+    if ty != Ty.N && ty != Ty.U && ty != Ty.I { fail w.refuse(at, "a loop counts whole numbers") }
+    let a = w.fit(low, ty, at)?
+    let b = w.fit(high, ty, at)?
+    let first = b.glsl.byte(0)
+    if !(b.solid && first >= 48u8 && first <= 57u8) {
+        // Blood works the end out once, before the loop.
+        let end = w.fresh_name("${name}_end")
+        w.line("${w.ty_name(ty, false)} $end = ${b.glsl};", "var $end = ${b.wgsl};")
+        b.glsl = end.clone()
+        b.wgsl = end
+    }
+    let i = w.fresh_name(name)
+    let head = "$i $past ${b.glsl}; $i++) {"
+    let kind = w.ty_name(ty, true)
+    w.line("for (${w.ty_name(ty, false)} $i = ${a.glsl}; $head", "for (var $i: $kind = ${a.wgsl}; $head")
+    w.locals.push(Local { name, out: i, ty, mutable: false })
+    w.block(.Drop)?
+    w.locals.truncate(w.locals.len() - 1)
+    w.line("}", "}")
+}
+
+/// `name.part += value`, if that is what comes next.
+priv fn Writer.assignment(mut w: Writer) -> bool fails { Refusal } {
+    let at = w.at
+    if w.toks[at].kind != Kind.Name { return false }
+    let i = at + 1
+    while w.toks[i].text == "." && w.toks[i + 1].kind == Kind.Name { i += 2 }
+    let op = w.toks[i].text.clone()
+    if w.toks[i].kind != Kind.Sign || !" = += -= *= /= ^= |= &= ".contains(" $op ") { return false }
+    let to = w.postfix()?
+    let k = w.locals.len()
+    let found = false
+    while k > 0 && !found {
+        k -= 1
+        if w.locals[k].name == w.toks[at].text {
+            found = true
+            if !w.locals[k].mutable { fail w.refuse(at, "`${w.locals[k].name}` cannot be changed; give it to a `let` first") }
+        }
+    }
+    if !found { fail w.refuse(at, "only a `let` can be changed") }
+    w.at += 1
+    if op == "=" && w.is("if") {
+        let (outer, outer_ty) = (w.target.clone(), w.target_ty)
+        w.target = to.glsl.clone()
+        w.target_ty = to.ty
+        w.branches(.Store)?
+        w.target = outer
+        w.target_ty = outer_ty
+        return true
+    }
+    let place = w.at
+    let raw = w.expr(1)?
+    let v = w.fit(raw, to.ty, place)?
+    let bits = op == "^=" || op == "|=" || op == "&="
+    let sums = to.ty == Ty.F || to.ty == Ty.I || to.ty == Ty.U || to.ty == Ty.N
+    if (bits && to.ty != Ty.U) || (op != "=" && !bits && !sums) { fail w.refuse(at, "`$op` does not work on ${to.ty.blood()} in a shader") }
+    if !w.ends() { fail w.refuse(w.at, "`${w.toks[w.at].text}` should not be here") }
+    w.line("${to.glsl} $op ${v.glsl};", "${to.wgsl} $op ${v.wgsl};")
+    true
+}
+
+// ---------------------------------------------------------------- items
+
+/// The parameters and the result of a function.
+priv fn Writer.signature(mut w: Writer, id: u64) -> (Vec<Slot>, Ty) fails { Refusal } {
+    let back = w.at
+    let space = w.space.clone()
+    w.at = w.items[id].at
+    w.space = w.items[id].space.clone()
+    let params: Vec<Slot> = []
+    if w.is("<") { fail w.refuse(w.at, "a shader function has no type parameters") }
+    w.expect("(")?
+    while !w.accept(")") {
+        if w.is("mut") || w.is("move") { fail w.refuse(w.at, "a shader function only reads what it is given") }
+        let name = w.word()?
+        w.expect(":")?
+        params.push(Slot { name, ty: w.ty()? })
+        let _ = w.accept(",")
+    }
+    if !w.accept("->") { fail w.refuse(w.at, "a shader function returns a value") }
+    let ret = w.ty()?
+    w.at = back
+    w.space = space
+    (params, ret)
+}
+
+priv fn Writer.const_ty(mut w: Writer, id: u64) -> Ty fails { Refusal } {
+    let back = w.at
+    w.at = w.items[id].at
+    if !w.is(":") { fail w.refuse(w.at, "write the type of this constant") }
+    w.at += 1
+    let ty = w.ty()?
+    w.at = back
+    ty
+}
+
+/// Writes one item into itself.
+priv fn Writer.write_item(mut w: Writer, id: u64, entry: bool) fails { Refusal } {
+    w.space = w.items[id].space.clone()
+    w.locals = []
+    w.names = []
+    w.uses = []
+    w.glsl = ""
+    w.wgsl = ""
+    w.indent = 0
+    w.inside = 0
+    w.depth = 0
+    w.head = false
+    w.items[id].state = 1
+    let out = w.items[id].out.clone()
+    match w.items[id].what {
+        .Struct => {
+            let g: Vec<str> = []
+            let s: Vec<str> = []
+            for f in w.fields(id)? {
+                if f.ty is .List { len: _ } | .Record { id: _ } | .Picture { fail w.refuse(w.items[id].at, "a struct in a shader holds numbers and vectors") }
+                g.push("${w.ty_name(f.ty, false)} ${clean(f.name)};")
+                s.push("${clean(f.name)}: ${w.ty_name(f.ty, true)}")
+            }
+            w.glsl = "struct $out { ${std.text.join(g, " ")} };\n"
+            w.wgsl = "struct $out { ${std.text.join(s, ", ")} }\n"
+        }
+        .Const => {
+            let ty = w.const_ty(id)?
+            w.at = w.items[id].at + 1
+            let _ = w.ty()?
+            w.expect("=")?
+            let at = w.at
+            let raw = w.expr(1)?
+            let v = w.fit(raw, ty, at)?
+            w.line("const ${w.ty_name(ty, false)} $out = ${v.glsl};", "const $out: ${w.ty_name(ty, true)} = ${v.wgsl};")
+        }
+        .Fn => {
+            let (params, ret) = w.signature(id)?
+            w.ret = ret
+            let g: Vec<str> = []
+            let s: Vec<str> = []
+            let pictures: u64 = 0
+            for p in params {
+                if p.ty is .Record { id: record } && record == w.globals {
+                    w.locals.push(Local { name: p.name.clone(), out: "g", ty: p.ty, mutable: false })
+                    continue
+                }
+                if entry && p.ty == Ty.Picture {
+                    w.locals.push(Local { name: p.name.clone(), out: "t$pictures", ty: p.ty, mutable: false })
+                    pictures += 1
+                    continue
+                }
+                let name = w.fresh_name(p.name)
+                g.push("${w.ty_name(p.ty, false)} $name")
+                s.push("$name: ${w.ty_name(p.ty, true)}")
+                w.locals.push(Local { name: p.name.clone(), out: name, ty: p.ty, mutable: false })
+                if p.ty is .Record { id: record } { w.use_item(record) }
+            }
+            w.line("${w.ty_name(ret, false)} $out(${std.text.join(g, ", ")}) {", "fn $out(${std.text.join(s, ", ")}) -> ${w.ty_name(ret, true)} {")
+            w.at = w.after(w.items[id].at)
+            w.expect("->")?
+            let _ = w.ty()?
+            if !w.is("{") { fail w.refuse(w.at, "a shader function has no `needs` or `fails`") }
+            w.block(.Return)?
+            w.line("}", "}")
+        }
+    }
+    w.items[id].glsl = std.mem.replace(mut w.glsl, "")
+    w.items[id].wgsl = std.mem.replace(mut w.wgsl, "")
+    w.items[id].uses = std.mem.replace(mut w.uses, [])
+}
+
+/// Adds an item after everything it uses.
+priv fn Writer.place(mut w: Writer, id: u64, mut glsl: str, mut wgsl: str) fails { Refusal } {
+    if w.items[id].state == 3 { return }
+    if w.items[id].state == 2 { fail w.refuse(w.items[id].at - 1, "`${w.items[id].name}` comes back to itself, which a shader cannot do") }
+    w.items[id].state = 2
+    let uses = w.items[id].uses.clone()
+    for u in uses { w.place(u, mut glsl, mut wgsl)? }
+    w.items[id].state = 3
+    glsl.push(w.items[id].glsl)
+    wgsl.push(w.items[id].wgsl)
+}
+
+const ENTRY: str = "_pixel"
+
+/// Translates the function `<name>_pixel` of source number `file`.
+/// It takes a struct of uniforms, the place on the canvas (0..1, y up) and any pictures, and returns the colour.
+priv fn Writer.scene(mut w: Writer, id: u64) -> Shader fails { Refusal } {
+    let name = w.items[id].name.clone()
+    let at = w.items[id].at
+    for i in 0..w.items.len() { w.items[i].state = 0 }
+    let (params, ret) = w.signature(id)?
+    let right = params.len() >= 2 && params[1].ty == Ty.V2 && ret == Ty.V4
+    let .Record { id: globals } = (if right { params[0].ty } else { Ty.Nothing }) else {
+        fail w.refuse(at, "`$name` should take a struct of uniforms and a `math.Vec2`, and return a `math.Vec4`")
+    }
+    for i in 2..params.len() {
+        if params[i].ty != Ty.Picture || i > 5 { fail w.refuse(at, "after the place, `$name` takes up to four of `shade.Picture`") }
+    }
+    w.globals = globals
+    let slots = w.fields(globals)?
+    let g: Vec<str> = []
+    let s: Vec<str> = []
+    for f in slots {
+        let field = clean(f.name)
+        if f.ty == Ty.V4 {
+            g.push("vec4 $field;")
+            s.push("$field: vec4f")
+        } else if f.ty is .List { len } {
+            g.push("vec4 $field[$len];")
+            s.push("$field: array<vec4f, $len>")
+        } else {
+            fail w.refuse(w.items[globals].at, "uniforms are `math.Vec4` or lists of them, and `${f.name}` is ${f.ty.blood()}")
+        }
+    }
+    w.write_item(id, true)?
+    let todo = w.items[id].uses.clone()
+    while todo.len() > 0 {
+        let next = todo[todo.len() - 1]
+        todo.truncate(todo.len() - 1)
+        if w.items[next].state != 0 { continue }
+        w.write_item(next, false)?
+        for u in w.items[next].uses { todo.push(u) }
+    }
+    let glsl = "layout(std140) uniform Globals { ${std.text.join(g, " ")} } g;\n"
+    let wgsl = "struct Globals { ${std.text.join(s, ", ")} }\n@group(0) @binding(0) var<uniform> g: Globals;\n"
+    w.place(id, mut glsl, mut wgsl)?
+    let out = w.items[id].out.clone()
+    glsl.push("void main() { o_color = $out(v_uv); }\n")
+    wgsl.push("@fragment fn fs(in: Out) -> @location(0) vec4f { return $out(in.uv); }\n")
+    Shader {
+        name: name[0..name.len() - ENTRY.len()].clone(), space: w.items[id].space.clone(),
+        uniforms: w.items[globals].name.clone(), fields: slots, glsl, wgsl,
+    }
+}
+
+/// Translates every public function of `sources` whose name ends in `_pixel`. The other functions, structs and
+/// constants in them can be used by any of these.
+pub fn translate(sources: [Source]) -> Vec<Shader> fails { Refusal } {
+    let toks: Vec<Token> = []
+    let paths: Vec<str> = []
+    for i in 0..sources.len() {
+        lex(sources[i], i.to_u32(), mut toks)?
+        paths.push(sources[i].path.clone())
+    }
+    // Room to look ahead past the end.
+    for _ in 0..4 { toks.push(Token { kind: .End, text: "", file: 0, line: 0, col: 0, fresh: true }) }
+    let w = Writer {
+        toks, paths, items: [], rules: rules(), at: 0, globals: std.u64.MAX, space: "", locals: [], names: [], uses: [],
+        ret: .Nothing, glsl: "", wgsl: "", indent: 0, inside: 0, head: false, depth: 0, target: "", target_ty: .Nothing,
+    }
+    w.scan()
+    let out: Vec<Shader> = []
+    for i in 0..w.items.len() {
+        if w.items[i].what == What.Fn && w.items[i].name.ends_with(ENTRY) { out.push(w.scene(i)?) }
+    }
+    out
+}
+
+/// The Blood file that carries a translated scene: both shaders, and the uniforms as numbers in their order.
+pub fn Shader.to_blood(s: Shader, source: str) -> str {
+    let upper = ""
+    for i in 0..s.name.len() {
+        let b = s.name.byte(i)
+        let small = b >= 97u8 && b <= 122u8
+        let letter = if small { "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[(b - 97u8).to_u64()..(b - 96u8).to_u64()].clone() } else { s.name[i..i + 1].clone() }
+        upper.push(letter)
+    }
+    let out = "/// Written by `shade_cli` from $source. Change that file, not this one.\nnamespace ${s.space}\n\n"
+    out.push("const ${upper}_GLSL: str = \"\"\"\n${s.glsl}\"\"\"\n\nconst ${upper}_WGSL: str = \"\"\"\n${s.wgsl}\"\"\"\n\n")
+    out.push("/// The uniforms in the order the shader reads them.\npub fn ${s.uniforms}.words(g: ${s.uniforms}) -> Vec<f32> {\n    let out: Vec<f32> = []\n")
+    for f in s.fields {
+        let list = if f.ty is .List { len: _ } { "g.${f.name}" } else { "[g.${f.name}]" }
+        out.push("    for v in $list { for part in [v.x, v.y, v.z, v.w] { out.push(part) } }\n")
+    }
+    out.push("    out\n}\n")
+    out
+}

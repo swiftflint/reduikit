@@ -1,0 +1,7 @@
+/// Writes the GLSL and WGSL of the pixel functions in a folder.
+Package {
+    name: "shade_cli"
+    entry: "shade_cli.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "shade", source: .Path { path: ".." } }]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "status_mark",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/status_mark.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (StatusMark) via reactbits.dev (MIT)",
+  "description": "A drop that waits, fills, gets a tick, cracks or spills to show how a job went."
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sliced_waves",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/sliced_waves.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (SlicedWaves) via awesomebits.vercel.app (MIT)",
+  "description": "Stacked strips of colour with round ends slide past each other to draw a moving wave."
+}

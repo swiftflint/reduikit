@@ -1,0 +1,14 @@
+{
+  "name": "shimmer_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A large red button whose right edge opens into three coloured bands when it is active."
+}

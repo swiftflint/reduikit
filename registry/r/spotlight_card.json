@@ -1,0 +1,14 @@
+{
+  "name": "spotlight_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/spotlight_card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card with a red and gold sun in its corner that grows when you point at it."
+}

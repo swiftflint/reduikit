@@ -1,0 +1,15 @@
+{
+  "name": "signal_rings",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/signal_rings.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Calm rings that spread from a live point."
+}

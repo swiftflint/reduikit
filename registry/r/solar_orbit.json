@@ -1,0 +1,15 @@
+{
+  "name": "solar_orbit",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/solar_orbit.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Planets on tilted orbits passing in front of and behind a sun."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "skeleton",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/progress.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A loading placeholder that fills like a rising tide."
+}

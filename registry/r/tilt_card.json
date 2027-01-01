@@ -1,0 +1,15 @@
+{
+  "name": "tilt_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/tilt_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A thick card that leans towards a corner while its picture shifts in layers."
+}

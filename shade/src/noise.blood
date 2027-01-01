@@ -1,0 +1,61 @@
+/// Noise for any shader, written in the part of Blood that the translator reads.
+/// Hashes use whole numbers, so every graphics card and the processor agree on them.
+namespace shade
+
+/// Scrambles the whole numbers in `p`.
+pub fn hash(p: math.Vec2) -> u32 {
+    let n = p.x.to_i32().cast_unsigned().wrapping_mul(1597334677u32) ^ p.y.to_i32().cast_unsigned().wrapping_mul(3812015801u32)
+    n = (n ^ (n >> 15u32)).wrapping_mul(2246822519u32)
+    n = (n ^ (n >> 13u32)).wrapping_mul(3266489917u32)
+    n ^ (n >> 16u32)
+}
+
+/// A steady random number for each whole place, 0..1.
+pub fn hash1(p: math.Vec2) -> f32 { (hash(p) >> 8u32).to_f32() / 16777216.0 }
+
+/// A steady random slope for each whole place, each part -1..1.
+pub fn hash_slope(p: math.Vec2) -> math.Vec2 {
+    let n = hash(p)
+    vec2((n & 65535u32).to_f32() * (2.0 / 65535.0) - 1.0, (n >> 16u32).to_f32() * (2.0 / 65535.0) - 1.0)
+}
+
+/// Smooth noise, 0..1.
+pub fn noise(p: math.Vec2) -> f32 {
+    let i = p.floor()
+    let f = p.sub(i)
+    let wx = f.x * f.x * (3.0 - 2.0 * f.x)
+    let wy = f.y * f.y * (3.0 - 2.0 * f.y)
+    let low = mix(hash1(i), hash1(i.add(vec2(1.0, 0.0))), wx)
+    let high = mix(hash1(i.add(vec2(0.0, 1.0))), hash1(i.add(vec2(1.0, 1.0))), wx)
+    mix(low, high, wy)
+}
+
+/// Finer noise about -1..1 in `x`, with its slope in `y` and `z`.
+pub fn waves(p: math.Vec2) -> math.Vec3 {
+    let i = p.floor()
+    let f = p.sub(i)
+    let wx = f.x * f.x * f.x * (f.x * (f.x * 6.0 - 15.0) + 10.0)
+    let wy = f.y * f.y * f.y * (f.y * (f.y * 6.0 - 15.0) + 10.0)
+    let dx = 30.0 * f.x * f.x * (f.x * (f.x - 2.0) + 1.0)
+    let dy = 30.0 * f.y * f.y * (f.y * (f.y - 2.0) + 1.0)
+    let ga = hash_slope(i)
+    let gb = hash_slope(i.add(vec2(1.0, 0.0)))
+    let gc = hash_slope(i.add(vec2(0.0, 1.0)))
+    let gd = hash_slope(i.add(vec2(1.0, 1.0)))
+    let a = ga.dot(f)
+    let b = gb.dot(f.sub(vec2(1.0, 0.0)))
+    let c = gc.dot(f.sub(vec2(0.0, 1.0)))
+    let d = gd.dot(f.sub(vec2(1.0, 1.0)))
+    let k = a - b - c + d
+    let slope = ga.add(gb.sub(ga).scale(wx)).add(gc.sub(ga).scale(wy)).add(ga.sub(gb).sub(gc).add(gd).scale(wx * wy))
+    vec3(a + wx * (b - a) + wy * (c - a) + wx * wy * k, slope.x + dx * (wy * k + b - a), slope.y + dy * (wx * k + c - a))
+}
+
+/// `noise` through a third direction, as slices that melt into each other.
+pub fn noise3(p: math.Vec3) -> f32 {
+    let k = p.z.floor()
+    let f = p.z - k
+    let o = vec2(37.0, 17.0)
+    let here = p.truncate()
+    mix(noise(here.add(o.scale(k))), noise(here.add(o.scale(k + 1.0))), f * f * (3.0 - 2.0 * f))
+}

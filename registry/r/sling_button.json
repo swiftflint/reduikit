@@ -1,0 +1,17 @@
+{
+  "name": "sling_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/sling_button.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SlingButton) via reactbits.dev (MIT)",
+  "description": "A send button with a slingshot inside: pull the ball back, let go and it lands in the target."
+}

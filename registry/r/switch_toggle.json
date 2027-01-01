@@ -1,0 +1,14 @@
+{
+  "name": "switch_toggle",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/switch_toggle.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "An on and off switch with a drop that slides across."
+}

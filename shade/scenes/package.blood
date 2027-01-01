@@ -1,0 +1,9 @@
+/// Experimental: a scene with its pixels written in Blood. The site does not use it.
+Package {
+    name: "reduikit.scenes"
+    caps: []
+    deps: [
+        Dep { name: "math", source: .Blood }
+        Dep { name: "shade", source: .Path { path: ".." } }
+    ]
+}

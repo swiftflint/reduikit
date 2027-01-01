@@ -1,0 +1,16 @@
+{
+  "name": "spring_check",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/spring_check.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SpringCheck) via reactbits.dev (MIT)",
+  "description": "A checkbox seen from above that raises a red block out of its slot."
+}

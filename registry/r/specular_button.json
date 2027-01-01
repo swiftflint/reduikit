@@ -1,0 +1,17 @@
+{
+  "name": "specular_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/specular_button.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SpecularButton) via reactbits.dev (MIT)",
+  "description": "A button cut in facets like a stone, with a light that follows the pointer across them."
+}

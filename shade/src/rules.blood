@@ -1,0 +1,161 @@
+/// The calls a shader may make, with what each becomes.
+namespace shade
+
+@derive(Copy, Eq)
+pub enum Ty {
+    F, I, U,
+    /// `u64`, for counting and for places in a list. It has 32 bits on the graphics card.
+    N,
+    B, V2, V3, V4,
+    /// A whole number whose kind is still open.
+    Whole,
+    Picture,
+    /// A list of `Vec4`.
+    List { len: u64 },
+    Record { id: u64 },
+    Nothing,
+}
+
+pub fn Ty.blood(t: Ty) -> str {
+    match t {
+        .F => "f32", .I => "i32", .U => "u32", .N => "u64", .B => "bool",
+        .V2 => "math.Vec2", .V3 => "math.Vec3", .V4 => "math.Vec4",
+        .Whole => "a whole number", .Picture => "shade.Picture", .List { len } => "[math.Vec4; $len]",
+        .Record { id: _ } => "a struct", .Nothing => "nothing",
+    }
+}
+
+pub struct Rule { pub name: str, pub args: Vec<Ty>, pub ret: Ty, pub glsl: str, pub wgsl: str }
+
+/// Name, arguments, result and code. `v` stands for each of the vectors. `$n` is an argument and `#n` one in
+/// brackets where it needs them. After `~` comes the WGSL where it is not the same. A name with a dot in front is
+/// a method of its first argument.
+const RULES: str = r#"
+shade.vec2 ff 2 vec2($0, $1)
+shade.vec3 fff 3 vec3($0, $1, $2)
+shade.vec4 ffff 4 vec4($0, $1, $2, $3)
+math.Vec2.new ff 2 vec2($0, $1)
+math.Vec3.new fff 3 vec3($0, $1, $2)
+math.Vec4.new ffff 4 vec4($0, $1, $2, $3)
+math.Vec2.splat f 2 vec2($0)
+math.Vec3.splat f 3 vec3($0)
+math.Vec4.splat f 4 vec4($0)
+math.Vec2.ZERO - 2 vec2(0.0)
+math.Vec3.ZERO - 3 vec3(0.0)
+math.Vec4.ZERO - 4 vec4(0.0)
+math.Vec2.ONE - 2 vec2(1.0)
+math.Vec3.ONE - 3 vec3(1.0)
+math.Vec4.ONE - 4 vec4(1.0)
+shade.xy 4 2 #0.xy
+shade.zw 4 2 #0.zw
+shade.step ff f step($0, $1)
+shade.smoothstep fff f smoothstep($0, $1, $2)
+shade.mix fff f mix($0, $1, $2)
+shade.clamp fff f clamp($0, $1, $2)
+shade.saturate f f clamp($0, 0.0, 1.0)
+shade.fract f f fract($0)
+shade.wrap ff f #0 - #1 * floor(#0 / #1)
+shade.unit2 2 2 normalize($0)
+shade.unit3 3 3 normalize($0)
+shade.reflect 33 3 reflect($0, $1)
+shade.exp3 3 3 exp($0)
+shade.fwidth f f fwidth($0)
+shade.to_light 3 3 to_light($0)
+shade.to_screen 3 3 to_screen($0)
+shade.ign 2 f ign($0)
+shade.sample p2f 4 textureLod($0, $1, $2) ~ textureSampleLevel($0, samp, $1, $2)
+std.f32.atan2 ff f atan($0, $1) ~ atan2($0, $1)
+.sin f f sin($0)
+.cos f f cos($0)
+.tan f f tan($0)
+.asin f f asin($0)
+.acos f f acos($0)
+.atan f f atan($0)
+.exp f f exp($0)
+.exp2 f f exp2($0)
+.ln f f log($0)
+.log2 f f log2($0)
+.pow ff f pow($0, $1)
+.sqrt f f sqrt($0)
+.abs f f abs($0)
+.floor f f floor($0)
+.ceil f f ceil($0)
+.min ff f min($0, $1)
+.max ff f max($0, $1)
+.to_i32 f i int($0)
+.to_u32 f u uint($0)
+.to_u64 f n uint($0)
+.to_f32 i f float($0)
+.to_f32 u f float($0)
+.to_f32 n f float($0)
+.to_u64 u n uint($0)
+.to_u32 n u uint($0)
+.cast_unsigned i u uint($0)
+.cast_signed u i int($0)
+.wrapping_add uu u #0 + #1
+.wrapping_sub uu u #0 - #1
+.wrapping_mul uu u #0 * #1
+.add vv v #0 + #1
+.sub vv v #0 - #1
+.mul vv v #0 * #1
+.div vv v #0 / #1
+.scale vf v #0 * #1
+.neg v v -#0
+.dot vv f dot($0, $1)
+.length v f length($0)
+.distance vv f distance($0, $1)
+.lerp vvf v mix($0, $1, $2)
+.abs v v abs($0)
+.min vv v min($0, $1)
+.max vv v max($0, $1)
+.clamp vvv v clamp($0, $1, $2)
+.floor v v floor($0)
+.ceil v v ceil($0)
+.cross 33 3 cross($0, $1)
+.extend 2f 3 vec3($0, $1)
+.extend 3f 4 vec4($0, $1)
+.truncate 4 3 #0.xyz
+.truncate 3 2 #0.xy
+"#
+
+priv fn ty_of_letter(b: u8, v: Ty) -> Ty {
+    match b {
+        102u8 => .F, 105u8 => .I, 117u8 => .U, 110u8 => .N, 98u8 => .B,
+        50u8 => .V2, 51u8 => .V3, 52u8 => .V4, 112u8 => .Picture, _ => v,
+    }
+}
+
+/// GLSL with the names of its types changed to those of WGSL.
+priv fn in_wgsl(code: str) -> str {
+    code.replace("vec2(", "vec2f(").replace("vec3(", "vec3f(").replace("vec4(", "vec4f(")
+        .replace("float(", "f32(").replace("uint(", "u32(").replace("int(", "i32(")
+}
+
+pub fn rules() -> Vec<Rule> {
+    let out: Vec<Rule> = []
+    for line in RULES.lines() {
+        let words = line.split(" ")
+        if words.len() < 4 { continue }
+        let skip = words[0].len() + words[1].len() + words[2].len() + 3
+        let code = line[skip..line.len()].clone()
+        let both = code.split(" ~ ")
+        let every = words[1].contains("v")
+        for v in [Ty.V2, Ty.V3, Ty.V4] {
+            let args: Vec<Ty> = []
+            if words[1] != "-" {
+                for i in 0..words[1].len() { args.push(ty_of_letter(words[1].byte(i), v)) }
+            }
+            out.push(Rule {
+                name: words[0].clone(), args: move args, ret: ty_of_letter(words[2].byte(0), v),
+                glsl: both[0].clone(), wgsl: in_wgsl(both[both.len() - 1]),
+            })
+            if !every { break }
+        }
+    }
+    out
+}
+
+/// Words that mean something in GLSL or WGSL, or that the scenes' own code already uses.
+const TAKEN: str = " active alias array asm atan atan2 atomic attribute bitcast bool buffer case cast centroid ceil class clamp coherent common const const_assert continue continuing cos cross default degrees demote diagnostic discard distance do dot double else enable enum exp exp2 extern external f16 f32 false filter fixed flat float floor fn for fract fragment frexp fs fwidth g goto half highp hvec2 i32 if ign image in inline inout input int interface invariant inversesqrt isnan isinf iter layout length let line log log2 long loop lowp main mat2 mat3 mat4 max mediump min mix mod modf namespace new noinline noise noperspective normalize null out output override packed partition patch pow precise precision ptr public radians readonly ref reflect refract requires resource restrict return round sample sampler samp saturate select self shared short sign sin sinh smooth smoothstep sqrt static step storage struct subroutine superp switch t0 t1 t2 t3 tan tanh target template texture this trunc true type typedef u32 uint uniform union unsigned using uvec2 varying vec2 vec3 vec4 vec2f vec3f vec4f vertex void volatile vs while with workgroup writeonly o_color v_uv v_tex fold unfold to_light to_screen Globals Out any all abs acos asin and or not final final_ private protected virtual module move mut native of package pass pragma set get super trait try typename where yield async await become binding builtin compute constexpr crate debugger delete dyn event explicit export finally friend from function impl implements import instanceof lazy macro match meta mod_ mutable nil pub regardless register require signed sizeof static_assert std typeof undefined unless unsafe use varying_ wgsl "
+
+pub fn is_taken(name: str) -> bool { TAKEN.contains(" $name ") }

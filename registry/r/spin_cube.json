@@ -1,0 +1,15 @@
+{
+  "name": "spin_cube",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/spin_cube.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A solid, lit cube that turns slowly. Use it as a mark or an empty state."
+}

@@ -1,0 +1,176 @@
+namespace shade
+
+const HEAD: str = """
+namespace demo
+pub struct Look { view: math.Vec4, spots: [math.Vec4; 3] }
+
+"""
+
+priv fn both(body: str) -> Shader fails { Refusal } {
+    let all = translate([Source { path: "demo.blood", text: "$HEAD$body" }])?
+    if all.len() != 1 { fail Refusal { path: "", line: 0, col: 0, why: "${all.len()} scenes" } }
+    let s = all[0]
+    Shader { name: s.name.clone(), space: s.space.clone(), uniforms: s.uniforms.clone(), fields: [], glsl: s.glsl.clone(), wgsl: s.wgsl.clone() }
+}
+
+/// The reason a pixel function with this body is refused, with its line in the body.
+priv fn why(body: str) -> str {
+    let code = "pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {\n$body\n}\n"
+    try {
+        let _ = both(code)?
+        "nothing"
+    } catch { r => "${r.line - 3}: ${r.why}" }
+}
+
+test "a pixel function becomes both shaders" {
+    let s = both("""
+/// A soft disc.
+fn disc(g: Look, p: math.Vec2, r: f32) -> f32 {
+    1.0 - shade.smoothstep(-g.view.x, g.view.x, p.length() - r)
+}
+
+pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {
+    let p = uv.sub(shade.vec2(0.5, 0.5)).scale(2.0)
+    let a = disc(g, p, 0.5) * (uv.x + 1.0)
+    shade.vec4(a, a, a, 1.0)
+}
+""")?
+    assert s.name == "demo" && s.uniforms == "Look" && s.space == "demo"
+    assert s.glsl == """
+layout(std140) uniform Globals { vec4 view; vec4 spots[3]; } g;
+float disc(vec2 p, float r) {
+  return 1.0 - smoothstep(-g.view.x, g.view.x, length(p) - r);
+}
+vec4 demo_pixel(vec2 uv) {
+  vec2 p = (uv - vec2(0.5, 0.5)) * 2.0;
+  float a = disc(p, 0.5) * (uv.x + 1.0);
+  return vec4(a, a, a, 1.0);
+}
+void main() { o_color = demo_pixel(v_uv); }
+
+"""
+    assert s.wgsl == """
+struct Globals { view: vec4f, spots: array<vec4f, 3> }
+@group(0) @binding(0) var<uniform> g: Globals;
+fn disc(p: vec2f, r: f32) -> f32 {
+  return 1.0 - smoothstep(-g.view.x, g.view.x, length(p) - r);
+}
+fn demo_pixel(uv: vec2f) -> vec4f {
+  var p = (uv - vec2f(0.5, 0.5)) * 2.0;
+  var a = disc(p, 0.5) * (uv.x + 1.0);
+  return vec4f(a, a, a, 1.0);
+}
+@fragment fn fs(in: Out) -> @location(0) vec4f { return demo_pixel(in.uv); }
+
+"""
+}
+
+test "loops, choices, structs and constants" {
+    let s = both("""
+const WIDE: f32 = 0.25
+const TWICE: f32 = WIDE * 2.0
+struct Hit { far: f32, n: math.Vec3 }
+
+fn hit(g: Look, step: f32) -> Hit {
+    let best = Hit { n: shade.vec3(0.0, 1.0, 0.0), far: 9.0 }
+    for i in 0..3 {
+        let d = g.spots[i].x - step
+        if d < 0.0 { continue }
+        if d < best.far { best.far = d } else if i == 2 { break }
+    }
+    best
+}
+
+pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {
+    let h = hit(g, uv.x)
+    let half = if h.far > TWICE { h.far * 0.5 } else {
+        let k = h.far + 1.0
+        k * k
+    }
+    let b = shade.mix(if uv.x > 0.5 { 1.0f32 } else { 0.0f32 }, half, 0.5)
+    if b > 0.9 { return shade.vec4(0.0, 0.0, 0.0, 1.0) }
+    if uv.y > 0.5 { h.n.extend(b) } else { h.n.neg().extend(-b) }
+}
+""")?
+    assert s.glsl.contains("struct Hit { float far; vec3 n; };\n")
+    assert s.glsl.contains("Hit best = Hit(9.0, vec3(0.0, 1.0, 0.0));\n")
+    // A parameter called `step` would hide the function of that name.
+    assert s.glsl.contains("Hit hit(float step_) {\n")
+    assert s.glsl.contains("  for (uint i = 0u; i < 3u; i++) {\n    float d = g.spots[i].x - step_;\n")
+    assert s.wgsl.contains("  for (var i: u32 = 0u; i < 3u; i++) {\n")
+    assert s.glsl.contains("const float WIDE = 0.25;\nconst float TWICE = WIDE * 2.0;\n")
+    assert s.glsl.contains("  float half_;\n  if (h.far > TWICE) {\n    half_ = h.far * 0.5;\n  } else {\n    float k = h.far + 1.0;\n    half_ = k * k;\n  }\n")
+    assert s.wgsl.contains("  var half_: f32;\n")
+    assert s.glsl.contains("mix((uv.x > 0.5) ? 1.0 : 0.0, half_, 0.5)")
+    assert s.wgsl.contains("mix(select(0.0, 1.0, uv.x > 0.5), half_, 0.5)")
+    assert s.glsl.contains("  } else {\n    return vec4(-h.n, -b);\n  }\n")
+}
+
+test "a name used twice gets two names" {
+    let s = both("pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {\n    let a = uv.x\n    let a = a + 1.0\n    shade.vec4(a, a, a, a)\n}\n")?
+    assert s.glsl.contains("float a = uv.x;\n  float a_2 = a + 1.0;\n  return vec4(a_2, a_2, a_2, a_2);")
+}
+
+test "a loop works its end out once" {
+    let s = both("pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {\n    let n: u32 = 3\n    let a = 0.0\n    for i in 0..n {\n        n -= 1\n        a += i.to_f32()\n    }\n    shade.vec4(a, a, a, a)\n}\n")?
+    assert s.glsl.contains("uint i_end = n;\n  for (uint i = 0u; i < i_end; i++) {")
+}
+
+test "pictures and the noise library" {
+    let lib = Source { path: "noise.blood", text: "namespace shade\npub fn twice(x: f32) -> f32 { mix(x, x * 3.0, 0.5) }\n" }
+    let own = Source { path: "a.blood", text: "namespace a\npub struct U { v: math.Vec4 }\npub fn a_pixel(g: U, uv: math.Vec2, words: shade.Picture) -> math.Vec4 {\n    shade.sample(words, uv, 0.0).scale(shade.twice(uv.x))\n}\n" }
+    let s = translate([lib, own])?
+    assert s.len() == 1
+    assert s[0].glsl.contains("textureLod(t0, uv, 0.0) * twice(uv.x)")
+    assert s[0].wgsl.contains("textureSampleLevel(t0, samp, uv, 0.0) * twice(uv.x)")
+    assert s[0].wgsl.contains("return mix(x, x * 3.0, 0.5);")
+}
+
+test "what a shader cannot do is refused with its place" {
+    assert why("    let n = 3\n    uv.extend(0.0).extend(1.0)") == "1: say which whole number this is, as in `1u32`"
+    assert why("    let a = uv + uv\n    a") == "1: `+` does not work on math.Vec2 in a shader; vectors have `.add()`, `.sub()`, `.mul()` and `.scale()`"
+    assert why("    let a = uv.normalize_or_zero()\n    a") == "1: a shader cannot call `.normalize_or_zero` on math.Vec2"
+    assert why("    let a = uv.x.sin(2.0)\n    a") == "1: `.sin` does not take (f32, f32) in a shader"
+    assert why("    let a = std.sys.Fs.read_text(uv)\n    a").contains("a shader does not know `std.sys")
+    assert why("    uv.x = 1.0\n    uv.extend(0.0).extend(1.0)") == "1: `uv` cannot be changed; give it to a `let` first"
+    assert why("    let a = uv.x % 2.0\n    a") == "1: `%` does not work on f32 in a shader; use `shade.wrap`"
+    assert why("    demo_pixel(g, uv)").contains("comes back to itself")
+    assert why("    uv.x") == "1: this is f32, and math.Vec4 is needed"
+    assert why("    let a = g\n    a.view") == "1: the uniforms cannot get another name"
+    assert why("    let a = 1u32 & 3u32 == 1u32\n    g.view").contains("put brackets around")
+    assert why("    let a = (1.0\n    g.view").contains("should be here")
+    assert why("    let a = match uv.x { _ => 1.0 }\n    g.view").contains("does not know `match`")
+}
+
+test "a file that stops early is refused and never read past" {
+    let whole = "${HEAD}pub fn demo_pixel(g: Look, uv: math.Vec2) -> math.Vec4 {\n    let a = if uv.x > 0.5 { 1.0f32 } else { 0.0f32 }\n    for i in 0..3 { a += g.spots[i].x }\n    shade.vec4(a, a, a, 1.0)\n}\n"
+    for n in 0..whole.len() {
+        let cut = [Source { path: "cut.blood", text: whole[0..n].clone() }]
+        let _ = try translate(cut)
+    }
+    assert try { translate([Source { path: "whole.blood", text: whole }])?.len() } catch { shade.Refusal { .. } => 0 } == 1
+}
+
+test "the library means what the graphics card means" {
+    assert fract(-1.25) == 0.75 && wrap(-1.0, 3.0) == 2.0
+    assert step(0.5, 0.5) == 1.0 && step(0.5, 0.4) == 0.0
+    assert smoothstep(0.0, 1.0, 0.5) == 0.5 && smoothstep(1.0, 2.0, 5.0) == 1.0
+    assert (to_screen(to_light(vec3(0.2, 0.5, 0.9))).sub(vec3(0.2, 0.5, 0.9))).length() < 0.00001
+    assert reflect(vec3(1.0, -1.0, 0.0), vec3(0.0, 1.0, 0.0)) == vec3(1.0, 1.0, 0.0)
+    let p = Picture { width: 2, height: 1, grey: [0.0, 1.0] }
+    assert sample(p, vec2(0.5, 0.5), 0.0).x == 0.5 && sample(p, vec2(0.0, 0.0), 0.0).x == 0.0
+}
+
+test "noise stays in its range and is smooth" {
+    for i in 0..200 {
+        let p = vec2(i.to_f32() * 0.37 - 30.0, i.to_f32() * 0.71 - 60.0)
+        let n = noise(p)
+        assert n >= 0.0 && n <= 1.0
+        let w = waves(p)
+        assert w.x.abs() <= 1.2
+        // The slope says where the height goes.
+        let near = waves(p.add(vec2(0.001, 0.0))).x
+        assert ((near - w.x) / 0.001 - w.y).abs() < 0.2
+    }
+    assert hash1(vec2(3.0, 4.0)) == hash1(vec2(3.9, 4.9)) && hash1(vec2(3.0, 4.0)) != hash1(vec2(4.0, 3.0))
+}

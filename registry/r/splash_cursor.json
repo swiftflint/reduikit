@@ -1,0 +1,17 @@
+{
+  "name": "splash_cursor",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/splash_cursor.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (SplashCursor) via awesomebits.vercel.app (MIT)",
+  "description": "Move to leave round beads of paint behind the pointer, and click to throw a big splat."
+}

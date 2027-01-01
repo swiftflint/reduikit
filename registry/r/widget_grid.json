@@ -1,0 +1,15 @@
+{
+  "name": "widget_grid",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/widget_grid.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Four tiles of two widths with small charts, one of which can be lifted and moved."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "stepper",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/stepper.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Numbered drops joined by bars that fill as you finish each step."
+}

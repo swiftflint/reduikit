@@ -1,0 +1,15 @@
+{
+  "name": "sparkles_text",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/sparkles_text.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A headline with three coloured stars turning beside it."
+}

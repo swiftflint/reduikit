@@ -1,0 +1,15 @@
+{
+  "name": "wave_floor",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/wave_floor.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A wireframe sea rolling toward the horizon."
+}

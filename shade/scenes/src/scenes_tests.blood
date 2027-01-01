@@ -1,0 +1,30 @@
+namespace reduikit.scenes
+
+priv fn v(x: f32, y: f32, z: f32, w: f32) -> math.Vec4 { math.Vec4.new(x, y, z, w) }
+
+/// A pill 300 by 80 in the middle of a 480 by 300 canvas, a little over half full.
+priv fn half_full() -> GlassUniforms {
+    GlassUniforms {
+        view: v(480.0, 300.0, 1.0, 7.0), pill: v(240.0, 150.0, 150.0, 40.0), tank: v(0.6, 0.0, 0.0, 1.2), hand: math.Vec4.ZERO,
+        accent: v(0.88, 0.14, 0.14, 1.0), light: v(0.95, 0.94, 0.93, 1.0), drips: [math.Vec4.ZERO; 12],
+    }
+}
+
+test "blood fills the lower part of the glass, the top stays clear, and nothing is drawn beside it" {
+    let g = half_full()
+    let low = glass_pixel(g, math.Vec2.new(0.5, 0.42))
+    assert low.w > 0.9 && low.x > 0.2 && low.x > low.y * 3.0
+    // Between the level and the highlight.
+    let high = glass_pixel(g, math.Vec2.new(0.5, 0.55))
+    assert high.w > 0.0 && high.w < 0.6
+    assert glass_pixel(g, math.Vec2.new(0.02, 0.5)) == math.Vec4.ZERO
+}
+
+test "every pixel is a real colour" {
+    let g = half_full()
+    for i in 0..256 {
+        let c = glass_pixel(g, math.Vec2.new((i % 16).to_f32() / 16.0 + 0.03, (i / 16).to_f32() / 16.0 + 0.03))
+        assert c.is_finite() && c.w >= 0.0 && c.w <= 1.0
+        assert c.x >= 0.0 && c.x <= 1.0 && c.y >= 0.0 && c.y <= 1.0 && c.z >= 0.0 && c.z <= 1.0
+    }
+}

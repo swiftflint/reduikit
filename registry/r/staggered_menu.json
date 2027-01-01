@@ -1,0 +1,16 @@
+{
+  "name": "staggered_menu",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/staggered_menu.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (StaggeredMenu) via reactbits.dev (MIT)",
+  "description": "A menu that comes down as a staircase of five wide coloured steps."
+}

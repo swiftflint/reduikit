@@ -1,0 +1,14 @@
+{
+  "name": "slide_to_confirm",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/slide_to_confirm.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A track you drag a knob across to confirm something important."
+}

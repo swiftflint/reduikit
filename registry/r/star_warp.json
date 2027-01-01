@@ -1,0 +1,15 @@
+{
+  "name": "star_warp",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/star_warp.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Stars streak past as if you were flying through them."
+}

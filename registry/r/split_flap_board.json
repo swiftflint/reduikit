@@ -1,0 +1,17 @@
+{
+  "name": "split_flap_board",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/split_flap_board.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Station-board tiles that flip over, one after another, to spell a message."
+}

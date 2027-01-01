@@ -1,0 +1,14 @@
+{
+  "name": "text_editor",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/text_editor.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A writing page for prose or code, with line and character counts."
+}

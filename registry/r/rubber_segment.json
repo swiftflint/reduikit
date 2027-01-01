@@ -1,0 +1,15 @@
+{
+  "name": "rubber_segment",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/rubber_segment.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (RubberSegment) via reactbits.dev (MIT)",
+  "description": "A row of separate blocks where the chosen one swells and pushes its neighbours along."
+}

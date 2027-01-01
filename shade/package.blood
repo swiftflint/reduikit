@@ -1,0 +1,6 @@
+/// Experimental: shaders written in Blood. The same functions run on the processor, for tests, and become GLSL and WGSL.
+Package {
+    name: "shade"
+    caps: []
+    deps: [Dep { name: "math", source: .Blood }]
+}

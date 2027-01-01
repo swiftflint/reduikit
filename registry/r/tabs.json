@@ -1,0 +1,14 @@
+{
+  "name": "tabs",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/tabs.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A row of choices where a red block slides under the one you pick."
+}

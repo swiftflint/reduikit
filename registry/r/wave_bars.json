@@ -1,0 +1,15 @@
+{
+  "name": "wave_bars",
+  "namespace": "reduikit.components",
+  "category": "loaders",
+  "files": [
+    "src/components/wave_bars.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Bars rise and fall in a travelling wave."
+}

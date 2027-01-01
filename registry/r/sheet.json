@@ -1,0 +1,14 @@
+{
+  "name": "sheet",
+  "namespace": "reduikit.components",
+  "category": "overlays",
+  "files": [
+    "src/components/sheet.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A panel that slides up from the bottom edge over the current page."
+}
