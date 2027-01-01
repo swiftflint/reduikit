@@ -1,0 +1,15 @@
+{
+  "name": "comet_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/comet_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card with a comet that loops behind and in front of a planet."
+}

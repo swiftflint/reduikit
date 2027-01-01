@@ -1,0 +1,3277 @@
+{
+  "name": "reduikit",
+  "version": "0.5.0",
+  "description": "Blood-themed, copy-paste component library for the Blood programming language (pkg/ui and ui.kit), with six Blood-family theme packs, a live gallery and an agent-friendly registry.",
+  "blood": "0.0.30",
+  "namespace": "reduikit.components",
+  "registry": "https://swiftflint.github.io/reduikit/registry/r/{name}.json",
+  "components": [
+    {
+      "name": "button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A solid drop-shaped button with six looks and three sizes, each sending one message."
+    },
+    {
+      "name": "shimmer_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A large red button whose right edge opens into three coloured bands when it is active."
+    },
+    {
+      "name": "confirm_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A button for risky actions that asks for a second press and shows each stage as a small drop."
+    },
+    {
+      "name": "icon_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A single icon on a whole drop, in three sizes, with a spoken label for screen readers."
+    },
+    {
+      "name": "badge",
+      "namespace": "reduikit.components",
+      "category": "badges",
+      "files": [
+        "src/components/badge.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A short status word on a small tinted drop."
+    },
+    {
+      "name": "status_dot",
+      "namespace": "reduikit.components",
+      "category": "indicators",
+      "files": [
+        "src/components/badge.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A status label whose mark changes shape as well as colour, so it reads without colour."
+    },
+    {
+      "name": "card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A plain surface with a title, a short line and room for your own content."
+    },
+    {
+      "name": "kbd",
+      "namespace": "reduikit.components",
+      "category": "typography",
+      "files": [
+        "src/components/kbd.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A keyboard key drawn as a small raised cap."
+    },
+    {
+      "name": "ruler",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/ruler.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A row of marks that rise around the current value, with the finished part in red."
+    },
+    {
+      "name": "equaliser",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/equaliser.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Five columns of beads that light up to match sound levels."
+    },
+    {
+      "name": "progress_bar",
+      "namespace": "reduikit.components",
+      "category": "indicators",
+      "files": [
+        "src/components/progress.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A thick rounded bar that fills to show how much is done."
+    },
+    {
+      "name": "skeleton",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/progress.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A loading placeholder that fills like a rising tide."
+    },
+    {
+      "name": "command_palette",
+      "namespace": "reduikit.components",
+      "category": "overlays",
+      "files": [
+        "src/components/command.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A search panel with a large red field and a list of commands you can run from the keyboard."
+    },
+    {
+      "name": "data_table",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/data_table.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A table with a red heading bar and a coloured spine of row names. The chosen row lifts into a marigold tab."
+    },
+    {
+      "name": "plain_grid",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/plain_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A simple table with no lines, alternating row tones and one selected row."
+    },
+    {
+      "name": "data_grid",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/data_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Controlled typed data grid with responsive wide/narrow layout, with search, filters, sorting, paging, selection, editing and CSV export."
+    },
+    {
+      "name": "stat_card",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/statcard.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "One large number with its label and how much it has changed."
+    },
+    {
+      "name": "sparkline",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/sparkline.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A small filled trend line with the latest point marked."
+    },
+    {
+      "name": "tabs",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/tabs.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A row of choices where a red block slides under the one you pick."
+    },
+    {
+      "name": "stepper",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/stepper.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Numbered drops joined by bars that fill as you finish each step."
+    },
+    {
+      "name": "toast",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/toast.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A short notice with a status drop, a title, a detail and one action."
+    },
+    {
+      "name": "sheet",
+      "namespace": "reduikit.components",
+      "category": "overlays",
+      "files": [
+        "src/components/sheet.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A panel that slides up from the bottom edge over the current page."
+    },
+    {
+      "name": "magnetic_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/magnetic_button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A label and a gold bead that join into one shape when the pointer comes near."
+    },
+    {
+      "name": "spotlight_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/spotlight_card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card with a red and gold sun in its corner that grows when you point at it."
+    },
+    {
+      "name": "floating_dock",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/floating_dock.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A tray of keys where the open section stands taller than the rest."
+    },
+    {
+      "name": "spotlight_navbar",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/spotlight_navbar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A red navigation bar whose current page opens into the content below it."
+    },
+    {
+      "name": "marquee",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/marquee.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A wide red band of large words that scrolls past without stopping."
+    },
+    {
+      "name": "number_ticker",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/number_ticker.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A big number whose digits each stand on a column as tall as their value."
+    },
+    {
+      "name": "flip_words",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/flip_words.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A sentence whose last word changes on a tilted red label."
+    },
+    {
+      "name": "glow_border",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/glow_border.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card in a thick red frame, with gold and sky bands for extra notice."
+    },
+    {
+      "name": "kinetic_loader",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/kinetic_loader.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Three coloured drops that hop in turn while something loads."
+    },
+    {
+      "name": "animated_accordion",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/animated_accordion.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Questions on separate cards, where the open one turns red and shows its answer."
+    },
+    {
+      "name": "switch_toggle",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/switch_toggle.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "An on and off switch with a drop that slides across."
+    },
+    {
+      "name": "ai_composer",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/ai_composer.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A large prompt box whose corner becomes the send button once you type."
+    },
+    {
+      "name": "file_tree",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/file_tree.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Nested folders and files with a solid red row for the selected one."
+    },
+    {
+      "name": "code_block",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/code_block.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A code sample with a solid red spine for line numbers and a copy button."
+    },
+    {
+      "name": "liquid_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/liquid_button.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A button filled like a tank, with two waves that sink when you hold it down."
+    },
+    {
+      "name": "ascii_glitch_ripple",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/ascii_glitch_ripple.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A line of text with a wave of scrambled letters running through it."
+    },
+    {
+      "name": "highlight_grid",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/highlight_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A board of choices with one red tile that slides to the selection."
+    },
+    {
+      "name": "animated_beam",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/animated_beam.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Two stations joined by a pipe, with a red pulse travelling from one to the other."
+    },
+    {
+      "name": "typing_animation",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/typing_animation.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A speech bubble that types its message, then swaps the cursor for a drop."
+    },
+    {
+      "name": "animated_list",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/animated_list.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A feed where the newest item is large and red and older ones step back above it."
+    },
+    {
+      "name": "sparkles_text",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/sparkles_text.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A headline with three coloured stars turning beside it."
+    },
+    {
+      "name": "slide_to_confirm",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/slide_to_confirm.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A track you drag a knob across to confirm something important."
+    },
+    {
+      "name": "bento_grid",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/bento_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Uneven tiles with large coloured corners for showing a few features at once."
+    },
+    {
+      "name": "hover_reveal_list",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/hover_reveal_list.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A list of names beside a large poster that changes as you move through them."
+    },
+    {
+      "name": "toast_stack",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/toast_stack.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A pile of notices that shows the front one and how many are waiting."
+    },
+    {
+      "name": "pulse_rings",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/pulse_rings.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Filled ripples spreading from a drop to show that something is live."
+    },
+    {
+      "name": "tilt_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/tilt_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A thick card that leans towards a corner while its picture shifts in layers."
+    },
+    {
+      "name": "ascii_art",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/ascii_art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A picture made of characters that pours in from the bottom on a red field."
+    },
+    {
+      "name": "cards_block",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/cards_block.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Up to three story cards, each with its own drawing on a flat field of colour."
+    },
+    {
+      "name": "text_hover_effect",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/text_hover_effect.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A word standing on coloured blocks that rise under the letter you point at."
+    },
+    {
+      "name": "comet_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/comet_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card with a comet that loops behind and in front of a planet."
+    },
+    {
+      "name": "container_text_flip",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/container_text_flip.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Two words on the faces of a solid block that rolls from one to the other."
+    },
+    {
+      "name": "draggable_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/draggable_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card you can pull around on a stretchy neck of liquid."
+    },
+    {
+      "name": "footer_four_grids",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/footer_four_grids.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A page footer with a red brand panel beside four tiles of links."
+    },
+    {
+      "name": "backlight",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/backlight.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A dark drop lit from behind by bands of colour that spread with the brightness."
+    },
+    {
+      "name": "dither_grid",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/dither_grid.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A pond of dots in four sizes and colours that shows rings spreading from a moving point."
+    },
+    {
+      "name": "particle_field",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/particle_field.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Blood cells and bright platelets flowing through a vessel at three depths."
+    },
+    {
+      "name": "magic_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/magic_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card topped with a field of drops that swell and point towards the pointer."
+    },
+    {
+      "name": "glass_folder_cards",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/glass_folder_cards.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Three solid folders in a drawer, where the active one rises and shows its page."
+    },
+    {
+      "name": "collapsible_sidebar",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/collapsible_sidebar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A red sidebar that folds down to initials, with the current item cut out to join the page."
+    },
+    {
+      "name": "widget_grid",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/widget_grid.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Four tiles of two widths with small charts, one of which can be lifted and moved."
+    },
+    {
+      "name": "calendar_grid",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/calendar_grid.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A month of days under a large red date, with the chosen day in a drop."
+    },
+    {
+      "name": "folder_stack",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/folder_stack.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A pile of solid trays seen at an angle, where the chosen one slides out."
+    },
+    {
+      "name": "border_beam",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/border_beam.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A card with a channel round its edge where a bead of liquid runs laps."
+    },
+    {
+      "name": "circle_menu",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/circle_menu.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Up to eight choices round a red hub, with a neck of liquid reaching to the chosen one."
+    },
+    {
+      "name": "terminal_window",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/terminal_window.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Command line output grouped by command, with success and failure in their own colours."
+    },
+    {
+      "name": "code_diff",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/code_diff.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A code change shown as shifted blocks, with removed lines to the left and added lines to the right."
+    },
+    {
+      "name": "empty_state",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/empty_state.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "An open box waiting for its first drop, with a plain sentence and one action."
+    },
+    {
+      "name": "mechanical_keyboard",
+      "namespace": "reduikit.components",
+      "category": "keyboard",
+      "files": [
+        "src/components/mechanical_keyboard.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A full keyboard of tall sculpted keys in a coloured case, with a strip that names the key you press."
+    },
+    {
+      "name": "text_editor",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/text_editor.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A writing page for prose or code, with line and character counts."
+    },
+    {
+      "name": "markdown_editor",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/markdown_editor.blood",
+        "src/components/tabs.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A Markdown editor with the formatted page shown beside your text."
+    },
+    {
+      "name": "particle_scene",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_scene.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A stage where a cloud of beads gathers into a drop, cube, ball, heart or ring."
+    },
+    {
+      "name": "particle_glyph",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_glyph.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A blood drop made of beads, with a red level that laps inside it."
+    },
+    {
+      "name": "particle_cube",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_cube.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A cube of beads with colour rolling from corner to corner."
+    },
+    {
+      "name": "particle_sphere",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_sphere.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A striped ball of beads that spins and bursts apart."
+    },
+    {
+      "name": "particle_heart",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_heart.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A heart made of beads that beats, and scatters when you burst it."
+    },
+    {
+      "name": "particle_torus",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/components/particle_torus.blood",
+        "src/fx.blood",
+        "src/art.blood",
+        "src/particles.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A fat ring of beads with candy stripes that roll around it."
+    },
+    {
+      "name": "specular_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/specular_button.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SpecularButton) via reactbits.dev (MIT)",
+      "description": "A button cut in facets like a stone, with a light that follows the pointer across them."
+    },
+    {
+      "name": "fuse_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/fuse_button.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (FuseButton) via reactbits.dev (MIT)",
+      "description": "A two-step button whose coiled fuse burns inwards, so you can stop it before it acts and undo it after."
+    },
+    {
+      "name": "pulse_heart",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/pulse_heart.blood",
+        "src/fx.blood",
+        "src/agent_dots.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PulseHeart) via reactbits.dev (MIT)",
+      "description": "A like button that floods red, beats once and throws off coloured drops."
+    },
+    {
+      "name": "sling_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sling_button.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SlingButton) via reactbits.dev (MIT)",
+      "description": "A send button with a slingshot inside: pull the ball back, let go and it lands in the target."
+    },
+    {
+      "name": "fold_send",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/components/fold_send.blood",
+        "src/fx.blood",
+        "src/agent_dots.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (FoldSend) via reactbits.dev (MIT)",
+      "description": "A send button where the letter slips into its envelope, the flap closes and it flies off."
+    },
+    {
+      "name": "hold_button",
+      "namespace": "reduikit.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/hold_button.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Hold Button) via awesomebits.vercel.app (MIT)",
+      "description": "A thick block you hold to push down until it sits flush and the action is confirmed."
+    },
+    {
+      "name": "counter",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/counter.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Counter) via reactbits.dev (MIT)",
+      "description": "An odometer whose digits turn on round drums, with the last one in red."
+    },
+    {
+      "name": "key_reveal",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/key_reveal.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (KeyReveal) via reactbits.dev (MIT)",
+      "description": "A secret field with a padlock button that turns each coloured drop into the character it hides."
+    },
+    {
+      "name": "split_flap_board",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/split_flap_board.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Station-board tiles that flip over, one after another, to spell a message."
+    },
+    {
+      "name": "photo_dither",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/photo_dither.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "A picture printed in dots, lines or dashes, with coarse or fine grain."
+    },
+    {
+      "name": "hypnotic_pattern",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/hypnotic_pattern.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Six moving patterns: drops, rings, spiral, checks, waves and rays."
+    },
+    {
+      "name": "meta_balls",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/meta_balls.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Meta Balls) via awesomebits.vercel.app (MIT)",
+      "description": "Blobs of goo that rise and fall between two pools, stretching before they snap."
+    },
+    {
+      "name": "dot_sphere_orb",
+      "namespace": "reduikit.components",
+      "category": "particles",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/dot_sphere_orb.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "description": "A ball of beads that listens, thinks, speaks and works in its own way."
+    },
+    {
+      "name": "pixel_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/pixel_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PixelCard) via reactbits.dev (MIT)",
+      "description": "A marigold poster whose scattered pixels snap together into a drop."
+    },
+    {
+      "name": "profile_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/profile_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ProfileCard) via reactbits.dev (MIT)",
+      "description": "A name card with a cut-paper portrait whose layers slide apart as the card tilts."
+    },
+    {
+      "name": "bounce_cards",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/bounce_cards.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (BounceCards) via reactbits.dev (MIT)",
+      "description": "A stack of thick coloured tiles that spring apart and lift the top one."
+    },
+    {
+      "name": "decay_card",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/decay_card.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (DecayCard) via reactbits.dev (MIT)",
+      "description": "A red poster that melts into running drips and pulls itself back together."
+    },
+    {
+      "name": "border_glow",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/border_glow.blood",
+        "src/fx.blood",
+        "src/components/card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (BorderGlow) via reactbits.dev (MIT)",
+      "description": "A card ringed with coloured rays that reach out towards the pointer."
+    },
+    {
+      "name": "sticker_peel",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sticker_peel.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A sticker you can peel back from its sheet until it comes off."
+    },
+    {
+      "name": "fluted_glass",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/fluted_glass.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "description": "A ribbed glass pane that slides over a landscape and bends the view behind it."
+    },
+    {
+      "name": "electric_border",
+      "namespace": "reduikit.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/electric_border.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Electric Border) via awesomebits.vercel.app (MIT)",
+      "description": "A card ringed with studs, and lightning that jumps between them."
+    },
+    {
+      "name": "pill_nav",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/pill_nav.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PillNav) via reactbits.dev (MIT)",
+      "description": "A solid red navigation bar with a pale tile that stretches from page to page like liquid."
+    },
+    {
+      "name": "card_nav",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/card_nav.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (CardNav) via reactbits.dev (MIT)",
+      "description": "A menu bar that opens into three big colour tiles of different sizes."
+    },
+    {
+      "name": "staggered_menu",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/staggered_menu.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (StaggeredMenu) via reactbits.dev (MIT)",
+      "description": "A menu that comes down as a staircase of five wide coloured steps."
+    },
+    {
+      "name": "line_sidebar",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/line_sidebar.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (LineSidebar) via reactbits.dev (MIT)",
+      "description": "A list beside one flowing line that bends out to carry a drop to the current entry."
+    },
+    {
+      "name": "gooey_menu",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/gooey_menu.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A round button that drips its menu out as liquid pills."
+    },
+    {
+      "name": "status_mark",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/status_mark.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (StatusMark) via reactbits.dev (MIT)",
+      "description": "A drop that waits, fills, gets a tick, cracks or spills to show how a job went."
+    },
+    {
+      "name": "call_chip",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/call_chip.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (CallChip) via reactbits.dev (MIT)",
+      "description": "A tool call drawn as a plug and socket that meet when the answer comes back."
+    },
+    {
+      "name": "warm_tooltip",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/warm_tooltip.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (WarmTooltip) via reactbits.dev (MIT)",
+      "description": "A marigold tip that grows out of its trigger through two small drops."
+    },
+    {
+      "name": "slosh_gauge",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/slosh_gauge.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Slosh Gauge) via awesomebits.vercel.app (MIT)",
+      "description": "A glass jar of liquid that shows a level and sloshes when it moves."
+    },
+    {
+      "name": "agent_state_orb",
+      "namespace": "reduikit.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/agent_state_orb.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Fourteen beads that regroup into a small picture for each agent action."
+    },
+    {
+      "name": "crystal_prompt",
+      "namespace": "reduikit.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/crystal_prompt.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A prompt box with crystals that rise while it listens and lean from the pointer."
+    },
+    {
+      "name": "elastic_slider",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/elastic_slider.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ElasticSlider) via reactbits.dev (MIT)",
+      "description": "A slider made of a taut string, with the value hanging from it in a drop."
+    },
+    {
+      "name": "rubber_segment",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/rubber_segment.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (RubberSegment) via reactbits.dev (MIT)",
+      "description": "A row of separate blocks where the chosen one swells and pushes its neighbours along."
+    },
+    {
+      "name": "scrub_field",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/scrub_field.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ScrubField) via reactbits.dev (MIT)",
+      "description": "A number field you drag across, with bars that swell around the value."
+    },
+    {
+      "name": "glide_select",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/glide_select.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (GlideSelect) via reactbits.dev (MIT)",
+      "description": "A select with a red drawer and a pale plate that slides to the option you point at."
+    },
+    {
+      "name": "spring_check",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/spring_check.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SpringCheck) via reactbits.dev (MIT)",
+      "description": "A checkbox seen from above that raises a red block out of its slot."
+    },
+    {
+      "name": "agent_face",
+      "namespace": "reduikit.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/components/agent_face.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A blood-drop character that follows the pointer and pulls six faces."
+    },
+    {
+      "name": "agent_trace",
+      "namespace": "reduikit.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/components/agent_trace.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A running log of what an agent did, with a step that waits for your approval."
+    },
+    {
+      "name": "hero_section",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/hero_section.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "Red UI Kit original",
+      "description": "A red page opener with the message on one side and a small city of blocks on the other."
+    },
+    {
+      "name": "pricing_section",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/pricing_section.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "Red UI Kit original",
+      "description": "Three plans as wide rows, each with a pile of blocks that grows with the plan."
+    },
+    {
+      "name": "faq_section",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/faq_section.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "Red UI Kit original",
+      "description": "Six questions on the left and one large answer on the right, with a drop for each question."
+    },
+    {
+      "name": "footer_section",
+      "namespace": "reduikit.components",
+      "category": "blocks",
+      "files": [
+        "src/components/footer_section.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "Red UI Kit original",
+      "description": "A footer that rises like a tide, with one large line, a sign-up card and links."
+    },
+    {
+      "name": "ghost_fibers",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/ghost_fibers.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (GhostFibers) via awesomebits.vercel.app (MIT)",
+      "description": "Three ghosts made of loose hanging threads that sway, flare out and watch the pointer."
+    },
+    {
+      "name": "balatro",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/balatro.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Balatro) via awesomebits.vercel.app (MIT)",
+      "description": "A whirlpool of bold paint that carries card suits around its eye."
+    },
+    {
+      "name": "ferrofluid",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/ferrofluid.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Ferrofluid) via awesomebits.vercel.app (MIT)",
+      "description": "A glossy ball of magnetic fluid that throws spikes at a magnet circling around it."
+    },
+    {
+      "name": "galaxy",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/galaxy.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Galaxy) via awesomebits.vercel.app (MIT)",
+      "description": "A tilted pinwheel of bright round stars turning around a marigold sun on a blood red sky."
+    },
+    {
+      "name": "molten_metal",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/molten_metal.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (MoltenMetal) via awesomebits.vercel.app (MIT)",
+      "description": "A ladle pours glowing metal into a mould while finished bars cool beside it."
+    },
+    {
+      "name": "liquid_chrome",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/liquid_chrome.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Liquid Chrome) via awesomebits.vercel.app (MIT)",
+      "description": "A wobbling pool of liquid chrome with bold reflections and small satellites."
+    },
+    {
+      "name": "topography",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/topography.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Topography) via awesomebits.vercel.app (MIT)",
+      "description": "A paper-cut island whose stacked layers rise with the height you set."
+    },
+    {
+      "name": "crt_warp",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/crt_warp.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (CRT Warp) via awesomebits.vercel.app (MIT)",
+      "description": "A little television with a curved tube, colour bars and a bouncing drop."
+    },
+    {
+      "name": "holo_mosaic",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/holo_mosaic.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Holo Mosaic) via awesomebits.vercel.app (MIT)",
+      "description": "A wall of 3D blocks that changes colour like foil as light sweeps across."
+    },
+    {
+      "name": "radar",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/radar.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Radar) via awesomebits.vercel.app (MIT)",
+      "description": "A tilted radar dish where contacts pop up as pins when the beam passes."
+    },
+    {
+      "name": "light_rays",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_rays.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Light Rays) via awesomebits.vercel.app (MIT)",
+      "description": "Sunlight that slants through arched windows and lands in pools on the floor."
+    },
+    {
+      "name": "light_tunnel",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_tunnel.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LightTunnel) via awesomebits.vercel.app (MIT)",
+      "description": "Fly through nested drop-shaped gates in red, marigold, white and sky towards a small light."
+    },
+    {
+      "name": "prismatic_burst",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/prismatic_burst.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PrismaticBurst) via awesomebits.vercel.app (MIT)",
+      "description": "Petals of red, white and marigold burst from one corner and reach for the pointer."
+    },
+    {
+      "name": "light_pillar",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_pillar.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LightPillar) via awesomebits.vercel.app (MIT)",
+      "description": "A column of stacked pill-shaped lights that breathe in turn and lean towards the pointer."
+    },
+    {
+      "name": "liquid_ether",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/liquid_ether.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LiquidEther) via awesomebits.vercel.app (MIT)",
+      "description": "Two thick liquids reach across a blue gap, stretch into necks and pinch off glossy drops."
+    },
+    {
+      "name": "prism",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/prism.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Prism) via awesomebits.vercel.app (MIT)",
+      "description": "Three solid prisms turn on a pale table and throw fans of coloured light across it."
+    },
+    {
+      "name": "iridescence",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/iridescence.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Iridescence) via awesomebits.vercel.app (MIT)",
+      "description": "A sheet of overlapping scales that shifts from red to marigold, pearl and sky as light rolls over it."
+    },
+    {
+      "name": "silk",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/silk.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Silk) via awesomebits.vercel.app (MIT)",
+      "description": "Two long silk ribbons roll across a marigold field, showing a white or sky back with each twist."
+    },
+    {
+      "name": "lightning",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/lightning.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Lightning) via awesomebits.vercel.app (MIT)",
+      "description": "Chunky marigold bolts strike from a white cloud through falling drops, and land where you click."
+    },
+    {
+      "name": "plasma_wave",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/plasma_wave.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PlasmaWave) via awesomebits.vercel.app (MIT)",
+      "description": "Red and white cells ride golden plasma through a winding vessel that bulges with each pulse."
+    },
+    {
+      "name": "magic_rings",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/magic_rings.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (MagicRings) via awesomebits.vercel.app (MIT)",
+      "description": "Solid rings stay linked in a chain while they bob, and glint where they cross."
+    },
+    {
+      "name": "dark_veil",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/dark_veil.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (DarkVeil) via awesomebits.vercel.app (MIT)",
+      "description": "Sheer blood red curtains sway and part around the pointer to show a marigold moon."
+    },
+    {
+      "name": "grid_scan",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/grid_scan.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (GridScan) via awesomebits.vercel.app (MIT)",
+      "description": "A bar of light sweeps across small tiles, swelling them and revealing a hidden drop."
+    },
+    {
+      "name": "acid_squares",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/acid_squares.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (AcidSquares) via awesomebits.vercel.app (MIT)",
+      "description": "A bright patchwork of nested squares that twist one after another in a rolling wave."
+    },
+    {
+      "name": "heatwave",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/heatwave.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Heatwave) via awesomebits.vercel.app (MIT)",
+      "description": "A red sun wobbles in hot air above the dunes, and each click sends a surge of heat through it."
+    },
+    {
+      "name": "sliced_waves",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sliced_waves.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (SlicedWaves) via awesomebits.vercel.app (MIT)",
+      "description": "Stacked strips of colour with round ends slide past each other to draw a moving wave."
+    },
+    {
+      "name": "pixel_blast",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/pixel_blast.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PixelBlast) via awesomebits.vercel.app (MIT)",
+      "description": "A pixel drop that blows into tumbling squares when clicked, then pulls itself back together."
+    },
+    {
+      "name": "flux_lines",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/flux_lines.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (FluxLines) via awesomebits.vercel.app (MIT)",
+      "description": "A field of needles lines up between a red and a blue magnet, and one of them follows the pointer."
+    },
+    {
+      "name": "splash_cursor",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/splash_cursor.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (SplashCursor) via awesomebits.vercel.app (MIT)",
+      "description": "Move to leave round beads of paint behind the pointer, and click to throw a big splat."
+    },
+    {
+      "name": "aurora",
+      "namespace": "reduikit.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/aurora.blood",
+        "src/fx.blood",
+        "src/art.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Aurora) via awesomebits.vercel.app (MIT)",
+      "description": "Folded curtains of northern light that sway above a lit house and a lake."
+    },
+    {
+      "name": "ring_gauge",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/ring_gauge.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Circular gauge with the value in the middle."
+    },
+    {
+      "name": "area_chart",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/area_chart.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Filled line chart with a marked latest value. Draws up to 60 points."
+    },
+    {
+      "name": "bar_chart",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/bar_chart.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Labelled columns. Picking a column highlights it."
+    },
+    {
+      "name": "heat_calendar",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/heat_calendar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Activity grid: weeks across, seven days down, five heat levels."
+    },
+    {
+      "name": "usage_meter",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/usage_meter.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "One bar split into parts, with a legend. Parts are shares of the whole, 0 to 1."
+    },
+    {
+      "name": "detail_list",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/detail_list.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Names and values in two aligned columns."
+    },
+    {
+      "name": "timeline",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/timeline.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Vertical list of events in time order, with the current one marked."
+    },
+    {
+      "name": "alert_banner",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/alert_banner.blood",
+        "src/components/badge.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Message that stays on the page until it is dealt with."
+    },
+    {
+      "name": "chat_bubble",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/chat_bubble.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Chat message. The tight corner points at whoever sent it."
+    },
+    {
+      "name": "avatar_group",
+      "namespace": "reduikit.components",
+      "category": "display",
+      "files": [
+        "src/components/avatar_group.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Row of initials with a count for anyone who does not fit."
+    },
+    {
+      "name": "pagination",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/pagination.blood",
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Page numbers that keep the current page in view. Pages start at 0."
+    },
+    {
+      "name": "breadcrumb",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/breadcrumb.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Path back through parent pages. The last item is the current page."
+    },
+    {
+      "name": "menu_list",
+      "namespace": "reduikit.components",
+      "category": "navigation",
+      "files": [
+        "src/components/menu_list.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Dropdown or context menu rows with optional shortcuts."
+    },
+    {
+      "name": "drop_rating",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/drop_rating.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Rating input made of drops. Picking a drop sends its value, starting at 1."
+    },
+    {
+      "name": "pin_code",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/pin_code.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Boxes for a one-time code. The caller owns the digits."
+    },
+    {
+      "name": "choice_cards",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/choice_cards.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Pick one option from a row of cards, each with a short explanation."
+    },
+    {
+      "name": "tag_list",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/tag_list.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Tags that can each be removed."
+    },
+    {
+      "name": "quantity_stepper",
+      "namespace": "reduikit.components",
+      "category": "inputs",
+      "files": [
+        "src/components/quantity_stepper.blood",
+        "src/components/button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Number with minus and plus buttons, held between a minimum and maximum."
+    },
+    {
+      "name": "drop_loader",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/drop_loader.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A drop swells, falls and sends out ripples. For short waits."
+    },
+    {
+      "name": "orbit_loader",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/orbit_loader.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Three drops chase each other around tilted orbits."
+    },
+    {
+      "name": "wave_bars",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/wave_bars.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Bars rise and fall in a travelling wave."
+    },
+    {
+      "name": "cube_loader",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/cube_loader.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A lit cube that tumbles a quarter turn at a time."
+    },
+    {
+      "name": "infinity_loader",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/infinity_loader.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A glowing trail runs round a figure of eight."
+    },
+    {
+      "name": "hourglass",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/hourglass.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Liquid drips from the top chamber to the bottom, then the glass turns over."
+    },
+    {
+      "name": "grid_ripple",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/grid_ripple.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A grid of tiles swells outward from the middle in waves."
+    },
+    {
+      "name": "clock_sweep",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/clock_sweep.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Twelve ticks light up behind a sweeping hand."
+    },
+    {
+      "name": "drop_chain",
+      "namespace": "reduikit.components",
+      "category": "loaders",
+      "files": [
+        "src/components/drop_chain.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Five drops pass a push along a line."
+    },
+    {
+      "name": "wire_globe",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/wire_globe.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A turning globe with cities and arcs between them."
+    },
+    {
+      "name": "spin_cube",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/spin_cube.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A solid, lit cube that turns slowly. Use it as a mark or an empty state."
+    },
+    {
+      "name": "cube_stack",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/cube_stack.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A three by three floor of cubes that rise in a wave."
+    },
+    {
+      "name": "dna_helix",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/dna_helix.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A double helix turning in depth."
+    },
+    {
+      "name": "gyro_rings",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/gyro_rings.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Three rings turning on different axes around a bright core."
+    },
+    {
+      "name": "gem_spin",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/gem_spin.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A cut gem that catches the light as it turns."
+    },
+    {
+      "name": "coin_flip",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/coin_flip.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A thick coin flipping end over end."
+    },
+    {
+      "name": "ring_tunnel",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/ring_tunnel.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Rings fly toward you down a curving tunnel."
+    },
+    {
+      "name": "solar_orbit",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/solar_orbit.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Planets on tilted orbits passing in front of and behind a sun."
+    },
+    {
+      "name": "card_spin",
+      "namespace": "reduikit.components",
+      "category": "depth",
+      "files": [
+        "src/components/card_spin.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Six cards circling in depth, the nearest one brightest."
+    },
+    {
+      "name": "donut_chart",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/donut_chart.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A donut that draws itself in. Up to eight shares."
+    },
+    {
+      "name": "radial_bars",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/radial_bars.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Concentric bars that sweep to their values."
+    },
+    {
+      "name": "needle_gauge",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/needle_gauge.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A dial with a needle that swings to the value and settles."
+    },
+    {
+      "name": "pulse_line",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/pulse_line.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A heartbeat trace that scrolls with a glowing head."
+    },
+    {
+      "name": "live_signal",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/live_signal.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Three sine signals layered into one moving band."
+    },
+    {
+      "name": "candle_chart",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/candle_chart.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Open, high, low and close candles that rise into place."
+    },
+    {
+      "name": "stream_chart",
+      "namespace": "reduikit.components",
+      "category": "data",
+      "files": [
+        "src/components/stream_chart.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Flowing bands that swell and thin over time."
+    },
+    {
+      "name": "blood_rain",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/blood_rain.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Drops falling at different depths, with ripples where they land."
+    },
+    {
+      "name": "star_warp",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/star_warp.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Stars streak past as if you were flying through them."
+    },
+    {
+      "name": "wave_floor",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/wave_floor.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A wireframe sea rolling toward the horizon."
+    },
+    {
+      "name": "ember_rise",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/ember_rise.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Warm embers drift up and burn out."
+    },
+    {
+      "name": "link_field",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/link_field.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Drifting points that join up when they come close."
+    },
+    {
+      "name": "vortex",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/vortex.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Points spiral into a slow whirlpool."
+    },
+    {
+      "name": "ribbon_flow",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/ribbon_flow.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Wide silk ribbons twisting across the view."
+    },
+    {
+      "name": "pendulum_wave",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/pendulum_wave.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Fifteen pendulums drift in and out of step."
+    },
+    {
+      "name": "bloom_dial",
+      "namespace": "reduikit.components",
+      "category": "backdrops",
+      "files": [
+        "src/components/bloom_dial.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Petals open and close in a turning flower."
+    },
+    {
+      "name": "liquid_fill",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/liquid_fill.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A round tank that fills with sloshing liquid to match a value."
+    },
+    {
+      "name": "success_check",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/success_check.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A ring closes, then a check mark draws itself with a burst."
+    },
+    {
+      "name": "confetti_burst",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/confetti_burst.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Coloured paper bursts up and tumbles down once."
+    },
+    {
+      "name": "signal_rings",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/signal_rings.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Calm rings that spread from a live point."
+    },
+    {
+      "name": "beating_drop",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/beating_drop.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A drop that pumps with a real heartbeat rhythm."
+    },
+    {
+      "name": "charge_cell",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/charge_cell.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A battery whose liquid level charges up to a value."
+    },
+    {
+      "name": "countdown_ring",
+      "namespace": "reduikit.components",
+      "category": "feedback",
+      "files": [
+        "src/components/countdown_ring.blood",
+        "src/fx.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "A ring that empties as time runs out, with a tick on each second."
+    }
+  ]
+}

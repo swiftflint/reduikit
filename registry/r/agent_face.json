@@ -1,0 +1,16 @@
+{
+  "name": "agent_face",
+  "namespace": "reduikit.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/components/agent_face.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A blood-drop character that follows the pointer and pulls six faces."
+}

@@ -1,0 +1,10 @@
+/// Copy-paste UI components and a registry for Blood's native UI package, with six palettes, shaders, an agent skill and a browser showcase.
+Package {
+    name: "reduikit"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "motion", source: .Blood }
+        Dep { name: "ui.authority", source: .Blood }
+        Dep { name: "ui.tokens", source: .Blood }
+    ]
+}

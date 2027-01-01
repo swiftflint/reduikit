@@ -1,0 +1,17 @@
+{
+  "name": "crystal_prompt",
+  "namespace": "reduikit.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/crystal_prompt.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A prompt box with crystals that rise while it listens and lean from the pointer."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "calendar_grid",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/calendar_grid.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A month of days under a large red date, with the chosen day in a drop."
+}

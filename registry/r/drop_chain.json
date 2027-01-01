@@ -1,0 +1,15 @@
+{
+  "name": "drop_chain",
+  "namespace": "reduikit.components",
+  "category": "loaders",
+  "files": [
+    "src/components/drop_chain.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Five drops pass a push along a line."
+}

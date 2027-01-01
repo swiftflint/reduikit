@@ -1,0 +1,16 @@
+{
+  "name": "card_nav",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/card_nav.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (CardNav) via reactbits.dev (MIT)",
+  "description": "A menu bar that opens into three big colour tiles of different sizes."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "container_text_flip",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/container_text_flip.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Two words on the faces of a solid block that rolls from one to the other."
+}

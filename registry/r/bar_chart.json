@@ -1,0 +1,14 @@
+{
+  "name": "bar_chart",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/bar_chart.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Labelled columns. Picking a column highlights it."
+}

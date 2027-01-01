@@ -1,0 +1,15 @@
+{
+  "name": "beating_drop",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/beating_drop.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A drop that pumps with a real heartbeat rhythm."
+}

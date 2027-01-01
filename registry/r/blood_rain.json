@@ -1,0 +1,15 @@
+{
+  "name": "blood_rain",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/blood_rain.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Drops falling at different depths, with ripples where they land."
+}

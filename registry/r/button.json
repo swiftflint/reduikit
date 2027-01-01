@@ -1,0 +1,14 @@
+{
+  "name": "button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A solid drop-shaped button with six looks and three sizes, each sending one message."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A plain surface with a title, a short line and room for your own content."
+}

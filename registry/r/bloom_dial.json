@@ -1,0 +1,15 @@
+{
+  "name": "bloom_dial",
+  "namespace": "reduikit.components",
+  "category": "backdrops",
+  "files": [
+    "src/components/bloom_dial.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Petals open and close in a turning flower."
+}

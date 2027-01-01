@@ -1,0 +1,15 @@
+{
+  "name": "backlight",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/backlight.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A dark drop lit from behind by bands of colour that spread with the brightness."
+}

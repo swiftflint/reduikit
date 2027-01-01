@@ -1,0 +1,15 @@
+{
+  "name": "cube_loader",
+  "namespace": "reduikit.components",
+  "category": "loaders",
+  "files": [
+    "src/components/cube_loader.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A lit cube that tumbles a quarter turn at a time."
+}

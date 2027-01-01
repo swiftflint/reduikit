@@ -1,0 +1,15 @@
+{
+  "name": "circle_menu",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/circle_menu.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Up to eight choices round a red hub, with a neck of liquid reaching to the chosen one."
+}

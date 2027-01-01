@@ -1,0 +1,14 @@
+{
+  "name": "ascii_art",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/ascii_art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A picture made of characters that pours in from the bottom on a red field."
+}

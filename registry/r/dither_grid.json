@@ -1,0 +1,15 @@
+{
+  "name": "dither_grid",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/dither_grid.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A pond of dots in four sizes and colours that shows rings spreading from a moving point."
+}

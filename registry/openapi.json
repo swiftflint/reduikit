@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Red UI Kit component registry",
+    "version": "0.5.0",
+    "description": "Machine-readable registry for Red UI Kit, a Blood-themed copy-paste component library written in Blood v0.0.26. Designed for coding agents and CLI installers."
+  },
+  "servers": [
+    { "url": "https://swiftflint.github.io/reduikit" },
+    { "url": "https://raw.githubusercontent.com/swiftflint/reduikit/main" },
+    { "url": "http://127.0.0.1:8080" }
+  ],
+  "paths": {
+    "/llms.txt": {
+      "get": {
+        "summary": "Compact agent-facing index of Red UI Kit",
+        "operationId": "getLlms",
+        "responses": { "200": { "description": "Plain-text index" } }
+      }
+    },
+    "/registry.json": {
+      "get": {
+        "summary": "Full component index",
+        "operationId": "getIndex",
+        "responses": { "200": { "description": "Registry index JSON" } }
+      }
+    },
+    "/registry/r/{name}.json": {
+      "get": {
+        "summary": "Fetch one component manifest",
+        "operationId": "getComponent",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "enum": [
+              "ring_gauge", "area_chart", "bar_chart", "heat_calendar", "usage_meter", "detail_list", "timeline", "alert_banner", "chat_bubble", "avatar_group", "pagination", "breadcrumb", "menu_list", "drop_rating", "pin_code", "choice_cards", "tag_list", "quantity_stepper",
+              "drop_loader", "orbit_loader", "wave_bars", "cube_loader", "infinity_loader", "hourglass", "grid_ripple", "clock_sweep", "drop_chain", "wire_globe", "spin_cube", "cube_stack", "dna_helix", "gyro_rings", "gem_spin", "coin_flip", "ring_tunnel", "solar_orbit", "card_spin", "donut_chart", "radial_bars", "needle_gauge", "pulse_line", "live_signal", "candle_chart", "stream_chart", "blood_rain", "star_warp", "wave_floor", "ember_rise", "link_field", "vortex", "ribbon_flow", "pendulum_wave", "bloom_dial", "liquid_fill", "success_check", "confetti_burst", "signal_rings", "beating_drop", "charge_cell", "countdown_ring",
+              "button", "shimmer_button", "confirm_button", "icon_button",
+              "badge", "status_dot", "card", "kbd", "ruler", "equaliser",
+              "progress_bar", "skeleton", "command_palette", "data_table", "plain_grid", "data_grid",
+              "stat_card", "sparkline", "tabs", "stepper", "toast", "sheet",
+              "magnetic_button", "spotlight_card", "floating_dock", "spotlight_navbar",
+              "marquee", "number_ticker", "flip_words", "glow_border", "kinetic_loader",
+              "animated_accordion", "switch_toggle", "ai_composer", "file_tree",
+              "code_block", "liquid_button", "ascii_glitch_ripple", "highlight_grid",
+              "animated_beam", "typing_animation", "animated_list", "sparkles_text",
+              "slide_to_confirm", "bento_grid", "hover_reveal_list", "toast_stack",
+              "pulse_rings", "tilt_card", "ascii_art", "cards_block", "text_hover_effect",
+              "comet_card", "container_text_flip", "draggable_card", "footer_four_grids",
+              "backlight", "dither_grid", "particle_field", "magic_card",
+              "glass_folder_cards", "collapsible_sidebar", "widget_grid", "calendar_grid",
+              "folder_stack", "border_beam", "circle_menu", "terminal_window",
+              "code_diff", "empty_state", "mechanical_keyboard",
+              "particle_scene", "particle_glyph", "particle_cube", "particle_sphere",
+              "particle_heart", "particle_torus"
+            ] }
+          }
+        ],
+        "responses": { "200": { "description": "Component manifest JSON" } }
+      }
+    },
+    "/src/{file}": {
+      "get": {
+        "summary": "Fetch a Blood source file",
+        "operationId": "getSource",
+        "parameters": [
+          { "name": "file", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Blood source text" } }
+      }
+    }
+  }
+}

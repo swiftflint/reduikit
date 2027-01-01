@@ -1,0 +1,15 @@
+{
+  "name": "cube_stack",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/cube_stack.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A three by three floor of cubes that rise in a wave."
+}

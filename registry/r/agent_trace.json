@@ -1,0 +1,16 @@
+{
+  "name": "agent_trace",
+  "namespace": "reduikit.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/components/agent_trace.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A running log of what an agent did, with a step that waits for your approval."
+}

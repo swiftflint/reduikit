@@ -1,0 +1,14 @@
+{
+  "name": "drop_rating",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/drop_rating.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Rating input made of drops. Picking a drop sends its value, starting at 1."
+}

@@ -1,0 +1,17 @@
+{
+  "name": "acid_squares",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/acid_squares.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (AcidSquares) via awesomebits.vercel.app (MIT)",
+  "description": "A bright patchwork of nested squares that twist one after another in a rolling wave."
+}

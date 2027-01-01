@@ -1,0 +1,1799 @@
+# Red UI Kit — Full Agent Reference (llms-full.txt)
+
+> Complete, source-derived reference for **Red UI Kit** (212 copy-paste native UI components for Blood `v0.0.30`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
+
+## Quick links
+- Live showcase (main): https://swiftflint.github.io/reduikit/
+- Repository: https://github.com/swiftflint/reduikit
+- Compact index: https://swiftflint.github.io/reduikit/llms.txt
+- Agent skill: https://swiftflint.github.io/reduikit/skills/reduikit/SKILL.md
+- Registry JSON: https://swiftflint.github.io/reduikit/registry.json
+- Per-component manifest: https://swiftflint.github.io/reduikit/registry/r/{name}.json
+
+## 1. Install
+
+### Option A — Add as a Blood package
+```sh
+blood pkg add github:swiftflint/reduikit
+```
+
+### Option B — Copy only the components you need (zero runtime dependency)
+```sh
+blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb
+blood pkg add motion
+blood pkg add ui.authority
+blood pkg add ui.tokens
+python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src button tabs card badge text_editor
+```
+`registry/add.py` automatically copies `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` for particle components) beside your selected `components/*.blood` files.
+
+## 2. Minimal working app (Blood v0.0.30)
+
+Copy this into `src/main.blood` after installing `button`, `badge`, `card`, and `tabs`:
+
+```blood
+namespace my_app
+
+struct State {
+    tab: u64 = 0
+    clicks: u64 = 0
+    light: bool = false
+}
+
+@derive(Eq) enum Msg {
+    Tab(u64), Clicked, ToggleTheme
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let theme = if s.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
+    let p = reduikit.palette(theme, .Safelight)
+    let primary = reduikit.components.ButtonSpec { kind: .Primary, size: .Md }
+    let secondary = reduikit.components.ButtonSpec { kind: .Secondary, size: .Md }
+    let root_style = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.all(24.0) })
+    let title_style = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    let muted_style = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(p.muted) })
+
+    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
+        v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+            v.text("title", "My Blood App", title_style)
+            reduikit.components.badge(mut v, "ver", "v0.0.30", .Accent, p)
+            v.space()
+            reduikit.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
+            reduikit.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
+        }
+        reduikit.components.card(mut v, "main", "Ready", "Styled with Red UI Kit tokens", p) { mut v =>
+            v.text("count", "Clicks: ${s.clicks}", muted_style)
+            reduikit.components.button(mut v, "inc", "Increment", primary, p, .Clicked)
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Tab(i) => s.tab = i
+        .Clicked => s.clicks += 1u64
+        .ToggleTheme => s.light = !s.light
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("My Blood App", 960.0, 640.0, State {}, draw, on) }
+}
+```
+
+## 3. Critical Blood `pkg/ui` rules (avoid common agent mistakes)
+
+- **No CSS, DOM, JSX, HTML, or `import` statements.** Always use full namespaces: `ui.*`, `ui.tokens.*`, `reduikit.*`, `reduikit.components.*`, `std.*`.
+- **Always call `v.style(...)` inside `draw`**, never cache `ui.StyleId` across frames.
+- **Every widget needs a frame-stable unique `key: str`** among its siblings (use `v.row_ix(i, ...)` for dynamic lists).
+- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.30`.
+- **Clickable containers:** `v.button(key, label, move msg)` takes **only** 3 arguments (no box/closure). For custom clickable cards or keycaps, use `v.col(key, box) { mut v => v.on_click(move msg); ... }` or `v.button_box(...)`.
+- **`focus_for` scoping:** call `v.scope_id().child("child_key")` **inside** the parent container closure so it resolves the real node ID.
+- **Canvas budget:** keep every `v.canvas` call under `256` strokes / `128` triangles (see `particle_scene` splitting into two canvases).
+- **Multiline editing:** use `ui.SharedDocument` + `doc.mount(key, window)` + `reduikit.components.text_editor` / `markdown_editor`. Commit edits in the host via `Scene.edit_document`.
+- **Verify with `blood check` and `blood test`** after editing.
+
+## 4. Theme Packs (`reduikit.Pack` & `reduikit.Palette`)
+
+```blood
+let p = reduikit.palette(ui.tokens.Theme.Dark, .Safelight)
+```
+
+Semantic fields on `reduikit.Palette`: `bg`, `sunken`, `surface`, `raised`, `overlay`, `selected`, `border`, `subtle`, `text`, `muted`, `faint`, `accent`, `on_accent`, `accent_ink`, `spark`, `cool`, `accent_soft`, `link`, `ok`, `warn`, `danger`, `border_w`.
+
+| Pack | bg | surface | raised | border | text | muted | accent | ok | warn | danger | border_w |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `Safelight` | `#0d0002` | `#1b0307` | `#2a060d` | `#651823` | `#fff1ef` | `#d6a5a4` | `#d00a17` | `#8fd9a0` | `#ffc25c` | `#ff9e9a` | `1.0` |
+| `Paper` | `#fff7f6` | `#ffffff` | `#fbe4e1` | `#d99a98` | `#33070f` | `#7a3f47` | `#c4000f` | `#1d6a3a` | `#7d4c00` | `#a31515` | `1.0` |
+| `Graphite` | `#17181a` | `#212326` | `#2b2e32` | `#4b5057` | `#f0f1f2` | `#b0b4b9` | `#d8141f` | `#83d69a` | `#f0bd5e` | `#ffa09a` | `1.0` |
+| `Rosewood` | `#21120d` | `#2f1b14` | `#3d251c` | `#6b4636` | `#fbeee4` | `#d2b3a0` | `#cf2a18` | `#a6cf8a` | `#f3c058` | `#ff9c8c` | `1.0` |
+| `HighContrast` | `#000000` | `#000000` | `#1a1a1a` | `#ffffff` | `#ffffff` | `#e0e0e0` | `#ff3b3b` | `#80ffa0` | `#ffd166` | `#ffa8a2` | `2.0` |
+| `Midnight` | `#0d1230` | `#161d42` | `#202955` | `#44518c` | `#eceffe` | `#b0b9e3` | `#d61440` | `#84dcae` | `#f6c766` | `#ffa3a6` | `1.0` |
+
+## 5. Exact Component API Reference (212 components)
+
+All functions live in `namespace reduikit.components`. `bloodFit`: `D` = direct `pkg/ui` layout, `A` = adapted with `v.canvas` or springs.
+
+### Backdrops (9)
+
+#### `blood_rain` (`A`) — `src/components/blood_rain.blood`, `src/fx.blood`
+Drops falling at different depths, with ripples where they land.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src blood_rain`
+```blood
+pub fn blood_rain<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `star_warp` (`A`) — `src/components/star_warp.blood`, `src/fx.blood`
+Stars streak past as if you were flying through them.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src star_warp`
+```blood
+pub fn star_warp<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `wave_floor` (`A`) — `src/components/wave_floor.blood`, `src/fx.blood`
+A wireframe sea rolling toward the horizon.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src wave_floor`
+```blood
+pub fn wave_floor<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `ember_rise` (`A`) — `src/components/ember_rise.blood`, `src/fx.blood`
+Warm embers drift up and burn out.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ember_rise`
+```blood
+pub fn ember_rise<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `link_field` (`A`) — `src/components/link_field.blood`, `src/fx.blood`
+Drifting points that join up when they come close.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src link_field`
+```blood
+pub fn link_field<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `vortex` (`A`) — `src/components/vortex.blood`, `src/fx.blood`
+Points spiral into a slow whirlpool.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src vortex`
+```blood
+pub fn vortex<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `ribbon_flow` (`A`) — `src/components/ribbon_flow.blood`, `src/fx.blood`
+Wide silk ribbons twisting across the view.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ribbon_flow`
+```blood
+pub fn ribbon_flow<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `pendulum_wave` (`A`) — `src/components/pendulum_wave.blood`, `src/fx.blood`
+Fifteen pendulums drift in and out of step.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pendulum_wave`
+```blood
+pub fn pendulum_wave<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `bloom_dial` (`A`) — `src/components/bloom_dial.blood`, `src/fx.blood`
+Petals open and close in a turning flower.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src bloom_dial`
+```blood
+pub fn bloom_dial<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+### Badges (1)
+
+#### `badge` (`D`) — `src/components/badge.blood`
+A short status word on a small tinted drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src badge`
+```blood
+@derive(Copy, Eq) pub enum BadgeTone { Accent, Neutral, Ok, Warn, Danger, Link }
+pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, label: str, tone: BadgeTone, p: reduikit.Palette)
+```
+
+### Blocks (9)
+
+#### `footer_four_grids` (`D`) — `src/components/footer_four_grids.blood`, `src/fx.blood`
+A page footer with a red brand panel beside four tiles of links.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src footer_four_grids`
+```blood
+pub fn footer_four_grids<Msg>( mut v: ui.View<Msg>, key: str, brand: str, groups: [str], links: [str], p: reduikit.Palette )
+```
+
+#### `collapsible_sidebar` (`A`) — `src/components/collapsible_sidebar.blood`
+A red sidebar that folds down to initials, with the current item cut out to join the page.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src collapsible_sidebar`
+```blood
+pub fn collapsible_sidebar<Msg>( mut v: ui.View<Msg>, key: str, items: [str], active: u64, expanded: bool, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `widget_grid` (`A`) — `src/components/widget_grid.blood`, `src/fx.blood`
+Four tiles of two widths with small charts, one of which can be lifted and moved.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src widget_grid`
+```blood
+pub fn widget_grid<Msg>( mut v: ui.View<Msg>, key: str, labels: [str], dragged: u64, dx: f32, dy: f32, p: reduikit.Palette )
+```
+
+#### `calendar_grid` (`A`) — `src/components/calendar_grid.blood`, `src/fx.blood`
+A month of days under a large red date, with the chosen day in a drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src calendar_grid`
+```blood
+pub fn calendar_grid<Msg>( mut v: ui.View<Msg>, key: str, month: str, days: u64, selected: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `terminal_window` (`D`) — `src/components/terminal_window.blood`
+Command line output grouped by command, with success and failure in their own colours.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src terminal_window`
+```blood
+pub fn terminal_window<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: reduikit.Palette)
+```
+
+#### `hero_section` (`D`) — `src/components/hero_section.blood`, `src/fx.blood`
+A red page opener with the message on one side and a small city of blocks on the other.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src hero_section`
+```blood
+pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p: reduikit.Palette, move primary: Msg, move secondary: Msg)
+```
+
+#### `pricing_section` (`D`) — `src/components/pricing_section.blood`, `src/fx.blood`
+Three plans as wide rows, each with a pile of blocks that grows with the plan.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pricing_section`
+```blood
+pub fn pricing_section<Msg>(mut v: ui.View<Msg>, key: str, yearly: bool, p: reduikit.Palette, move toggle: Msg, choose: |u32| -> Msg)
+```
+
+#### `faq_section` (`D`) — `src/components/faq_section.blood`, `src/fx.blood`
+Six questions on the left and one large answer on the right, with a drop for each question.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src faq_section`
+```blood
+pub fn faq_section<Msg>(mut v: ui.View<Msg>, key: str, open: u32, p: reduikit.Palette, toggle: |u32| -> Msg)
+```
+
+#### `footer_section` (`D`) — `src/components/footer_section.blood`, `src/fx.blood`
+A footer that rises like a tide, with one large line, a sign-up card and links.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src footer_section`
+```blood
+pub fn footer_section<Msg>(mut v: ui.View<Msg>, key: str, subscribed: bool, p: reduikit.Palette, move subscribe: Msg)
+```
+
+### Buttons (12)
+
+#### `button` (`D`) — `src/components/button.blood`
+A solid drop-shaped button with six looks and three sizes, each sending one message.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src button`
+```blood
+@derive(Copy, Eq) pub enum ButtonKind { Primary, Secondary, Ghost, Danger, Soft }
+@derive(Copy, Eq) pub enum ButtonSize { Sm, Md, Lg }
+pub struct ButtonSpec { kind: ButtonKind = .Secondary size: ButtonSize = .Md disabled: bool = false fill: bool = false radius: f32 = 11.0 }
+pub fn button<Msg>(mut v: ui.View<Msg>, key: str, label: str, spec: ButtonSpec, p: reduikit.Palette, move msg: Msg)
+```
+
+#### `shimmer_button` (`A`) — `src/components/button.blood`
+A large red button whose right edge opens into three coloured bands when it is active.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src shimmer_button`
+```blood
+pub fn shimmer_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, active: bool, p: reduikit.Palette, move msg: Msg)
+```
+
+#### `confirm_button` (`D`) — `src/components/button.blood`
+A button for risky actions that asks for a second press and shows each stage as a small drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src confirm_button`
+```blood
+pub fn confirm_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, armed: bool, p: reduikit.Palette, move arm: Msg, move confirm: Msg)
+```
+
+#### `icon_button` (`D`) — `src/components/button.blood`
+A single icon on a whole drop, in three sizes, with a spoken label for screen readers.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src icon_button`
+```blood
+pub fn icon_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, symbol: str, spec: ButtonSpec, p: reduikit.Palette, move msg: Msg)
+```
+
+#### `magnetic_button` (`A`) — `src/components/magnetic_button.blood`
+A label and a gold bead that join into one shape when the pointer comes near.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src magnetic_button`
+```blood
+pub fn magnetic_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, hovered: bool, p: reduikit.Palette, move msg: Msg)
+```
+
+#### `liquid_button` (`A`) — `src/components/liquid_button.blood`, `src/fx.blood`
+A button filled like a tank, with two waves that sink when you hold it down.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src liquid_button`
+```blood
+pub fn liquid_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, phase: u64, pressed: bool, p: reduikit.Palette, move msg: Msg)
+```
+
+#### `specular_button` (`A`) — `src/agent_dots.blood`, `src/components/specular_button.blood`, `src/fx.blood`
+A button cut in facets like a stone, with a light that follows the pointer across them.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src specular_button`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `fuse_button` (`A`) — `src/agent_dots.blood`, `src/components/fuse_button.blood`, `src/fx.blood`
+A two-step button whose coiled fuse burns inwards, so you can stop it before it acts and undo it after.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src fuse_button`
+
+#### `pulse_heart` (`A`) — `src/components/pulse_heart.blood`, `src/fx.blood`, `src/agent_dots.blood`
+A like button that floods red, beats once and throws off coloured drops.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pulse_heart`
+```blood
+pub fn pulse_heart<Msg>(mut v: ui.View<Msg>, key: str, count: u32, liked: bool, p: reduikit.Palette, move toggle: Msg)
+```
+
+#### `sling_button` (`A`) — `src/agent_dots.blood`, `src/components/sling_button.blood`, `src/fx.blood`
+A send button with a slingshot inside: pull the ball back, let go and it lands in the target.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sling_button`
+
+#### `fold_send` (`A`) — `src/components/fold_send.blood`, `src/fx.blood`, `src/agent_dots.blood`
+A send button where the letter slips into its envelope, the flap closes and it flies off.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src fold_send`
+```blood
+pub fn fold_send<Msg>(mut v: ui.View<Msg>, key: str, label: str, stage: u32, p: reduikit.Palette, move send: Msg)
+```
+
+#### `hold_button` (`A`) — `src/agent_dots.blood`, `src/components/hold_button.blood`, `src/fx.blood`
+A thick block you hold to push down until it sits flush and the action is confirmed.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src hold_button`
+
+### Data (19)
+
+#### `data_table` (`D`) — `src/components/data_table.blood`, `src/fx.blood`
+A table with a red heading bar and a coloured spine of row names. The chosen row lifts into a marigold tab.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src data_table`
+```blood
+pub fn data_table<Msg>( mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `plain_grid` (`D`) — `src/components/plain_grid.blood`
+A simple table with no lines, alternating row tones and one selected row.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src plain_grid`
+```blood
+pub fn plain_grid<Msg>( mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `data_grid` (`D`) — `src/components/data_grid.blood`
+Controlled typed data grid with responsive wide/narrow layout, with search, filters, sorting, paging, selection, editing and CSV export.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src data_grid`
+```blood
+pub enum DataGridSort { None Asc Desc }
+pub enum DataGridSelection { None Single Multiple }
+pub enum DataGridFilterOp { Contains Equals NotEquals StartsWith EndsWith GreaterThan GreaterThanOrEqual LessThan LessThanOrEqual Before After InRange NotInRange IsTrue IsFalse IsEmpty NotEmpty InSet NotInSet }
+pub enum DataGridFilterJoin { All Any }
+pub enum DataGridFilterKind { Text Number Date Set Boolean }
+pub struct DataGridFilterSpec { pub column: u64 pub op: DataGridFilterOp = .Contains pub text: str = "" pub text_to: str = "" pub values: Vec<str> = [] }
+pub enum DataGridPanel { None Filters Columns }
+pub enum DataGridPin { None Left Right }
+pub enum DataGridFormat { Auto Plain Currency Percent Boolean }
+pub enum DataGridEditor { Auto Text Number Boolean Date Select }
+pub enum DataGridValue { Text { value: str } Integer { value: i64 } Number { value: f64 } Boolean { value: bool } Date { value: str } Empty }
+pub struct DataGridColumn { pub id: str pub label: str pub width: f32 = 148.0 pub min_width: f32 = 72.0 pub sortable: bool = true pub filterable: bool = true pub filter_kind: DataGridFilterKind = .Text pub editable: bool = false pub resizable: bool = true pub movable: bool = true pub pin: DataGridPin = .None pub format: DataGridFormat = .Auto pub editor: DataGridEditor = .Auto pub options: Vec<str> = [] }
+pub struct DataGridRow { pub id: str pub selectable: bool = true pub cells: Vec<DataGridValue> = [] }
+pub struct DataGridState { pub sort_column: u64 = 0u64 pub sort: DataGridSort = .None pub query: str = "" pub filters: Vec<str> = [] pub filter_specs: Vec<DataGridFilterSpec> = [] pub filter_join: DataGridFilterJoin = .All pub panel: DataGridPanel = .None pub page: u64 = 0u64 pub page_size: u64 = 25u64 pub selected: Vec<str> = [] pub order: Vec<u64> = [] pub widths: Vec<f32> = [] pub pins: Vec<DataGridPin> = [] pub hidden: Vec<bool> = [] pub selection: DataGridSelection = .Multiple pub focus_row: str = "" pub focus_column: u64 = 0u64 pub edit_row: str = "" pub edit_column: u64 = 0u64 pub edit_text: str = "" pub edit_error: str = "" pub row_height: f32 = 36.0 pub resized_rows: Vec<str> = [] pub row_heights: Vec<f32> = [] }
+pub enum DataGridAction { Sort { column: u64 } Query { text: str } Filter { column: u64, text: str } SetFilter { column: u64, op: DataGridFilterOp, text: str } AddFilter { column: u64, op: DataGridFilterOp, text: str } SetRangeFilter { column: u64, op: DataGridFilterOp, from: str, to: str } SetFilterValues { column: u64, values: Vec<str>, include: bool } ClearColumnFilter { column: u64 } RemoveFilter { at: u64 } SetFilterJoin { join: DataGridFilterJoin } ClearFilters Page { page: u64 } PageSize { size: u64 } Select { row_id: str, additive: bool } SelectPage ClearSelection Focus { row_id: str, column: u64 } Edit { row_id: str, column: u64 } EditText { text: str } EditError { message: str } CommitEdit CancelEdit Resize { column: u64, width: f32 } ResizeRow { row_id: str, height: f32 } AutoSize { column: u64 } Move { column: u64, before: u64 } Pin { column: u64, pin: DataGridPin } ToggleColumn { column: u64 } ShowAllColumns OpenPanel { panel: DataGridPanel } ClosePanel Export }
+pub fn data_grid<Msg>( mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>, state: DataGridState, p: reduikit.Palette, on_action: |DataGridAction| -> Msg, )
+```
+
+#### `stat_card` (`D`) — `src/components/statcard.blood`
+One large number with its label and how much it has changed.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src stat_card`
+```blood
+pub fn stat_card<Msg>( mut v: ui.View<Msg>, key: str, label: str, value: str, delta: str, positive: bool, p: reduikit.Palette )
+```
+
+#### `sparkline` (`A`) — `src/components/sparkline.blood`, `src/fx.blood`
+A small filled trend line with the latest point marked.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sparkline`
+```blood
+pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f32, p: reduikit.Palette)
+```
+
+#### `slosh_gauge` (`A`) — `src/agent_dots.blood`, `src/components/slosh_gauge.blood`, `src/fx.blood`, `src/art.blood`
+A glass jar of liquid that shows a level and sloshes when it moves.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src slosh_gauge`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `ring_gauge` (`A`) — `src/components/ring_gauge.blood`
+Circular gauge with the value in the middle.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ring_gauge`
+```blood
+pub fn ring_gauge<Msg>(mut v: ui.View<Msg>, key: str, value: f32, label: str, size: f32, p: reduikit.Palette)
+```
+
+#### `area_chart` (`A`) — `src/components/area_chart.blood`
+Filled line chart with a marked latest value. Draws up to 60 points.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src area_chart`
+```blood
+pub fn area_chart<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f32, p: reduikit.Palette)
+```
+
+#### `bar_chart` (`D`) — `src/components/bar_chart.blood`
+Labelled columns. Picking a column highlights it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src bar_chart`
+```blood
+pub fn bar_chart<Msg>( mut v: ui.View<Msg>, key: str, labels: [str], values: [f32], selected: u64, h: f32, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `heat_calendar` (`D`) — `src/components/heat_calendar.blood`
+Activity grid: weeks across, seven days down, five heat levels.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src heat_calendar`
+```blood
+pub fn heat_calendar<Msg>(mut v: ui.View<Msg>, key: str, levels: [f32], p: reduikit.Palette)
+```
+
+#### `usage_meter` (`D`) — `src/components/usage_meter.blood`
+One bar split into parts, with a legend. Parts are shares of the whole, 0 to 1.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src usage_meter`
+```blood
+pub fn usage_meter<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], shares: [f32], w: f32, p: reduikit.Palette)
+```
+
+#### `detail_list` (`D`) — `src/components/detail_list.blood`
+Names and values in two aligned columns.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src detail_list`
+```blood
+pub fn detail_list<Msg>(mut v: ui.View<Msg>, key: str, names: [str], values: [str], p: reduikit.Palette)
+```
+
+#### `donut_chart` (`A`) — `src/components/donut_chart.blood`, `src/fx.blood`
+A donut that draws itself in. Up to eight shares.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src donut_chart`
+```blood
+pub fn donut_chart<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `radial_bars` (`A`) — `src/components/radial_bars.blood`, `src/fx.blood`
+Concentric bars that sweep to their values.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src radial_bars`
+```blood
+pub fn radial_bars<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `needle_gauge` (`A`) — `src/components/needle_gauge.blood`, `src/fx.blood`
+A dial with a needle that swings to the value and settles.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src needle_gauge`
+```blood
+pub fn needle_gauge<Msg>(mut v: ui.View<Msg>, key: str, level: f32, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `pulse_line` (`A`) — `src/components/pulse_line.blood`, `src/fx.blood`
+A heartbeat trace that scrolls with a glowing head.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pulse_line`
+```blood
+pub fn pulse_line<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `live_signal` (`A`) — `src/components/live_signal.blood`, `src/fx.blood`
+Three sine signals layered into one moving band.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src live_signal`
+```blood
+pub fn live_signal<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `candle_chart` (`A`) — `src/components/candle_chart.blood`, `src/fx.blood`
+Open, high, low and close candles that rise into place.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src candle_chart`
+```blood
+pub fn candle_chart<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `stream_chart` (`A`) — `src/components/stream_chart.blood`, `src/fx.blood`
+Flowing bands that swell and thin over time.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src stream_chart`
+```blood
+pub fn stream_chart<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+### Depth (10)
+
+#### `wire_globe` (`A`) — `src/components/wire_globe.blood`, `src/fx.blood`
+A turning globe with cities and arcs between them.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src wire_globe`
+```blood
+pub fn wire_globe<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `spin_cube` (`A`) — `src/components/spin_cube.blood`, `src/fx.blood`
+A solid, lit cube that turns slowly. Use it as a mark or an empty state.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src spin_cube`
+```blood
+pub fn spin_cube<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `cube_stack` (`A`) — `src/components/cube_stack.blood`, `src/fx.blood`
+A three by three floor of cubes that rise in a wave.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src cube_stack`
+```blood
+pub fn cube_stack<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `dna_helix` (`A`) — `src/components/dna_helix.blood`, `src/fx.blood`
+A double helix turning in depth.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src dna_helix`
+```blood
+pub fn dna_helix<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `gyro_rings` (`A`) — `src/components/gyro_rings.blood`, `src/fx.blood`
+Three rings turning on different axes around a bright core.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src gyro_rings`
+```blood
+pub fn gyro_rings<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `gem_spin` (`A`) — `src/components/gem_spin.blood`, `src/fx.blood`
+A cut gem that catches the light as it turns.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src gem_spin`
+```blood
+pub fn gem_spin<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `coin_flip` (`A`) — `src/components/coin_flip.blood`, `src/fx.blood`
+A thick coin flipping end over end.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src coin_flip`
+```blood
+pub fn coin_flip<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `ring_tunnel` (`A`) — `src/components/ring_tunnel.blood`, `src/fx.blood`
+Rings fly toward you down a curving tunnel.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ring_tunnel`
+```blood
+pub fn ring_tunnel<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `solar_orbit` (`A`) — `src/components/solar_orbit.blood`, `src/fx.blood`
+Planets on tilted orbits passing in front of and behind a sun.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src solar_orbit`
+```blood
+pub fn solar_orbit<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `card_spin` (`A`) — `src/components/card_spin.blood`, `src/fx.blood`
+Six cards circling in depth, the nearest one brightest.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src card_spin`
+```blood
+pub fn card_spin<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+### Display (23)
+
+#### `marquee` (`A`) — `src/components/marquee.blood`
+A wide red band of large words that scrolls past without stopping.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src marquee`
+```blood
+pub fn marquee<Msg>(mut v: ui.View<Msg>, key: str, items: [str], phase: f32, width: f32, p: reduikit.Palette)
+```
+
+#### `number_ticker` (`A`) — `src/components/number_ticker.blood`
+A big number whose digits each stand on a column as tall as their value.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src number_ticker`
+```blood
+pub fn number_ticker<Msg>(mut v: ui.View<Msg>, key: str, value: u64, label: str, p: reduikit.Palette)
+```
+
+#### `flip_words` (`A`) — `src/components/flip_words.blood`
+A sentence whose last word changes on a tilted red label.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src flip_words`
+```blood
+pub fn flip_words<Msg>(mut v: ui.View<Msg>, key: str, prefix: str, words: [str], index: u64, p: reduikit.Palette)
+```
+
+#### `code_block` (`D`) — `src/components/code_block.blood`
+A code sample with a solid red spine for line numbers and a copy button.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src code_block`
+```blood
+pub fn code_block<Msg>( mut v: ui.View<Msg>, key: str, lang: str, lines: [str], p: reduikit.Palette, move copy: Msg )
+```
+
+#### `ascii_glitch_ripple` (`A`) — `src/components/ascii_glitch_ripple.blood`
+A line of text with a wave of scrambled letters running through it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ascii_glitch_ripple`
+```blood
+pub fn ascii_glitch_ripple<Msg>(mut v: ui.View<Msg>, key: str, text: str, tick: u64, active: bool, p: reduikit.Palette)
+```
+
+#### `animated_beam` (`A`) — `src/components/animated_beam.blood`, `src/fx.blood`
+Two stations joined by a pipe, with a red pulse travelling from one to the other.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src animated_beam`
+```blood
+pub fn animated_beam<Msg>(mut v: ui.View<Msg>, key: str, from: str, to: str, phase: f32, p: reduikit.Palette)
+```
+
+#### `typing_animation` (`A`) — `src/components/typing_animation.blood`
+A speech bubble that types its message, then swaps the cursor for a drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src typing_animation`
+```blood
+pub fn typing_animation<Msg>(mut v: ui.View<Msg>, key: str, text: str, chars: u64, p: reduikit.Palette)
+```
+
+#### `animated_list` (`A`) — `src/components/animated_list.blood`
+A feed where the newest item is large and red and older ones step back above it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src animated_list`
+```blood
+pub fn animated_list<Msg>(mut v: ui.View<Msg>, key: str, items: [str], reveal: u64, p: reduikit.Palette)
+```
+
+#### `sparkles_text` (`A`) — `src/components/sparkles_text.blood`, `src/fx.blood`
+A headline with three coloured stars turning beside it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sparkles_text`
+```blood
+pub fn sparkles_text<Msg>(mut v: ui.View<Msg>, key: str, text: str, tick: u64, p: reduikit.Palette)
+```
+
+#### `ascii_art` (`A`) — `src/components/ascii_art.blood`
+A picture made of characters that pours in from the bottom on a red field.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ascii_art`
+```blood
+pub fn ascii_art<Msg>(mut v: ui.View<Msg>, key: str, rows: [str], tick: u64, p: reduikit.Palette)
+```
+
+#### `text_hover_effect` (`A`) — `src/components/text_hover_effect.blood`
+A word standing on coloured blocks that rise under the letter you point at.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src text_hover_effect`
+```blood
+pub fn text_hover_effect<Msg>( mut v: ui.View<Msg>, key: str, text: str, hover_index: u64, p: reduikit.Palette )
+```
+
+#### `container_text_flip` (`A`) — `src/components/container_text_flip.blood`, `src/fx.blood`
+Two words on the faces of a solid block that rolls from one to the other.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src container_text_flip`
+```blood
+pub fn container_text_flip<Msg>( mut v: ui.View<Msg>, key: str, front: str, back: str, progress: f32, p: reduikit.Palette )
+```
+
+#### `backlight` (`A`) — `src/components/backlight.blood`, `src/fx.blood`
+A dark drop lit from behind by bands of colour that spread with the brightness.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src backlight`
+```blood
+pub fn backlight<Msg>(mut v: ui.View<Msg>, key: str, label: str, intensity: f32, p: reduikit.Palette)
+```
+
+#### `dither_grid` (`A`) — `src/components/dither_grid.blood`, `src/fx.blood`
+A pond of dots in four sizes and colours that shows rings spreading from a moving point.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src dither_grid`
+```blood
+pub fn dither_grid<Msg>(mut v: ui.View<Msg>, key: str, cols: u64, rows: u64, tick: u64, p: reduikit.Palette)
+```
+
+#### `particle_field` (`A`) — `src/components/particle_field.blood`, `src/fx.blood`
+Blood cells and bright platelets flowing through a vessel at three depths.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_field`
+```blood
+pub fn particle_field<Msg>(mut v: ui.View<Msg>, key: str, count: u64, tick: u64, p: reduikit.Palette)
+```
+
+#### `code_diff` (`D`) — `src/components/code_diff.blood`
+A code change shown as shifted blocks, with removed lines to the left and added lines to the right.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src code_diff`
+```blood
+pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: reduikit.Palette)
+```
+
+#### `counter` (`A`) — `src/agent_dots.blood`, `src/components/counter.blood`, `src/fx.blood`
+An odometer whose digits turn on round drums, with the last one in red.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src counter`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `key_reveal` (`A`) — `src/components/key_reveal.blood`, `src/fx.blood`
+A secret field with a padlock button that turns each coloured drop into the character it hides.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src key_reveal`
+```blood
+pub fn key_reveal<Msg>(mut v: ui.View<Msg>, key: str, secret: str, revealed: bool, p: reduikit.Palette, move toggle: Msg)
+```
+
+#### `split_flap_board` (`D`) — `src/agent_dots.blood`, `src/components/split_flap_board.blood`, `src/fx.blood`, `src/art.blood`
+Station-board tiles that flip over, one after another, to spell a message.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src split_flap_board`
+
+#### `photo_dither` (`D`) — `src/agent_dots.blood`, `src/components/photo_dither.blood`, `src/fx.blood`, `src/art.blood`
+A picture printed in dots, lines or dashes, with coarse or fine grain.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src photo_dither`
+
+#### `hypnotic_pattern` (`D`) — `src/agent_dots.blood`, `src/components/hypnotic_pattern.blood`, `src/fx.blood`, `src/art.blood`
+Six moving patterns: drops, rings, spiral, checks, waves and rays.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src hypnotic_pattern`
+
+#### `meta_balls` (`W`) — `src/agent_dots.blood`, `src/components/meta_balls.blood`, `src/fx.blood`, `src/art.blood`
+Blobs of goo that rise and fall between two pools, stretching before they snap.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src meta_balls`
+
+#### `avatar_group` (`D`) — `src/components/avatar_group.blood`
+Row of initials with a count for anyone who does not fit.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src avatar_group`
+```blood
+pub fn avatar_group<Msg>(mut v: ui.View<Msg>, key: str, initials: [str], max_shown: u64, size: f32, p: reduikit.Palette)
+```
+
+### Feedback (20)
+
+#### `equaliser` (`A`) — `src/components/equaliser.blood`
+Five columns of beads that light up to match sound levels.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src equaliser`
+```blood
+pub fn equaliser<Msg>(mut v: ui.View<Msg>, key: str, levels: [f32; 5], p: reduikit.Palette)
+```
+
+#### `skeleton` (`D`) — `src/components/progress.blood`
+A loading placeholder that fills like a rising tide.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src skeleton`
+```blood
+pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, w: f32, h: f32, p: reduikit.Palette)
+```
+
+#### `toast` (`D`) — `src/components/toast.blood`
+A short notice with a status drop, a title, a detail and one action.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src toast`
+```blood
+pub fn toast<Msg>( mut v: ui.View<Msg>, key: str, title: str, detail: str, tone: BadgeTone, p: reduikit.Palette, move action: Msg, action_label: str )
+```
+
+#### `kinetic_loader` (`A`) — `src/components/kinetic_loader.blood`
+Three coloured drops that hop in turn while something loads.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src kinetic_loader`
+```blood
+pub fn kinetic_loader<Msg>( mut v: ui.View<Msg>, key: str, label: str, tick: u64, p: reduikit.Palette )
+```
+
+#### `toast_stack` (`A`) — `src/components/toast_stack.blood`
+A pile of notices that shows the front one and how many are waiting.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src toast_stack`
+```blood
+pub fn toast_stack<Msg>(mut v: ui.View<Msg>, key: str, titles: [str], p: reduikit.Palette)
+```
+
+#### `pulse_rings` (`A`) — `src/components/pulse_rings.blood`
+Filled ripples spreading from a drop to show that something is live.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pulse_rings`
+```blood
+pub fn pulse_rings<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, p: reduikit.Palette)
+```
+
+#### `empty_state` (`D`) — `src/components/empty_state.blood`, `src/fx.blood`
+An open box waiting for its first drop, with a plain sentence and one action.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src empty_state`
+```blood
+pub fn empty_state<Msg>( mut v: ui.View<Msg>, key: str, title: str, detail: str, p: reduikit.Palette, move action: Msg, action_label: str )
+```
+
+#### `status_mark` (`A`) — `src/agent_dots.blood`, `src/components/status_mark.blood`, `src/fx.blood`
+A drop that waits, fills, gets a tick, cracks or spills to show how a job went.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src status_mark`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `call_chip` (`A`) — `src/components/call_chip.blood`, `src/fx.blood`
+A tool call drawn as a plug and socket that meet when the answer comes back.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src call_chip`
+```blood
+pub fn call_chip<Msg>(mut v: ui.View<Msg>, key: str, tool: str, arg: str, status: u32, ms: u32, p: reduikit.Palette, move retry: Msg)
+```
+
+#### `warm_tooltip` (`A`) — `src/components/warm_tooltip.blood`, `src/fx.blood`
+A marigold tip that grows out of its trigger through two small drops.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src warm_tooltip`
+```blood
+pub fn warm_tooltip<Msg>(mut v: ui.View<Msg>, key: str, label: str, side: u32, p: reduikit.Palette)
+```
+
+#### `timeline` (`D`) — `src/components/timeline.blood`
+Vertical list of events in time order, with the current one marked.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src timeline`
+```blood
+pub fn timeline<Msg>(mut v: ui.View<Msg>, key: str, times: [str], titles: [str], details: [str], current: u64, p: reduikit.Palette)
+```
+
+#### `alert_banner` (`D`) — `src/components/alert_banner.blood`, `src/components/badge.blood`
+Message that stays on the page until it is dealt with.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src alert_banner`
+```blood
+pub fn alert_banner<Msg>( mut v: ui.View<Msg>, key: str, title: str, detail: str, tone: BadgeTone, p: reduikit.Palette, action_label: str, move action: Msg )
+```
+
+#### `chat_bubble` (`D`) — `src/components/chat_bubble.blood`
+Chat message. The tight corner points at whoever sent it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src chat_bubble`
+```blood
+pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, key: str, text: str, meta: str, mine: bool, p: reduikit.Palette)
+```
+
+#### `liquid_fill` (`A`) — `src/components/liquid_fill.blood`, `src/fx.blood`
+A round tank that fills with sloshing liquid to match a value.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src liquid_fill`
+```blood
+pub fn liquid_fill<Msg>(mut v: ui.View<Msg>, key: str, level: f32, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `success_check` (`A`) — `src/components/success_check.blood`, `src/fx.blood`
+A ring closes, then a check mark draws itself with a burst.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src success_check`
+```blood
+pub fn success_check<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `confetti_burst` (`A`) — `src/components/confetti_burst.blood`, `src/fx.blood`
+Coloured paper bursts up and tumbles down once.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src confetti_burst`
+```blood
+pub fn confetti_burst<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `signal_rings` (`A`) — `src/components/signal_rings.blood`, `src/fx.blood`
+Calm rings that spread from a live point.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src signal_rings`
+```blood
+pub fn signal_rings<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `beating_drop` (`A`) — `src/components/beating_drop.blood`, `src/fx.blood`
+A drop that pumps with a real heartbeat rhythm.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src beating_drop`
+```blood
+pub fn beating_drop<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `charge_cell` (`A`) — `src/components/charge_cell.blood`, `src/fx.blood`
+A battery whose liquid level charges up to a value.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src charge_cell`
+```blood
+pub fn charge_cell<Msg>(mut v: ui.View<Msg>, key: str, level: f32, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+#### `countdown_ring` (`A`) — `src/components/countdown_ring.blood`, `src/fx.blood`
+A ring that empties as time runs out, with a tick on each second.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src countdown_ring`
+```blood
+pub fn countdown_ring<Msg>(mut v: ui.View<Msg>, key: str, seconds: f32, at: f32, size: f32, p: reduikit.Palette)
+```
+
+### Indicators (2)
+
+#### `status_dot` (`D`) — `src/components/badge.blood`
+A status label whose mark changes shape as well as colour, so it reads without colour.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src status_dot`
+```blood
+@derive(Copy, Eq) pub enum BadgeTone { Accent, Neutral, Ok, Warn, Danger, Link }
+pub fn status_dot<Msg>(mut v: ui.View<Msg>, key: str, label: str, tone: BadgeTone, p: reduikit.Palette)
+```
+
+#### `progress_bar` (`D`) — `src/components/progress.blood`
+A thick rounded bar that fills to show how much is done.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src progress_bar`
+```blood
+pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, label: str, p: reduikit.Palette)
+```
+
+### Inputs (15)
+
+#### `switch_toggle` (`D`) — `src/components/switch_toggle.blood`
+An on and off switch with a drop that slides across.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src switch_toggle`
+```blood
+pub fn switch_toggle<Msg>( mut v: ui.View<Msg>, key: str, label: str, on: bool, p: reduikit.Palette, move msg: Msg )
+```
+
+#### `ai_composer` (`A`) — `src/components/ai_composer.blood`
+A large prompt box whose corner becomes the send button once you type.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ai_composer`
+```blood
+pub fn ai_composer<Msg>( mut v: ui.View<Msg>, key: str, placeholder: str, model: str, ready: bool, p: reduikit.Palette, move send: Msg )
+```
+
+#### `slide_to_confirm` (`A`) — `src/components/slide_to_confirm.blood`
+A track you drag a knob across to confirm something important.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src slide_to_confirm`
+```blood
+pub fn slide_to_confirm<Msg>( mut v: ui.View<Msg>, key: str, label: str, progress: f32, p: reduikit.Palette, move confirm: Msg )
+```
+
+#### `text_editor` (`D`) — `src/components/text_editor.blood`
+A writing page for prose or code, with line and character counts.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src text_editor`
+```blood
+pub struct TextEditorConfig { pub title: str, pub height: f32, pub mono: bool, pub show_stats: bool, pub read_only: bool }
+pub fn text_editor<Msg>( mut v: ui.View<Msg>, key: str, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, text: str, cfg: TextEditorConfig, p: reduikit.Palette, on_edit: (move ui.EditorChange) -> Msg )
+```
+
+#### `markdown_editor` (`D`) — `src/components/markdown_editor.blood`, `src/components/tabs.blood`
+A Markdown editor with the formatted page shown beside your text.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src markdown_editor`
+```blood
+@derive(Copy, Eq) pub enum MarkdownMode { Write, Split, Preview }
+@derive(Copy, Eq) pub enum MarkdownAction { Heading, Bold, Italic, Code, Quote, List, Link }
+pub fn markdown_editor<Msg>( mut v: ui.View<Msg>, key: str, title: str, doc: ui.SharedDocument, owner: ui.authority.Owner, preview_lines: [str], mode: MarkdownMode, height: f32, p: reduikit.Palette, on_mode: |MarkdownMode| -> Msg, on_action: |MarkdownAction| -> Msg, on_edit: (move ui.EditorChange) -> Msg )
+```
+
+#### `elastic_slider` (`A`) — `src/components/elastic_slider.blood`, `src/fx.blood`
+A slider made of a taut string, with the value hanging from it in a drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src elastic_slider`
+```blood
+pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: reduikit.Palette, change: |f32| -> Msg)
+```
+
+#### `rubber_segment` (`A`) — `src/components/rubber_segment.blood`
+A row of separate blocks where the chosen one swells and pushes its neighbours along.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src rubber_segment`
+```blood
+pub fn rubber_segment<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, p: reduikit.Palette, select: |u32| -> Msg)
+```
+
+#### `scrub_field` (`A`) — `src/components/scrub_field.blood`, `src/fx.blood`
+A number field you drag across, with bars that swell around the value.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src scrub_field`
+```blood
+pub fn scrub_field<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, p: reduikit.Palette, change: |f32| -> Msg)
+```
+
+#### `glide_select` (`A`) — `src/components/glide_select.blood`, `src/fx.blood`
+A select with a red drawer and a pale plate that slides to the option you point at.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src glide_select`
+```blood
+pub fn glide_select<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, open: bool, p: reduikit.Palette, select: |u32| -> Msg, move toggle: Msg)
+```
+
+#### `spring_check` (`A`) — `src/components/spring_check.blood`, `src/fx.blood`
+A checkbox seen from above that raises a red block out of its slot.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src spring_check`
+```blood
+pub fn spring_check<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, p: reduikit.Palette, move toggle: Msg)
+```
+
+#### `drop_rating` (`D`) — `src/components/drop_rating.blood`
+Rating input made of drops. Picking a drop sends its value, starting at 1.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src drop_rating`
+```blood
+pub fn drop_rating<Msg>(mut v: ui.View<Msg>, key: str, value: u64, max: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `pin_code` (`D`) — `src/components/pin_code.blood`
+Boxes for a one-time code. The caller owns the digits.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pin_code`
+```blood
+pub fn pin_code<Msg>(mut v: ui.View<Msg>, key: str, digits: [str], length: u64, invalid: bool, p: reduikit.Palette, focus: |u64| -> Msg)
+```
+
+#### `choice_cards` (`D`) — `src/components/choice_cards.blood`
+Pick one option from a row of cards, each with a short explanation.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src choice_cards`
+```blood
+pub fn choice_cards<Msg>(mut v: ui.View<Msg>, key: str, titles: [str], details: [str], selected: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `tag_list` (`D`) — `src/components/tag_list.blood`
+Tags that can each be removed.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src tag_list`
+```blood
+pub fn tag_list<Msg>(mut v: ui.View<Msg>, key: str, tags: [str], p: reduikit.Palette, remove: |u64| -> Msg)
+```
+
+#### `quantity_stepper` (`D`) — `src/components/quantity_stepper.blood`, `src/components/button.blood`
+Number with minus and plus buttons, held between a minimum and maximum.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src quantity_stepper`
+```blood
+pub fn quantity_stepper<Msg>(mut v: ui.View<Msg>, key: str, value: u64, min: u64, max: u64, p: reduikit.Palette, change: |u64| -> Msg)
+```
+
+### Inputs-Ai (4)
+
+#### `agent_state_orb` (`A`) — `src/agent_dots.blood`, `src/components/agent_state_orb.blood`, `src/fx.blood`, `src/art.blood`
+Fourteen beads that regroup into a small picture for each agent action.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src agent_state_orb`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `crystal_prompt` (`A`) — `src/agent_dots.blood`, `src/components/crystal_prompt.blood`, `src/fx.blood`, `src/art.blood`
+A prompt box with crystals that rise while it listens and lean from the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src crystal_prompt`
+
+#### `agent_face` (`A`) — `src/components/agent_face.blood`, `src/fx.blood`, `src/art.blood`
+A blood-drop character that follows the pointer and pulls six faces.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src agent_face`
+```blood
+pub fn agent_face<Msg>(mut v: ui.View<Msg>, key: str, state: u64, gaze_x: f32, gaze_y: f32, level: f32, tick: u64, p: reduikit.Palette)
+```
+
+#### `agent_trace` (`A`) — `src/components/agent_trace.blood`, `src/fx.blood`, `src/art.blood`
+A running log of what an agent did, with a step that waits for your approval.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src agent_trace`
+```blood
+pub fn agent_trace<Msg>(mut v: ui.View<Msg>, key: str, status: u64, label: str, seconds: f32, expanded: bool, p: reduikit.Palette)
+```
+
+### Keyboard (1)
+
+#### `mechanical_keyboard` (`A`) — `src/components/mechanical_keyboard.blood`, `src/fx.blood`
+A full keyboard of tall sculpted keys in a coloured case, with a strip that names the key you press.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src mechanical_keyboard`
+```blood
+pub enum KeyboardTheme { Classic, Crimson, Dolch, Scarlet, }
+pub fn mechanical_keyboard<Msg>( mut v: ui.View<Msg>, key: str, active_code: str, theme: KeyboardTheme, p: reduikit.Palette, on_key: |str| -> Msg )
+```
+
+### Loaders (9)
+
+#### `drop_loader` (`A`) — `src/components/drop_loader.blood`, `src/fx.blood`
+A drop swells, falls and sends out ripples. For short waits.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src drop_loader`
+```blood
+pub fn drop_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `orbit_loader` (`A`) — `src/components/orbit_loader.blood`, `src/fx.blood`
+Three drops chase each other around tilted orbits.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src orbit_loader`
+```blood
+pub fn orbit_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `wave_bars` (`A`) — `src/components/wave_bars.blood`, `src/fx.blood`
+Bars rise and fall in a travelling wave.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src wave_bars`
+```blood
+pub fn wave_bars<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `cube_loader` (`A`) — `src/components/cube_loader.blood`, `src/fx.blood`
+A lit cube that tumbles a quarter turn at a time.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src cube_loader`
+```blood
+pub fn cube_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `infinity_loader` (`A`) — `src/components/infinity_loader.blood`, `src/fx.blood`
+A glowing trail runs round a figure of eight.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src infinity_loader`
+```blood
+pub fn infinity_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `hourglass` (`A`) — `src/components/hourglass.blood`, `src/fx.blood`
+Liquid drips from the top chamber to the bottom, then the glass turns over.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src hourglass`
+```blood
+pub fn hourglass<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `grid_ripple` (`A`) — `src/components/grid_ripple.blood`, `src/fx.blood`
+A grid of tiles swells outward from the middle in waves.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src grid_ripple`
+```blood
+pub fn grid_ripple<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `clock_sweep` (`A`) — `src/components/clock_sweep.blood`, `src/fx.blood`
+Twelve ticks light up behind a sweeping hand.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src clock_sweep`
+```blood
+pub fn clock_sweep<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette)
+```
+
+#### `drop_chain` (`A`) — `src/components/drop_chain.blood`, `src/fx.blood`
+Five drops pass a push along a line.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src drop_chain`
+```blood
+pub fn drop_chain<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette)
+```
+
+### Navigation (18)
+
+#### `ruler` (`A`) — `src/components/ruler.blood`, `src/fx.blood`
+A row of marks that rise around the current value, with the finished part in red.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ruler`
+```blood
+pub fn ruler<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, ticks: u64, p: reduikit.Palette)
+```
+
+#### `tabs` (`D`) — `src/components/tabs.blood`
+A row of choices where a red block slides under the one you pick.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src tabs`
+```blood
+pub fn tabs<Msg>( mut v: ui.View<Msg>, key: str, labels: [str], selected: u64, width: f32, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `stepper` (`D`) — `src/components/stepper.blood`
+Numbered drops joined by bars that fill as you finish each step.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src stepper`
+```blood
+pub fn stepper<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], current: u64, p: reduikit.Palette)
+```
+
+#### `floating_dock` (`A`) — `src/components/floating_dock.blood`
+A tray of keys where the open section stands taller than the rest.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src floating_dock`
+```blood
+pub fn floating_dock<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `spotlight_navbar` (`A`) — `src/components/spotlight_navbar.blood`
+A red navigation bar whose current page opens into the content below it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src spotlight_navbar`
+```blood
+pub fn spotlight_navbar<Msg>(mut v: ui.View<Msg>, key: str, brand: str, labels: [str], active: u64, width: f32, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `animated_accordion` (`A`) — `src/components/animated_accordion.blood`
+Questions on separate cards, where the open one turns red and shows its answer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src animated_accordion`
+```blood
+pub fn animated_accordion<Msg>( mut v: ui.View<Msg>, key: str, titles: [str], details: [str], expanded: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `file_tree` (`D`) — `src/components/file_tree.blood`
+Nested folders and files with a solid red row for the selected one.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src file_tree`
+```blood
+pub fn file_tree<Msg>( mut v: ui.View<Msg>, key: str, paths: [str], selected: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `highlight_grid` (`A`) — `src/components/highlight_grid.blood`
+A board of choices with one red tile that slides to the selection.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src highlight_grid`
+```blood
+pub fn highlight_grid<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `hover_reveal_list` (`A`) — `src/components/hover_reveal_list.blood`
+A list of names beside a large poster that changes as you move through them.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src hover_reveal_list`
+```blood
+pub fn hover_reveal_list<Msg>( mut v: ui.View<Msg>, key: str, items: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `circle_menu` (`A`) — `src/components/circle_menu.blood`, `src/fx.blood`
+Up to eight choices round a red hub, with a neck of liquid reaching to the chosen one.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src circle_menu`
+```blood
+pub fn circle_menu<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+#### `pill_nav` (`A`) — `src/components/pill_nav.blood`
+A solid red navigation bar with a pale tile that stretches from page to page like liquid.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pill_nav`
+```blood
+pub fn pill_nav<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: reduikit.Palette, select: |u32| -> Msg)
+```
+
+#### `card_nav` (`A`) — `src/components/card_nav.blood`, `src/fx.blood`
+A menu bar that opens into three big colour tiles of different sizes.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src card_nav`
+```blood
+pub fn card_nav<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: reduikit.Palette, move toggle: Msg)
+```
+
+#### `staggered_menu` (`A`) — `src/components/staggered_menu.blood`, `src/fx.blood`
+A menu that comes down as a staircase of five wide coloured steps.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src staggered_menu`
+```blood
+pub fn staggered_menu<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: reduikit.Palette, move toggle: Msg)
+```
+
+#### `line_sidebar` (`A`) — `src/components/line_sidebar.blood`, `src/fx.blood`
+A list beside one flowing line that bends out to carry a drop to the current entry.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src line_sidebar`
+```blood
+pub fn line_sidebar<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: reduikit.Palette, select: |u32| -> Msg)
+```
+
+#### `gooey_menu` (`A`) — `src/agent_dots.blood`, `src/components/gooey_menu.blood`, `src/fx.blood`, `src/art.blood`
+A round button that drips its menu out as liquid pills.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src gooey_menu`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `pagination` (`D`) — `src/components/pagination.blood`, `src/components/button.blood`
+Page numbers that keep the current page in view. Pages start at 0.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pagination`
+```blood
+pub fn pagination<Msg>(mut v: ui.View<Msg>, key: str, page: u64, pages: u64, p: reduikit.Palette, go: |u64| -> Msg)
+```
+
+#### `breadcrumb` (`D`) — `src/components/breadcrumb.blood`
+Path back through parent pages. The last item is the current page.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src breadcrumb`
+```blood
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, key: str, items: [str], p: reduikit.Palette, go: |u64| -> Msg)
+```
+
+#### `menu_list` (`D`) — `src/components/menu_list.blood`
+Dropdown or context menu rows with optional shortcuts.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src menu_list`
+```blood
+pub fn menu_list<Msg>(mut v: ui.View<Msg>, key: str, items: [str], shortcuts: [str], danger_from: u64, p: reduikit.Palette, pick: |u64| -> Msg)
+```
+
+### Overlays (2)
+
+#### `command_palette` (`D`) — `src/components/command.blood`
+A search panel with a large red field and a list of commands you can run from the keyboard.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src command_palette`
+```blood
+pub fn command_palette<Msg>( mut v: ui.View<Msg>, key: str, query: str, items: [str], selected: u64, p: reduikit.Palette, pick: |u64| -> Msg, move close: Msg )
+```
+
+#### `sheet` (`D`) — `src/components/sheet.blood`
+A panel that slides up from the bottom edge over the current page.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sheet`
+```blood
+pub fn sheet<Msg>( mut v: ui.View<Msg>, key: str, title: str, p: reduikit.Palette, body: |mut ui.View<Msg>| -> (), move close: Msg )
+```
+
+### Particles (7)
+
+#### `particle_scene` (`A`) — `src/components/particle_scene.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A stage where a cloud of beads gathers into a drop, cube, ball, heart or ring.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_scene`
+```blood
+pub fn particle_scene<Msg>( mut v: ui.View<Msg>, key: str, shape: u64, phase: f32, tick: u64, burst: f32, p: reduikit.Palette )
+```
+
+#### `particle_glyph` (`A`) — `src/components/particle_glyph.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A blood drop made of beads, with a red level that laps inside it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_glyph`
+```blood
+pub fn particle_glyph<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette)
+```
+
+#### `particle_cube` (`A`) — `src/components/particle_cube.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A cube of beads with colour rolling from corner to corner.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_cube`
+```blood
+pub fn particle_cube<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette)
+```
+
+#### `particle_sphere` (`A`) — `src/components/particle_sphere.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A striped ball of beads that spins and bursts apart.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_sphere`
+```blood
+pub fn particle_sphere<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette)
+```
+
+#### `particle_heart` (`A`) — `src/components/particle_heart.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A heart made of beads that beats, and scatters when you burst it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_heart`
+```blood
+pub fn particle_heart<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette)
+```
+
+#### `particle_torus` (`A`) — `src/components/particle_torus.blood`, `src/fx.blood`, `src/art.blood`, `src/particles.blood`
+A fat ring of beads with candy stripes that roll around it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src particle_torus`
+```blood
+pub fn particle_torus<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette)
+```
+
+#### `dot_sphere_orb` (`W`) — `src/agent_dots.blood`, `src/components/dot_sphere_orb.blood`, `src/fx.blood`, `src/art.blood`
+A ball of beads that listens, thinks, speaks and works in its own way.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src dot_sphere_orb`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+### Shaders (30)
+
+#### `ghost_fibers` (`W`) — `src/agent_dots.blood`, `src/components/ghost_fibers.blood`, `src/fx.blood`
+Three ghosts made of loose hanging threads that sway, flare out and watch the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ghost_fibers`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `balatro` (`W`) — `src/agent_dots.blood`, `src/components/balatro.blood`, `src/fx.blood`, `src/art.blood`
+A whirlpool of bold paint that carries card suits around its eye.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src balatro`
+
+#### `ferrofluid` (`W`) — `src/agent_dots.blood`, `src/components/ferrofluid.blood`, `src/fx.blood`, `src/art.blood`
+A glossy ball of magnetic fluid that throws spikes at a magnet circling around it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src ferrofluid`
+
+#### `galaxy` (`W`) — `src/agent_dots.blood`, `src/components/galaxy.blood`, `src/fx.blood`
+A tilted pinwheel of bright round stars turning around a marigold sun on a blood red sky.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src galaxy`
+
+#### `molten_metal` (`W`) — `src/agent_dots.blood`, `src/components/molten_metal.blood`, `src/fx.blood`, `src/art.blood`
+A ladle pours glowing metal into a mould while finished bars cool beside it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src molten_metal`
+
+#### `liquid_chrome` (`W`) — `src/agent_dots.blood`, `src/components/liquid_chrome.blood`, `src/fx.blood`, `src/art.blood`
+A wobbling pool of liquid chrome with bold reflections and small satellites.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src liquid_chrome`
+
+#### `topography` (`W`) — `src/agent_dots.blood`, `src/components/topography.blood`, `src/fx.blood`, `src/art.blood`
+A paper-cut island whose stacked layers rise with the height you set.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src topography`
+
+#### `crt_warp` (`W`) — `src/agent_dots.blood`, `src/components/crt_warp.blood`, `src/fx.blood`, `src/art.blood`
+A little television with a curved tube, colour bars and a bouncing drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src crt_warp`
+
+#### `holo_mosaic` (`W`) — `src/agent_dots.blood`, `src/components/holo_mosaic.blood`, `src/fx.blood`, `src/art.blood`
+A wall of 3D blocks that changes colour like foil as light sweeps across.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src holo_mosaic`
+
+#### `radar` (`W`) — `src/agent_dots.blood`, `src/components/radar.blood`, `src/fx.blood`, `src/art.blood`
+A tilted radar dish where contacts pop up as pins when the beam passes.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src radar`
+
+#### `light_rays` (`W`) — `src/agent_dots.blood`, `src/components/light_rays.blood`, `src/fx.blood`, `src/art.blood`
+Sunlight that slants through arched windows and lands in pools on the floor.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src light_rays`
+
+#### `light_tunnel` (`W`) — `src/agent_dots.blood`, `src/components/light_tunnel.blood`, `src/fx.blood`
+Fly through nested drop-shaped gates in red, marigold, white and sky towards a small light.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src light_tunnel`
+
+#### `prismatic_burst` (`W`) — `src/agent_dots.blood`, `src/components/prismatic_burst.blood`, `src/fx.blood`
+Petals of red, white and marigold burst from one corner and reach for the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src prismatic_burst`
+
+#### `light_pillar` (`W`) — `src/agent_dots.blood`, `src/components/light_pillar.blood`, `src/fx.blood`
+A column of stacked pill-shaped lights that breathe in turn and lean towards the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src light_pillar`
+
+#### `liquid_ether` (`W`) — `src/agent_dots.blood`, `src/components/liquid_ether.blood`, `src/fx.blood`
+Two thick liquids reach across a blue gap, stretch into necks and pinch off glossy drops.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src liquid_ether`
+
+#### `prism` (`W`) — `src/agent_dots.blood`, `src/components/prism.blood`, `src/fx.blood`
+Three solid prisms turn on a pale table and throw fans of coloured light across it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src prism`
+
+#### `iridescence` (`W`) — `src/agent_dots.blood`, `src/components/iridescence.blood`, `src/fx.blood`
+A sheet of overlapping scales that shifts from red to marigold, pearl and sky as light rolls over it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src iridescence`
+
+#### `silk` (`W`) — `src/agent_dots.blood`, `src/components/silk.blood`, `src/fx.blood`
+Two long silk ribbons roll across a marigold field, showing a white or sky back with each twist.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src silk`
+
+#### `lightning` (`W`) — `src/agent_dots.blood`, `src/components/lightning.blood`, `src/fx.blood`
+Chunky marigold bolts strike from a white cloud through falling drops, and land where you click.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src lightning`
+
+#### `plasma_wave` (`W`) — `src/agent_dots.blood`, `src/components/plasma_wave.blood`, `src/fx.blood`
+Red and white cells ride golden plasma through a winding vessel that bulges with each pulse.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src plasma_wave`
+
+#### `magic_rings` (`W`) — `src/agent_dots.blood`, `src/components/magic_rings.blood`, `src/fx.blood`
+Solid rings stay linked in a chain while they bob, and glint where they cross.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src magic_rings`
+
+#### `dark_veil` (`W`) — `src/agent_dots.blood`, `src/components/dark_veil.blood`, `src/fx.blood`
+Sheer blood red curtains sway and part around the pointer to show a marigold moon.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src dark_veil`
+
+#### `grid_scan` (`W`) — `src/agent_dots.blood`, `src/components/grid_scan.blood`, `src/fx.blood`
+A bar of light sweeps across small tiles, swelling them and revealing a hidden drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src grid_scan`
+
+#### `acid_squares` (`W`) — `src/agent_dots.blood`, `src/components/acid_squares.blood`, `src/fx.blood`
+A bright patchwork of nested squares that twist one after another in a rolling wave.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src acid_squares`
+
+#### `heatwave` (`W`) — `src/agent_dots.blood`, `src/components/heatwave.blood`, `src/fx.blood`
+A red sun wobbles in hot air above the dunes, and each click sends a surge of heat through it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src heatwave`
+
+#### `sliced_waves` (`W`) — `src/agent_dots.blood`, `src/components/sliced_waves.blood`, `src/fx.blood`
+Stacked strips of colour with round ends slide past each other to draw a moving wave.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sliced_waves`
+
+#### `pixel_blast` (`W`) — `src/agent_dots.blood`, `src/components/pixel_blast.blood`, `src/fx.blood`
+A pixel drop that blows into tumbling squares when clicked, then pulls itself back together.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pixel_blast`
+
+#### `flux_lines` (`W`) — `src/agent_dots.blood`, `src/components/flux_lines.blood`, `src/fx.blood`
+A field of needles lines up between a red and a blue magnet, and one of them follows the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src flux_lines`
+
+#### `splash_cursor` (`W`) — `src/agent_dots.blood`, `src/components/splash_cursor.blood`, `src/fx.blood`
+Move to leave round beads of paint behind the pointer, and click to throw a big splat.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src splash_cursor`
+
+#### `aurora` (`W`) — `src/agent_dots.blood`, `src/components/aurora.blood`, `src/fx.blood`, `src/art.blood`
+Folded curtains of northern light that sway above a lit house and a lake.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src aurora`
+
+### Surfaces (20)
+
+#### `card` (`D`) — `src/components/card.blood`
+A plain surface with a title, a short line and room for your own content.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src card`
+```blood
+pub fn card<Msg>(mut v: ui.View<Msg>, key: str, title: str, subtitle: str, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ())
+```
+
+#### `spotlight_card` (`A`) — `src/components/spotlight_card.blood`
+A card with a red and gold sun in its corner that grows when you point at it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src spotlight_card`
+```blood
+pub fn spotlight_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, subtitle: str, lit: bool, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ())
+```
+
+#### `glow_border` (`A`) — `src/components/glow_border.blood`
+A card in a thick red frame, with gold and sky bands for extra notice.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src glow_border`
+```blood
+pub fn glow_border<Msg>( mut v: ui.View<Msg>, key: str, title: str, p: reduikit.Palette, body: |mut ui.View<Msg>| -> () )
+```
+
+#### `bento_grid` (`A`) — `src/components/bento_grid.blood`
+Uneven tiles with large coloured corners for showing a few features at once.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src bento_grid`
+```blood
+pub fn bento_grid<Msg>( mut v: ui.View<Msg>, key: str, titles: [str], subtitles: [str], accented: [bool], p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `tilt_card` (`A`) — `src/components/tilt_card.blood`, `src/fx.blood`
+A thick card that leans towards a corner while its picture shifts in layers.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src tilt_card`
+```blood
+pub fn tilt_card<Msg>( mut v: ui.View<Msg>, key: str, title: str, subtitle: str, tilt: u64, p: reduikit.Palette, body: |mut ui.View<Msg>| -> () )
+```
+
+#### `cards_block` (`D`) — `src/components/cards_block.blood`, `src/fx.blood`
+Up to three story cards, each with its own drawing on a flat field of colour.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src cards_block`
+```blood
+pub fn cards_block<Msg>( mut v: ui.View<Msg>, key: str, titles: [str], bodies: [str], p: reduikit.Palette )
+```
+
+#### `comet_card` (`A`) — `src/components/comet_card.blood`, `src/fx.blood`
+A card with a comet that loops behind and in front of a planet.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src comet_card`
+```blood
+pub fn comet_card<Msg>( mut v: ui.View<Msg>, key: str, title: str, tick: u64, p: reduikit.Palette, body: |mut ui.View<Msg>| -> () )
+```
+
+#### `draggable_card` (`A`) — `src/components/draggable_card.blood`, `src/fx.blood`
+A card you can pull around on a stretchy neck of liquid.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src draggable_card`
+```blood
+pub fn draggable_card<Msg>( mut v: ui.View<Msg>, key: str, title: str, dx: f32, dy: f32, p: reduikit.Palette )
+```
+
+#### `magic_card` (`A`) — `src/components/magic_card.blood`, `src/fx.blood`
+A card topped with a field of drops that swell and point towards the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src magic_card`
+```blood
+pub fn magic_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, glow_x: f32, glow_y: f32, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ())
+```
+
+#### `glass_folder_cards` (`A`) — `src/components/glass_folder_cards.blood`
+Three solid folders in a drawer, where the active one rises and shows its page.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src glass_folder_cards`
+```blood
+pub fn glass_folder_cards<Msg>( mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `folder_stack` (`A`) — `src/components/folder_stack.blood`, `src/fx.blood`
+A pile of solid trays seen at an angle, where the chosen one slides out.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src folder_stack`
+```blood
+pub fn folder_stack<Msg>( mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg )
+```
+
+#### `border_beam` (`A`) — `src/components/border_beam.blood`, `src/fx.blood`
+A card with a channel round its edge where a bead of liquid runs laps.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src border_beam`
+```blood
+pub fn border_beam<Msg>(mut v: ui.View<Msg>, key: str, title: str, phase: f32, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ())
+```
+
+#### `pixel_card` (`A`) — `src/agent_dots.blood`, `src/components/pixel_card.blood`, `src/fx.blood`
+A marigold poster whose scattered pixels snap together into a drop.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src pixel_card`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `profile_card` (`A`) — `src/components/profile_card.blood`, `src/fx.blood`
+A name card with a cut-paper portrait whose layers slide apart as the card tilts.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src profile_card`
+```blood
+pub fn profile_card<Msg>(mut v: ui.View<Msg>, key: str, name: str, role: str, tiltX: f32, tiltY: f32, p: reduikit.Palette)
+```
+
+#### `bounce_cards` (`A`) — `src/agent_dots.blood`, `src/components/bounce_cards.blood`, `src/fx.blood`
+A stack of thick coloured tiles that spring apart and lift the top one.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src bounce_cards`
+
+#### `decay_card` (`W`) — `src/agent_dots.blood`, `src/components/decay_card.blood`, `src/fx.blood`
+A red poster that melts into running drips and pulls itself back together.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src decay_card`
+
+#### `border_glow` (`A`) — `src/agent_dots.blood`, `src/components/border_glow.blood`, `src/fx.blood`, `src/components/card.blood`
+A card ringed with coloured rays that reach out towards the pointer.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src border_glow`
+
+#### `sticker_peel` (`A`) — `src/agent_dots.blood`, `src/components/sticker_peel.blood`, `src/fx.blood`, `src/art.blood`
+A sticker you can peel back from its sheet until it comes off.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src sticker_peel`
+
+#### `fluted_glass` (`W`) — `src/agent_dots.blood`, `src/components/fluted_glass.blood`, `src/fx.blood`, `src/art.blood`
+A ribbed glass pane that slides over a landscape and bends the view behind it.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src fluted_glass`
+
+#### `electric_border` (`A`) — `src/agent_dots.blood`, `src/components/electric_border.blood`, `src/fx.blood`, `src/art.blood`
+A card ringed with studs, and lightning that jumps between them.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src electric_border`
+
+### Typography (1)
+
+#### `kbd` (`D`) — `src/components/kbd.blood`
+A keyboard key drawn as a small raised cap.
+
+Install: `python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src kbd`
+```blood
+pub fn kbd<Msg>(mut v: ui.View<Msg>, key: str, label: str, p: reduikit.Palette)
+```

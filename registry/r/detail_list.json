@@ -1,0 +1,14 @@
+{
+  "name": "detail_list",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/detail_list.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Names and values in two aligned columns."
+}

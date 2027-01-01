@@ -1,0 +1,15 @@
+{
+  "name": "animated_beam",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/animated_beam.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Two stations joined by a pipe, with a red pulse travelling from one to the other."
+}

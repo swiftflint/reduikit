@@ -1,0 +1,14 @@
+{
+  "name": "animated_list",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/animated_list.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A feed where the newest item is large and red and older ones step back above it."
+}

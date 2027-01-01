@@ -1,0 +1,17 @@
+{
+  "name": "agent_state_orb",
+  "namespace": "reduikit.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/agent_state_orb.blood",
+    "src/fx.blood",
+    "src/art.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Fourteen beads that regroup into a small picture for each agent action."
+}

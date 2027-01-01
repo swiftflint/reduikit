@@ -1,0 +1,14 @@
+{
+  "name": "command_palette",
+  "namespace": "reduikit.components",
+  "category": "overlays",
+  "files": [
+    "src/components/command.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A search panel with a large red field and a list of commands you can run from the keyboard."
+}

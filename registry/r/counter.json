@@ -1,0 +1,17 @@
+{
+  "name": "counter",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/counter.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Counter) via reactbits.dev (MIT)",
+  "description": "An odometer whose digits turn on round drums, with the last one in red."
+}

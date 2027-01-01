@@ -1,0 +1,14 @@
+{
+  "name": "ascii_glitch_ripple",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/ascii_glitch_ripple.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A line of text with a wave of scrambled letters running through it."
+}

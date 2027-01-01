@@ -1,0 +1,15 @@
+{
+  "name": "border_beam",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/border_beam.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card with a channel round its edge where a bead of liquid runs laps."
+}

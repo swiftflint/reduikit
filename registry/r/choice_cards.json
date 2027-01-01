@@ -1,0 +1,14 @@
+{
+  "name": "choice_cards",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/choice_cards.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Pick one option from a row of cards, each with a short explanation."
+}

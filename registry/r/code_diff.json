@@ -1,0 +1,14 @@
+{
+  "name": "code_diff",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/code_diff.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A code change shown as shifted blocks, with removed lines to the left and added lines to the right."
+}

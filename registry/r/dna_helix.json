@@ -1,0 +1,15 @@
+{
+  "name": "dna_helix",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/dna_helix.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A double helix turning in depth."
+}

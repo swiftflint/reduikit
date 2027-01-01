@@ -1,0 +1,14 @@
+{
+  "name": "avatar_group",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/avatar_group.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Row of initials with a count for anyone who does not fit."
+}

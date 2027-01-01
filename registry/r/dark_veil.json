@@ -1,0 +1,17 @@
+{
+  "name": "dark_veil",
+  "namespace": "reduikit.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/dark_veil.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (DarkVeil) via awesomebits.vercel.app (MIT)",
+  "description": "Sheer blood red curtains sway and part around the pointer to show a marigold moon."
+}

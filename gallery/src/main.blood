@@ -1,0 +1,293 @@
+namespace reduikit.gallery
+
+struct State {
+    pack: reduikit.Pack = .Safelight
+    light: bool = false
+    tab: u64 = 0
+    query: str = ""
+    selected: u64 = 0
+    armed: bool = false
+    progress: f32 = 0.64
+    ruler_ticks: u64 = 24
+    clicks: u64 = 0
+    sheet_open: bool = false
+    seconds: f32 = 1.4
+    playing: bool = false
+    grid: reduikit.components.DataGridState = reduikit.components.DataGridState {}
+    grid_rows: Vec<reduikit.components.DataGridRow> = gallery_grid_rows()
+}
+
+@derive(Eq) enum Msg {
+    Pack(u64), ToggleLight, Tab(u64), Query(str), Pick(u64), Arm, Confirm,
+    ProgressUp, ProgressDown, CloseSheet, OpenSheet, Reset, Play, Tick,
+    Grid(reduikit.components.DataGridAction)
+}
+
+fn gallery_grid_columns() -> Vec<reduikit.components.DataGridColumn> {
+    [
+        reduikit.components.DataGridColumn { id: "name", label: "Component", width: 170.0, editable: true }
+        reduikit.components.DataGridColumn { id: "origin", label: "Origin", width: 150.0, editable: true }
+        reduikit.components.DataGridColumn { id: "fit", label: "Fit", width: 84.0 }
+        reduikit.components.DataGridColumn { id: "status", label: "Status", width: 108.0 }
+    ]
+}
+
+fn gallery_grid_rows() -> Vec<reduikit.components.DataGridRow> {
+    [
+        reduikit.components.DataGridRow {
+            id: "platform"
+            cells: [.Text { value: "Platform" }, .Text { value: "Red UI Kit" }, .Text { value: "D" }, .Text { value: "Active" }]
+        }
+        reduikit.components.DataGridRow {
+            id: "button"
+            cells: [.Text { value: "Button" }, .Text { value: "Native kit" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+        reduikit.components.DataGridRow {
+            id: "plain-grid"
+            cells: [.Text { value: "PlainGrid" }, .Text { value: "Red UI Kit" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+        reduikit.components.DataGridRow {
+            id: "data-grid"
+            cells: [.Text { value: "DataGrid" }, .Text { value: "Red UI Kit" }, .Text { value: "D" }, .Text { value: "New" }]
+        }
+        reduikit.components.DataGridRow {
+            id: "stat-card"
+            cells: [.Text { value: "Stat card" }, .Text { value: "Red UI Kit" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+    ]
+}
+
+fn commit_gallery_grid_edit(mut rows: Vec<reduikit.components.DataGridRow>, state: reduikit.components.DataGridState) {
+    if state.edit_row.is_empty() { return }
+    for row in mut rows {
+        if row.id == state.edit_row && state.edit_column < row.cells.len() {
+            let parsed = reduikit.components.data_grid_value_from_text(
+                row.cells[state.edit_column],
+                state.edit_text,
+            )
+            if parsed is .Some(value) {
+                row.cells[state.edit_column] = value
+            }
+            return
+        }
+    }
+}
+
+fn pack_at(i: u64) -> Option<reduikit.Pack> {
+    if i == 0 { .Some(reduikit.Pack.Safelight) }
+    else if i == 1 { .Some(reduikit.Pack.Paper) }
+    else if i == 2 { .Some(reduikit.Pack.Graphite) }
+    else if i == 3 { .Some(reduikit.Pack.Rosewood) }
+    else if i == 4 { .Some(reduikit.Pack.HighContrast) }
+    else if i == 5 { .Some(reduikit.Pack.Midnight) }
+    else { .None }
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let p = reduikit.palette(if s.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }, s.pack)
+    let title_style = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    let caption_style = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_MEDIUM), color: .Some(p.muted) })
+    let section_style = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(p.text) })
+    let primary = reduikit.components.ButtonSpec { kind: .Primary, size: .Md }
+    let secondary = reduikit.components.ButtonSpec { kind: .Secondary, size: .Md }
+    let ghost = reduikit.components.ButtonSpec { kind: .Ghost, size: .Md }
+    let danger = reduikit.components.ButtonSpec { kind: .Danger, size: .Md }
+    let pack_names = ["Safelight", "Paper", "Graphite", "Rosewood", "High contrast", "Midnight",]
+    let root_style = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.all(24.0) })
+    v.col("root", ui.Box { h: .Fill, style: root_style }) { mut v =>
+        v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+            v.text("title", "Red UI Kit", title_style)
+            reduikit.components.badge(mut v, "version", "for Blood v0.0.30", .Neutral, p)
+            v.space()
+            reduikit.components.tabs(mut v, "tabs", ["Primitives", "Composites", "Data",], s.tab, 360.0, p, |i| Msg.Tab(i))
+            reduikit.components.button(mut v, "theme", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleLight)
+        }
+        reduikit.components.ruler(mut v, "ruler", s.progress, s.ruler_ticks, p)
+        v.scroll("body", ui.Box { gap: 14.0 }) { mut v =>
+            if s.tab == 0 {
+                v.text("moving-head", "Animated", section_style)
+                reduikit.components.button(mut v, "play", if s.playing { "Pause" } else { "Play" }, reduikit.components.ButtonSpec { kind: .Primary }, p, .Play)
+                v.row("moving-a", ui.Box { gap: 18.0, align: .Center }) { mut v =>
+                    reduikit.components.gem_spin(mut v, "gem", s.seconds, 150.0, p)
+                    reduikit.components.cube_stack(mut v, "cubes", s.seconds, 170.0, p)
+                    reduikit.components.wire_globe(mut v, "globe", s.seconds, 170.0, p)
+                    reduikit.components.liquid_fill(mut v, "tank", s.progress, s.seconds, 140.0, p)
+                }
+                v.row("moving-b", ui.Box { gap: 18.0, align: .Center }) { mut v =>
+                    reduikit.components.gyro_rings(mut v, "gyro", s.seconds, 150.0, p)
+                    reduikit.components.beating_drop(mut v, "beat", s.seconds, 130.0, p)
+                    reduikit.components.bloom_dial(mut v, "bloom", s.seconds, 150.0, p)
+                    reduikit.components.donut_chart(mut v, "donut", [0.42, 0.26, 0.2, 0.12], s.seconds, 150.0, p)
+                }
+                v.text("prim-head", "Buttons & actions", section_style)
+                v.row("button-variants", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                    reduikit.components.button(mut v, "btn-primary", "Primary", primary, p, .Confirm)
+                    reduikit.components.button(mut v, "btn-secondary", "Secondary", secondary, p, .Reset)
+                    reduikit.components.button(mut v, "btn-ghost", "Ghost", ghost, p, .ToggleLight)
+                    reduikit.components.button(mut v, "btn-danger", "Danger", danger, p, .Arm)
+                    reduikit.components.icon_button(mut v, "btn-icon", "Signal", "bolt", secondary, p, .Confirm)
+                }
+                v.row("button-special", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                    reduikit.components.shimmer_button(mut v, "shimmer", "Shimmer", s.armed, p, .Confirm)
+                    reduikit.components.confirm_button(mut v, "confirm", "Confirm action", s.armed, p, .Arm, .Confirm)
+                    v.text("clicks", "Clicks: ${s.clicks}", caption_style)
+                }
+                v.text("badges-head", "Badges & status", section_style)
+                v.row("badges", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                    reduikit.components.badge(mut v, "badge-accent", "Accent", .Accent, p)
+                    reduikit.components.badge(mut v, "badge-neutral", "Neutral", .Neutral, p)
+                    reduikit.components.badge(mut v, "badge-ok", "Ok", .Ok, p)
+                    reduikit.components.badge(mut v, "badge-warn", "Warn", .Warn, p)
+                    reduikit.components.badge(mut v, "badge-danger", "Danger", .Danger, p)
+                    reduikit.components.badge(mut v, "badge-link", "Link", .Link, p)
+                }
+                v.row("status-row", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+                    reduikit.components.status_dot(mut v, "dot-ok", "Live", .Ok, p)
+                    reduikit.components.status_dot(mut v, "dot-warn", "Pending", .Warn, p)
+                    reduikit.components.status_dot(mut v, "dot-danger", "Stopped", .Danger, p)
+                    reduikit.components.kbd(mut v, "kbd-theme", "Cmd L", p)
+                }
+                v.text("new-head", "Messages & choices", section_style)
+                reduikit.components.alert_banner(mut v, "alert", "Storage almost full", "2 GB left of 50 GB.", .Warn, p, "", .Reset)
+                reduikit.components.chat_bubble(mut v, "chat-a", "Is the new build up?", "Ana, 09:41", false, p)
+                reduikit.components.chat_bubble(mut v, "chat-b", "Going out now.", "", true, p)
+                reduikit.components.choice_cards(mut v, "choices", ["Just me", "My team"], ["One seat", "Shared projects"], s.selected, p, |i| Msg.Pick(i))
+                v.text("motion-head", "Progress & motion", section_style)
+                reduikit.components.ruler(mut v, "ruler-demo", s.progress, s.ruler_ticks, p)
+                reduikit.components.progress_bar(mut v, "progress", s.progress, "Gallery progress", p)
+                v.row("progress-controls", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                    reduikit.components.button(mut v, "progress-down", "Less", ghost, p, .ProgressDown)
+                    reduikit.components.button(mut v, "progress-up", "More", ghost, p, .ProgressUp)
+                    reduikit.components.equaliser(mut v, "equaliser", [0.32, 0.74, 0.51, 0.88, 0.41,], p)
+                }
+                reduikit.components.skeleton(mut v, "skeleton", 240.0, 12.0, p)
+                reduikit.components.card(mut v, "card", "Card", "Three round corners and one tight one", p) { mut v =>
+                    v.text("card-title", "Nested card content", section_style)
+                    v.text("card-body", "Red UI Kit composes primitives as plain Blood functions over ui.View.", caption_style)
+                    reduikit.components.badge(mut v, "card-badge", "Copy-paste", .Accent, p)
+                }
+            } else if s.tab == 1 {
+                v.text("comp-head", "Command palette", section_style)
+                v.row("query-presets", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                    reduikit.components.button(mut v, "query-all", "All", ghost, p, .Query(""))
+                    reduikit.components.button(mut v, "query-light", "Light", ghost, p, .Query("Light"))
+                    reduikit.components.button(mut v, "query-nord", "Midnight", ghost, p, .Query("midnight"))
+                    v.text("query-value", "Query: ${s.query}", caption_style)
+                }
+                reduikit.components.command_palette(mut v, "palette", s.query, pack_names, s.selected, p, |i| Msg.Pick(i), .CloseSheet)
+                v.text("feedback-head", "Feedback & flow", section_style)
+                reduikit.components.toast(mut v, "toast", "Red UI Kit ready", "Six palettes, 211 components", .Ok, p, .OpenSheet, "Inspect")
+                reduikit.components.stepper(mut v, "stepper", ["Tokens", "Primitives", "Composites", "Registry",], s.tab, p)
+                reduikit.components.button(mut v, "open-sheet", "Open theme sheet", primary, p, .OpenSheet)
+            } else {
+                v.text("data-head", "Dashboard primitives", section_style)
+                v.row("stats", ui.Box { gap: 12.0 }) { mut v =>
+                    reduikit.components.stat_card(mut v, "stat-components", "Components", "20", "+6", true, p)
+                    reduikit.components.stat_card(mut v, "stat-packs", "Theme packs", "6", "Blood native", true, p)
+                    reduikit.components.stat_card(mut v, "stat-deps", "Dependencies", "2", "ui + motion", true, p)
+                }
+                reduikit.components.sparkline(mut v, "spark", [0.20, 0.45, 0.38, 0.62, 0.71, 0.58, 0.86,], 280.0, 64.0, p)
+                let rows: Vec<Vec<str>> = [
+                    ["Button", "shadcn / Untitled UI", "Ready"],
+                    ["Ruler", "Awwwards", "Ready"],
+                    ["Shimmer Button", "Magic UI", "Ready"],
+                    ["Command Palette", "ObsidianUI", "Ready"],
+                ]
+                reduikit.components.plain_grid(mut v, "table", ["Component", "Origin", "Status",], rows, s.selected, p, |i| Msg.Pick(i))
+                v.text("charts-head", "Charts", section_style)
+                v.row("charts", ui.Box { gap: 16.0, align: .Center }) { mut v =>
+                    reduikit.components.ring_gauge(mut v, "ring", s.progress, "Progress", 132.0, p)
+                    reduikit.components.area_chart(mut v, "area", [12.0, 18.0, 15.0, 24.0, 31.0, 27.0, 38.0, 52.0], 360.0, 132.0, p)
+                }
+                reduikit.components.bar_chart(mut v, "bars", ["Mon", "Tue", "Wed", "Thu", "Fri"], [34.0, 52.0, 41.0, 78.0, 60.0], s.selected, 120.0, p, |i| Msg.Pick(i))
+                reduikit.components.usage_meter(mut v, "usage", ["Photos", "Apps", "Mail"], [0.42, 0.21, 0.09], 420.0, p)
+                reduikit.components.pagination(mut v, "pages", s.selected, 8u64, p, |i| Msg.Pick(i))
+                v.text("data-grid-head", "Interactive DataGrid", section_style)
+                reduikit.components.data_grid(
+                    mut v,
+                    "data-grid",
+                    gallery_grid_columns(),
+                    s.grid_rows,
+                    s.grid,
+                    p,
+                    |action| Msg.Grid(action.clone()),
+                )
+            }
+        }
+    }
+    if s.tab == 1 && s.sheet_open {
+        reduikit.components.sheet(mut v, "sheet", "Theme packs", p, |mut v| {
+            v.text("sheet-head", "Choose a Blood-family pack", section_style)
+            v.row("sheet-packs", ui.Box { gap: 8.0 }) { mut v =>
+                reduikit.components.button(mut v, "pack-0", "Safelight", primary, p, .Pack(0))
+                reduikit.components.button(mut v, "pack-1", "Paper", secondary, p, .Pack(1))
+                reduikit.components.button(mut v, "pack-2", "Graphite", secondary, p, .Pack(2))
+                reduikit.components.button(mut v, "pack-3", "Rosewood", secondary, p, .Pack(3))
+                reduikit.components.button(mut v, "pack-4", "High contrast", secondary, p, .Pack(4))
+                reduikit.components.button(mut v, "pack-5", "Midnight", secondary, p, .Pack(5))
+            }
+            v.text("sheet-caption", "Escape closes the sheet", caption_style)
+        }, .CloseSheet)
+    }
+    v.key(ui.KeyIn.Char { ch: 'l' }, ui.Mods { cmd: true }, .ToggleLight)
+    v.key(ui.KeyIn.Escape, ui.Mods {}, .CloseSheet)
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Pack(i) => {
+            match pack_at(i) {
+                .Some(next) => s.pack = next
+                .None => {}
+            }
+        }
+        .ToggleLight => s.light = !s.light
+        .Tab(i) => s.tab = i
+        .Query(t) => s.query = t
+        .Pick(i) => {
+            s.selected = i
+            if s.tab == 1 {
+                match pack_at(i) {
+                    .Some(next) => s.pack = next
+                    .None => {}
+                }
+            }
+        }
+        .Arm => s.armed = !s.armed
+        .Confirm => {
+            s.clicks += 1
+            s.armed = false
+        }
+        .ProgressUp => s.progress = std.num.clamp(s.progress + 0.08, 0.0, 1.0)
+        .ProgressDown => s.progress = std.num.clamp(s.progress - 0.08, 0.0, 1.0)
+        .CloseSheet => s.sheet_open = false
+        .OpenSheet => s.sheet_open = true
+        .Reset => s = State {}
+        .Play => {
+            s.playing = !s.playing
+            if s.playing { cmds.after(std.time.millis(16), .Tick) }
+        }
+        .Tick => {
+            if s.playing {
+                s.seconds = s.seconds + 0.016
+                cmds.after(std.time.millis(16), .Tick)
+            }
+        }
+        .Grid(action) => {
+            if action is .CommitEdit {
+                commit_gallery_grid_edit(mut s.grid_rows, s.grid)
+            }
+            s.grid = reduikit.components.data_grid_apply(
+                s.grid,
+                action,
+                s.grid_rows,
+                gallery_grid_columns(),
+            )
+        }
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("Red UI Kit gallery", 1040.0, 720.0, State {}, draw, on) }
+}

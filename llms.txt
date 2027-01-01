@@ -1,0 +1,326 @@
+# Red UI Kit
+
+> Red UI Kit is a copy-paste UI component library and registry for the Blood programming language (v0.0.30), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 212 components, six Blood-family theme packs, a live web showcase (https://swiftflint.github.io/reduikit), a native gallery app (`reduikit.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
+
+## Install
+
+```sh
+blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb
+blood pkg add motion
+blood pkg add ui.authority
+blood pkg add ui.tokens
+```
+
+Copy component sources from `src/components/<name>.blood` plus `src/tokens.blood`, `src/theme.blood`, `src/motion.blood`, and `src/particles.blood` (shared particle helpers) into your project. Every component accepts `p: reduikit.Palette` from `reduikit.palette(theme, pack)`.
+
+Run the gallery:
+
+```sh
+blood test
+blood run reduikit.gallery.main
+```
+
+## Registry
+
+Live Showcase (main): `https://swiftflint.github.io/reduikit/`
+GitHub: `https://github.com/swiftflint/reduikit`
+Full API & Working Example (recommended for agents): `https://swiftflint.github.io/reduikit/llms-full.txt`
+Agent Skill (`SKILL.md`): `https://swiftflint.github.io/reduikit/skills/reduikit/SKILL.md`
+Index: `https://swiftflint.github.io/reduikit/registry.json`
+OpenAPI: `https://swiftflint.github.io/reduikit/registry/openapi.json`
+Manifest pattern: `https://swiftflint.github.io/reduikit/registry/r/{name}.json`
+Raw GitHub mirror: `https://raw.githubusercontent.com/swiftflint/reduikit/main/registry.json`
+
+> **Agents:** Fetch `https://swiftflint.github.io/reduikit/llms-full.txt` first for exact source-derived `pub fn` signatures, a complete working `main.blood` starter, and Blood `v0.0.30` rules before writing code.
+
+Quick copy-paste install via Python (no extra deps):
+
+```sh
+python3 registry/add.py --registry https://swiftflint.github.io/reduikit --out ./src button tabs mechanical_keyboard
+```
+
+Each manifest lists `name`, `namespace` (`reduikit.components`), `category`, `files`, `requires`, `inspiredBy`, `bloodFit` (`D` = maps directly to `pkg/ui`, `A` = adapted via `v.canvas` or springs), and `description`.
+
+## Components (212)
+
+### Animated: Feedback
+- `liquid_fill`: A round tank that fills with sloshing liquid to match a value.
+- `success_check`: A ring closes, then a check mark draws itself with a burst.
+- `confetti_burst`: Coloured paper bursts up and tumbles down once.
+- `signal_rings`: Calm rings that spread from a live point.
+- `beating_drop`: A drop that pumps with a real heartbeat rhythm.
+- `charge_cell`: A battery whose liquid level charges up to a value.
+- `countdown_ring`: A ring that empties as time runs out, with a tick on each second.
+
+### Animated: Backdrops
+- `blood_rain`: Drops falling at different depths, with ripples where they land.
+- `star_warp`: Stars streak past as if you were flying through them.
+- `wave_floor`: A wireframe sea rolling toward the horizon.
+- `ember_rise`: Warm embers drift up and burn out.
+- `link_field`: Drifting points that join up when they come close.
+- `vortex`: Points spiral into a slow whirlpool.
+- `ribbon_flow`: Wide silk ribbons twisting across the view.
+- `pendulum_wave`: Fifteen pendulums drift in and out of step.
+- `bloom_dial`: Petals open and close in a turning flower.
+
+### Animated: Data
+- `donut_chart`: A donut that draws itself in. Up to eight shares.
+- `radial_bars`: Concentric bars that sweep to their values.
+- `needle_gauge`: A dial with a needle that swings to the value and settles.
+- `pulse_line`: A heartbeat trace that scrolls with a glowing head.
+- `live_signal`: Three sine signals layered into one moving band.
+- `candle_chart`: Open, high, low and close candles that rise into place.
+- `stream_chart`: Flowing bands that swell and thin over time.
+
+### Animated: 3D
+- `wire_globe`: A turning globe with cities and arcs between them.
+- `spin_cube`: A solid, lit cube that turns slowly. Use it as a mark or an empty state.
+- `cube_stack`: A three by three floor of cubes that rise in a wave.
+- `dna_helix`: A double helix turning in depth.
+- `gyro_rings`: Three rings turning on different axes around a bright core.
+- `gem_spin`: A cut gem that catches the light as it turns.
+- `coin_flip`: A thick coin flipping end over end.
+- `ring_tunnel`: Rings fly toward you down a curving tunnel.
+- `solar_orbit`: Planets on tilted orbits passing in front of and behind a sun.
+- `card_spin`: Six cards circling in depth, the nearest one brightest.
+
+### Animated: Loaders
+- `drop_loader`: A drop swells, falls and sends out ripples. For short waits.
+- `orbit_loader`: Three drops chase each other around tilted orbits.
+- `wave_bars`: Bars rise and fall in a travelling wave.
+- `cube_loader`: A lit cube that tumbles a quarter turn at a time.
+- `infinity_loader`: A glowing trail runs round a figure of eight.
+- `hourglass`: Liquid drips from the top chamber to the bottom, then the glass turns over.
+- `grid_ripple`: A grid of tiles swells outward from the middle in waves.
+- `clock_sweep`: Twelve ticks light up behind a sweeping hand.
+- `drop_chain`: Five drops pass a push along a line.
+
+### New: Data
+- `ring_gauge`: Circular gauge with the value in the middle.
+- `area_chart`: Filled line chart with a marked latest value. Draws up to 60 points.
+- `bar_chart`: Labelled columns. Picking a column highlights it.
+- `heat_calendar`: Activity grid: weeks across, seven days down, five heat levels.
+- `usage_meter`: One bar split into parts, with a legend. Parts are shares of the whole, 0 to 1.
+- `detail_list`: Names and values in two aligned columns.
+
+### New: Feedback
+- `timeline`: Vertical list of events in time order, with the current one marked.
+- `alert_banner`: Message that stays on the page until it is dealt with.
+- `chat_bubble`: Chat message. The tight corner points at whoever sent it.
+
+### New: Display
+- `avatar_group`: Row of initials with a count for anyone who does not fit.
+
+### New: Navigation
+- `pagination`: Page numbers that keep the current page in view. Pages start at 0.
+- `breadcrumb`: Path back through parent pages. The last item is the current page.
+- `menu_list`: Dropdown or context menu rows with optional shortcuts.
+
+### New: Inputs
+- `drop_rating`: Rating input made of drops. Picking a drop sends its value, starting at 1.
+- `pin_code`: Boxes for a one-time code. The caller owns the digits.
+- `choice_cards`: Pick one option from a row of cards, each with a short explanation.
+- `tag_list`: Tags that can each be removed.
+- `quantity_stepper`: Number with minus and plus buttons, held between a minimum and maximum.
+
+### Keyboard
+- `mechanical_keyboard`: A full keyboard of tall sculpted keys in a coloured case, with a strip that names the key you press.
+
+### Buttons
+- `button`: A solid drop-shaped button with six looks and three sizes, each sending one message.
+- `shimmer_button`: A large red button whose right edge opens into three coloured bands when it is active.
+- `confirm_button`: A button for risky actions that asks for a second press and shows each stage as a small drop.
+- `icon_button`: A single icon on a whole drop, in three sizes, with a spoken label for screen readers.
+- `magnetic_button`: A label and a gold bead that join into one shape when the pointer comes near.
+- `liquid_button`: A button filled like a tank, with two waves that sink when you hold it down.
+- `specular_button`: A button cut in facets like a stone, with a light that follows the pointer across them.
+- `fuse_button`: A two-step button whose coiled fuse burns inwards, so you can stop it before it acts and undo it after.
+- `pulse_heart`: A like button that floods red, beats once and throws off coloured drops.
+- `sling_button`: A send button with a slingshot inside: pull the ball back, let go and it lands in the target.
+- `fold_send`: A send button where the letter slips into its envelope, the flap closes and it flies off.
+- `hold_button`: A thick block you hold to push down until it sits flush and the action is confirmed.
+
+### Badges & indicators
+- `badge`: A short status word on a small tinted drop.
+- `status_dot`: A status label whose mark changes shape as well as colour, so it reads without colour.
+- `progress_bar`: A thick rounded bar that fills to show how much is done.
+
+### Surfaces & typography
+- `card`: A plain surface with a title, a short line and room for your own content.
+- `kbd`: A keyboard key drawn as a small raised cap.
+- `spotlight_card`: A card with a red and gold sun in its corner that grows when you point at it.
+- `glow_border`: A card in a thick red frame, with gold and sky bands for extra notice.
+- `bento_grid`: Uneven tiles with large coloured corners for showing a few features at once.
+- `pixel_card`: A marigold poster whose scattered pixels snap together into a drop.
+- `profile_card`: A name card with a cut-paper portrait whose layers slide apart as the card tilts.
+- `bounce_cards`: A stack of thick coloured tiles that spring apart and lift the top one.
+- `decay_card`: A red poster that melts into running drips and pulls itself back together.
+- `border_glow`: A card ringed with coloured rays that reach out towards the pointer.
+- `sticker_peel`: A sticker you can peel back from its sheet until it comes off.
+- `fluted_glass`: A ribbed glass pane that slides over a landscape and bends the view behind it.
+- `electric_border`: A card ringed with studs, and lightning that jumps between them.
+
+### Navigation
+- `ruler`: A row of marks that rise around the current value, with the finished part in red.
+- `tabs`: A row of choices where a red block slides under the one you pick.
+- `stepper`: Numbered drops joined by bars that fill as you finish each step.
+- `floating_dock`: A tray of keys where the open section stands taller than the rest.
+- `spotlight_navbar`: A red navigation bar whose current page opens into the content below it.
+- `animated_accordion`: Questions on separate cards, where the open one turns red and shows its answer.
+- `file_tree`: Nested folders and files with a solid red row for the selected one.
+- `highlight_grid`: A board of choices with one red tile that slides to the selection.
+- `hover_reveal_list`: A list of names beside a large poster that changes as you move through them.
+- `pill_nav`: A solid red navigation bar with a pale tile that stretches from page to page like liquid.
+- `card_nav`: A menu bar that opens into three big colour tiles of different sizes.
+- `staggered_menu`: A menu that comes down as a staircase of five wide coloured steps.
+- `line_sidebar`: A list beside one flowing line that bends out to carry a drop to the current entry.
+- `gooey_menu`: A round button that drips its menu out as liquid pills.
+
+### Feedback & overlays
+- `equaliser`: Five columns of beads that light up to match sound levels.
+- `kinetic_loader`: Three coloured drops that hop in turn while something loads.
+- `skeleton`: A loading placeholder that fills like a rising tide.
+- `toast`: A short notice with a status drop, a title, a detail and one action.
+- `command_palette`: A search panel with a large red field and a list of commands you can run from the keyboard.
+- `sheet`: A panel that slides up from the bottom edge over the current page.
+- `toast_stack`: A pile of notices that shows the front one and how many are waiting.
+- `pulse_rings`: Filled ripples spreading from a drop to show that something is live.
+- `status_mark`: A drop that waits, fills, gets a tick, cracks or spills to show how a job went.
+- `call_chip`: A tool call drawn as a plug and socket that meet when the answer comes back.
+- `warm_tooltip`: A marigold tip that grows out of its trigger through two small drops.
+
+### Data
+- `plain_grid`: A simple table with no lines, alternating row tones and one selected row.
+- `data_table`: A table with a red heading bar and a coloured spine of row names. The chosen row lifts into a marigold tab.
+- `data_grid`: Controlled typed data grid with responsive wide/narrow layout, with search, filters, sorting, paging, selection, editing and CSV export.
+- `stat_card`: One large number with its label and how much it has changed.
+- `sparkline`: A small filled trend line with the latest point marked.
+- `slosh_gauge`: A glass jar of liquid that shows a level and sloshes when it moves.
+
+### Display
+- `marquee`: A wide red band of large words that scrolls past without stopping.
+- `number_ticker`: A big number whose digits each stand on a column as tall as their value.
+- `flip_words`: A sentence whose last word changes on a tilted red label.
+- `code_block`: A code sample with a solid red spine for line numbers and a copy button.
+- `ascii_glitch_ripple`: A line of text with a wave of scrambled letters running through it.
+- `animated_beam`: Two stations joined by a pipe, with a red pulse travelling from one to the other.
+- `typing_animation`: A speech bubble that types its message, then swaps the cursor for a drop.
+- `animated_list`: A feed where the newest item is large and red and older ones step back above it.
+- `sparkles_text`: A headline with three coloured stars turning beside it.
+- `counter`: An odometer whose digits turn on round drums, with the last one in red.
+- `key_reveal`: A secret field with a padlock button that turns each coloured drop into the character it hides.
+- `split_flap_board`: Station-board tiles that flip over, one after another, to spell a message.
+- `photo_dither`: A picture printed in dots, lines or dashes, with coarse or fine grain.
+- `hypnotic_pattern`: Six moving patterns: drops, rings, spiral, checks, waves and rays.
+- `meta_balls`: Blobs of goo that rise and fall between two pools, stretching before they snap.
+
+### Particles
+- `particle_scene`: A stage where a cloud of beads gathers into a drop, cube, ball, heart or ring.
+- `particle_glyph`: A blood drop made of beads, with a red level that laps inside it.
+- `particle_cube`: A cube of beads with colour rolling from corner to corner.
+- `particle_sphere`: A striped ball of beads that spins and bursts apart.
+- `particle_heart`: A heart made of beads that beats, and scatters when you burst it.
+- `particle_torus`: A fat ring of beads with candy stripes that roll around it.
+- `dot_sphere_orb`: A ball of beads that listens, thinks, speaks and works in its own way.
+
+### Inputs
+- `switch_toggle`: An on and off switch with a drop that slides across.
+- `ai_composer`: A large prompt box whose corner becomes the send button once you type.
+- `slide_to_confirm`: A track you drag a knob across to confirm something important.
+- `text_editor`: A writing page for prose or code, with line and character counts.
+- `markdown_editor`: A Markdown editor with the formatted page shown beside your text.
+- `tilt_card`: A thick card that leans towards a corner while its picture shifts in layers.
+- `ascii_art`: A picture made of characters that pours in from the bottom on a red field.
+- `cards_block`: Up to three story cards, each with its own drawing on a flat field of colour.
+- `text_hover_effect`: A word standing on coloured blocks that rise under the letter you point at.
+- `comet_card`: A card with a comet that loops behind and in front of a planet.
+- `container_text_flip`: Two words on the faces of a solid block that rolls from one to the other.
+- `draggable_card`: A card you can pull around on a stretchy neck of liquid.
+- `footer_four_grids`: A page footer with a red brand panel beside four tiles of links.
+- `backlight`: A dark drop lit from behind by bands of colour that spread with the brightness.
+- `dither_grid`: A pond of dots in four sizes and colours that shows rings spreading from a moving point.
+- `particle_field`: Blood cells and bright platelets flowing through a vessel at three depths.
+- `magic_card`: A card topped with a field of drops that swell and point towards the pointer.
+- `glass_folder_cards`: Three solid folders in a drawer, where the active one rises and shows its page.
+- `collapsible_sidebar`: A red sidebar that folds down to initials, with the current item cut out to join the page.
+- `widget_grid`: Four tiles of two widths with small charts, one of which can be lifted and moved.
+- `calendar_grid`: A month of days under a large red date, with the chosen day in a drop.
+- `folder_stack`: A pile of solid trays seen at an angle, where the chosen one slides out.
+- `border_beam`: A card with a channel round its edge where a bead of liquid runs laps.
+- `circle_menu`: Up to eight choices round a red hub, with a neck of liquid reaching to the chosen one.
+- `terminal_window`: Command line output grouped by command, with success and failure in their own colours.
+- `code_diff`: A code change shown as shifted blocks, with removed lines to the left and added lines to the right.
+- `empty_state`: An open box waiting for its first drop, with a plain sentence and one action.
+- `elastic_slider`: A slider made of a taut string, with the value hanging from it in a drop.
+- `rubber_segment`: A row of separate blocks where the chosen one swells and pushes its neighbours along.
+- `scrub_field`: A number field you drag across, with bars that swell around the value.
+- `glide_select`: A select with a red drawer and a pale plate that slides to the option you point at.
+- `spring_check`: A checkbox seen from above that raises a red block out of its slot.
+
+### Inputs & AI
+
+- `agent_state_orb`: Fourteen beads that regroup into a small picture for each agent action.
+- `crystal_prompt`: A prompt box with crystals that rise while it listens and lean from the pointer.
+- `agent_face`: A blood-drop character that follows the pointer and pulls six faces.
+- `agent_trace`: A running log of what an agent did, with a step that waits for your approval.
+
+### Shaders
+
+- `ghost_fibers`: Three ghosts made of loose hanging threads that sway, flare out and watch the pointer.
+- `balatro`: A whirlpool of bold paint that carries card suits around its eye.
+- `ferrofluid`: A glossy ball of magnetic fluid that throws spikes at a magnet circling around it.
+- `galaxy`: A tilted pinwheel of bright round stars turning around a marigold sun on a blood red sky.
+- `molten_metal`: A ladle pours glowing metal into a mould while finished bars cool beside it.
+- `liquid_chrome`: A wobbling pool of liquid chrome with bold reflections and small satellites.
+- `topography`: A paper-cut island whose stacked layers rise with the height you set.
+- `crt_warp`: A little television with a curved tube, colour bars and a bouncing drop.
+- `holo_mosaic`: A wall of 3D blocks that changes colour like foil as light sweeps across.
+- `radar`: A tilted radar dish where contacts pop up as pins when the beam passes.
+- `light_rays`: Sunlight that slants through arched windows and lands in pools on the floor.
+- `light_tunnel`: Fly through nested drop-shaped gates in red, marigold, white and sky towards a small light.
+- `prismatic_burst`: Petals of red, white and marigold burst from one corner and reach for the pointer.
+- `light_pillar`: A column of stacked pill-shaped lights that breathe in turn and lean towards the pointer.
+- `liquid_ether`: Two thick liquids reach across a blue gap, stretch into necks and pinch off glossy drops.
+- `prism`: Three solid prisms turn on a pale table and throw fans of coloured light across it.
+- `iridescence`: A sheet of overlapping scales that shifts from red to marigold, pearl and sky as light rolls over it.
+- `silk`: Two long silk ribbons roll across a marigold field, showing a white or sky back with each twist.
+- `lightning`: Chunky marigold bolts strike from a white cloud through falling drops, and land where you click.
+- `plasma_wave`: Red and white cells ride golden plasma through a winding vessel that bulges with each pulse.
+- `magic_rings`: Solid rings stay linked in a chain while they bob, and glint where they cross.
+- `dark_veil`: Sheer blood red curtains sway and part around the pointer to show a marigold moon.
+- `grid_scan`: A bar of light sweeps across small tiles, swelling them and revealing a hidden drop.
+- `acid_squares`: A bright patchwork of nested squares that twist one after another in a rolling wave.
+- `heatwave`: A red sun wobbles in hot air above the dunes, and each click sends a surge of heat through it.
+- `sliced_waves`: Stacked strips of colour with round ends slide past each other to draw a moving wave.
+- `pixel_blast`: A pixel drop that blows into tumbling squares when clicked, then pulls itself back together.
+- `flux_lines`: A field of needles lines up between a red and a blue magnet, and one of them follows the pointer.
+- `splash_cursor`: Move to leave round beads of paint behind the pointer, and click to throw a big splat.
+- `aurora`: Folded curtains of northern light that sway above a lit house and a lake.
+
+### Blocks & sections
+
+- `hero_section`: A red page opener with the message on one side and a small city of blocks on the other.
+- `pricing_section`: Three plans as wide rows, each with a pile of blocks that grows with the plan.
+- `faq_section`: Six questions on the left and one large answer on the right, with a drop for each question.
+- `footer_section`: A footer that rises like a tide, with one large line, a sign-up card and links.
+
+## Templates
+
+- **Particle Hero** (`templates/particle-hero/`): full hero screen built on `particle_scene` with five auto-advancing stations, statement swap and burst pulses. Run `blood run reduikit.template.particle_hero.main`; live preview at `https://swiftflint.github.io/reduikit/site/#/templates`.
+
+## Design tokens
+
+Anchored on the official `pkg/ui/tokens/theme.blood` OKLCH palette: dark accent `#e8605b`, light accent `#c52b30`, title `#dee2e7`, base `#080b0f`, link `#93baed`, ok `#7ccd8e`, warn `#e0ae57`, danger `#fb9890`. Hairlines are 1pt at `subtle.with_alpha(0.22)`; radii 6pt controls, 8pt cards, 10–12pt panels, `.Capsule` pills; 4pt spacing grid; control heights Sm 26 / Md 32 / Lg 40.
+
+`reduikit.Pack` variants: `Safelight`, `Paper`, `Graphite`, `Rosewood`, `HighContrast`, `Midnight`.
+Semantic `reduikit.Palette` roles: `bg`, `sunken`, `surface`, `raised`, `overlay`, `selected`, `border`, `subtle`, `text`, `muted`, `faint`, `accent`, `accent_soft`, `link`, `ok`, `warn`, `danger`, `border_w`.
+
+Motion uses `pkg/motion` springs (`motion.SETTLE`, `motion.SNAP.enter`) and `v.spring_size()`; `v.canvas` stays under 256 strokes / 128 triangles.
+
+## Agents
+
+Prefer calling the exact signatures in `CONTRACT.md` and `API-CONTRACT.md`. No CSS, DOM, JSX or `import` statements: use full paths (`ui`, `ui.kit`, `ui.tokens`, `motion`, `std`), stable string keys, `v.style` per frame, and `on(mut s, move msg, move cmds)` for state changes. Verify with `blood check` and `blood test` before editing further. Windows `pkg/ui` is experimental; validate against headless tests and macOS/Linux CI.
+
+## Licensing & attribution
+
+Red UI Kit is MIT licensed. Component patterns are translated from MIT/Apache-2.0 libraries (shadcn/ui, Magic UI, ObsidianUI, Vengeance UI, Kokonut UI, Tremor, Untitled UI React, Mantine, Ant Design, Radix UI, etc.) and Awwwards element references; keep attribution in `inspiredBy` manifests. Do not copy demo media or brand assets, do not resell React Bits (MIT + Commons Clause) or AGPL-3.0 coss ui components, and avoid paid/proprietary component sources.

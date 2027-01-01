@@ -1,0 +1,14 @@
+{
+  "name": "ai_composer",
+  "namespace": "reduikit.components",
+  "category": "inputs",
+  "files": [
+    "src/components/ai_composer.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A large prompt box whose corner becomes the send button once you type."
+}

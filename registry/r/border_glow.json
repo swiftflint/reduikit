@@ -1,0 +1,18 @@
+{
+  "name": "border_glow",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/border_glow.blood",
+    "src/fx.blood",
+    "src/components/card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (BorderGlow) via reactbits.dev (MIT)",
+  "description": "A card ringed with coloured rays that reach out towards the pointer."
+}

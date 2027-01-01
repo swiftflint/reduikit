@@ -1,0 +1,14 @@
+{
+  "name": "chat_bubble",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/chat_bubble.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Chat message. The tight corner points at whoever sent it."
+}

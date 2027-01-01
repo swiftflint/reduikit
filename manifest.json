@@ -1,0 +1,9 @@
+{
+  "name": "reduikit",
+  "version": "0.0.30",
+  "blood_version": "0.0.30",
+  "description": "Red UI Kit is a UI kit for the Blood programming language: 212 native, animated components with charts, 3D shapes, forms and menus. Free and MIT licensed.",
+  "homepage": "https://swiftflint.github.io/reduikit/",
+  "repository": "https://github.com/swiftflint/reduikit",
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "alert_banner",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/alert_banner.blood",
+    "src/components/badge.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Message that stays on the page until it is dealt with."
+}

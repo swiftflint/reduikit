@@ -1,0 +1,15 @@
+{
+  "name": "draggable_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/draggable_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A card you can pull around on a stretchy neck of liquid."
+}

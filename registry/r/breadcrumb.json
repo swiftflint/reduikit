@@ -1,0 +1,14 @@
+{
+  "name": "breadcrumb",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/breadcrumb.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Path back through parent pages. The last item is the current page."
+}

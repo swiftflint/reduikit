@@ -1,0 +1,15 @@
+{
+  "name": "clock_sweep",
+  "namespace": "reduikit.components",
+  "category": "loaders",
+  "files": [
+    "src/components/clock_sweep.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Twelve ticks light up behind a sweeping hand."
+}

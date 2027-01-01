@@ -1,0 +1,14 @@
+{
+  "name": "code_block",
+  "namespace": "reduikit.components",
+  "category": "display",
+  "files": [
+    "src/components/code_block.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A code sample with a solid red spine for line numbers and a copy button."
+}

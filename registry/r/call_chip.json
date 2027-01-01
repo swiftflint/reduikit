@@ -1,0 +1,16 @@
+{
+  "name": "call_chip",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/call_chip.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (CallChip) via reactbits.dev (MIT)",
+  "description": "A tool call drawn as a plug and socket that meet when the answer comes back."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "data_grid",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/data_grid.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Controlled typed data grid with responsive wide/narrow layout, with search, filters, sorting, paging, selection, editing and CSV export."
+}

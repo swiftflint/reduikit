@@ -1,0 +1,14 @@
+{
+  "name": "animated_accordion",
+  "namespace": "reduikit.components",
+  "category": "navigation",
+  "files": [
+    "src/components/animated_accordion.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Questions on separate cards, where the open one turns red and shows its answer."
+}

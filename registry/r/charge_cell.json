@@ -1,0 +1,15 @@
+{
+  "name": "charge_cell",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/charge_cell.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A battery whose liquid level charges up to a value."
+}

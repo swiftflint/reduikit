@@ -1,0 +1,14 @@
+{
+  "name": "area_chart",
+  "namespace": "reduikit.components",
+  "category": "data",
+  "files": [
+    "src/components/area_chart.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Filled line chart with a marked latest value. Draws up to 60 points."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "bento_grid",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/bento_grid.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Uneven tiles with large coloured corners for showing a few features at once."
+}

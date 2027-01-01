@@ -1,0 +1,15 @@
+{
+  "name": "coin_flip",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/coin_flip.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A thick coin flipping end over end."
+}

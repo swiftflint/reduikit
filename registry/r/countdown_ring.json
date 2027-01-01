@@ -1,0 +1,15 @@
+{
+  "name": "countdown_ring",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/countdown_ring.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A ring that empties as time runs out, with a tick on each second."
+}

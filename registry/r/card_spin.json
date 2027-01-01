@@ -1,0 +1,15 @@
+{
+  "name": "card_spin",
+  "namespace": "reduikit.components",
+  "category": "depth",
+  "files": [
+    "src/components/card_spin.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Six cards circling in depth, the nearest one brightest."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "badge",
+  "namespace": "reduikit.components",
+  "category": "badges",
+  "files": [
+    "src/components/badge.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A short status word on a small tinted drop."
+}

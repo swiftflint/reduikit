@@ -1,0 +1,14 @@
+{
+  "name": "confirm_button",
+  "namespace": "reduikit.components",
+  "category": "buttons",
+  "files": [
+    "src/components/button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "A button for risky actions that asks for a second press and shows each stage as a small drop."
+}

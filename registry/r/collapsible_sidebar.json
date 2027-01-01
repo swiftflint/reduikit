@@ -1,0 +1,14 @@
+{
+  "name": "collapsible_sidebar",
+  "namespace": "reduikit.components",
+  "category": "blocks",
+  "files": [
+    "src/components/collapsible_sidebar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "A red sidebar that folds down to initials, with the current item cut out to join the page."
+}

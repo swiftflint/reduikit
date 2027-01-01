@@ -1,0 +1,15 @@
+{
+  "name": "confetti_burst",
+  "namespace": "reduikit.components",
+  "category": "feedback",
+  "files": [
+    "src/components/confetti_burst.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Coloured paper bursts up and tumbles down once."
+}

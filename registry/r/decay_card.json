@@ -1,0 +1,17 @@
+{
+  "name": "decay_card",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/decay_card.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (DecayCard) via reactbits.dev (MIT)",
+  "description": "A red poster that melts into running drips and pulls itself back together."
+}

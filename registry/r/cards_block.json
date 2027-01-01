@@ -1,0 +1,15 @@
+{
+  "name": "cards_block",
+  "namespace": "reduikit.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/cards_block.blood",
+    "src/fx.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Up to three story cards, each with its own drawing on a flat field of colour."
+}
