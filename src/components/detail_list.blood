@@ -1,0 +1,19 @@
+/// Names and values in two aligned columns.
+namespace reduikit.components
+
+pub fn detail_list<Msg>(mut v: ui.View<Msg>, key: str, names: [str], values: [str], p: reduikit.Palette) {
+    let n = std.num.min(names.len(), values.len())
+    let name_sid = v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.muted))
+    let value_sid = v.style(reduikit.ink(13.0, ui.FACE_SEMIBOLD, p.text))
+    let even_sid = v.style(ui.Style { bg: .Some(p.surface), radii: .Some(reduikit.drop(11.0)), pad: ui.Insets.xy(14.0, 0.0) })
+    let odd_sid = v.style(ui.Style { pad: ui.Insets.xy(14.0, 0.0) })
+    v.col(key, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+        for i in 0..n {
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, style: if i % 2u64 == 0u64 { even_sid } else { odd_sid } }) { mut v =>
+                v.text("name", names[i], name_sid)
+                v.spacer("gap", .Fill, .Fill)
+                v.text("value", values[i], value_sid)
+            }
+        }
+    }
+}

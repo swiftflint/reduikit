@@ -1,0 +1,61 @@
+/// A secret field with a padlock button. Hidden characters are drops; `toggle` opens and closes the lock.
+namespace reduikit.components
+
+pub fn key_reveal<Msg>(mut v: ui.View<Msg>, key: str, secret: str, revealed: bool, p: reduikit.Palette, move toggle: Msg) {
+    let h: f32 = 84.0
+    let field_sid = v.style(ui.Style {
+        bg: .Some(if revealed { p.accent_soft } else { p.selected })
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(22.0))
+        animate: true
+    })
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.accent, p.on_accent)
+    let btn_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        hover_bg
+        pressed_bg
+        radii: .Some(reduikit.drop(22.0))
+        color: .Some(p.on_accent)
+        font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets { left: 0.0, top: 46.0, right: 0.0, bottom: 0.0 }
+        animate: true
+    })
+    let secret_sid = v.style(ui.Style {
+        font: ui.Font.sized(15.0, ui.FACE_TABULAR_MONO)
+        color: .Some(p.text)
+        fade_enter: true
+    })
+    let shown = if secret == "" { "red-4f81-c20e-97ab" } else { secret }
+    v.row(key, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: h }, gap: 20.0, align: .Center, style: field_sid }) { mut v =>
+        v.stack("lock", ui.Box { w: .Fixed { pt: 92.0 }, h: .Fill }) { mut v =>
+            v.button_box("toggle", if revealed { "Hide" } else { "Reveal" }, .Fill, .Fill, btn_sid, toggle)
+            v.col("lock_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                v.decorative()
+                v.canvas("padlock", ui.Size { w: 92.0, h: 52.0 }, |mut c, _| {
+                    let x: f32 = 46.0
+                    let lift: f32 = if revealed { 5.0 } else { 0.0 }
+                    let side: f32 = if revealed { 12.0 } else { 0.0 }
+                    reduikit.fx.arc(mut c, x + side, 22.0 - lift, 7.0, 3.1416, 6.2832, 3.6, p.on_accent)
+                    reduikit.fx.line(mut c, x - 7.0 + side, 22.0 - lift, x - 7.0 + side, 30.0, 3.6, p.on_accent)
+                    if !revealed { reduikit.fx.line(mut c, x + 7.0, 22.0, x + 7.0, 30.0, 3.6, p.on_accent) }
+                    reduikit.fx.quad(mut c, x - 13.0, 27.0, x + 13.0, 27.0, x + 13.0, 46.0, x - 13.0, 46.0, p.on_accent)
+                    reduikit.fx.disc(mut c, x, 35.0, 2.8, p.accent)
+                    reduikit.fx.line(mut c, x, 35.0, x, 41.0, 2.6, p.accent)
+                })
+            }
+        }
+        if revealed {
+            v.text("secret", shown, secret_sid)
+        } else {
+            v.canvas("drops", ui.Size { w: 220.0, h: 30.0 }, |mut c, _| {
+                for i in 0..12u64 {
+                    let gap = (i / 4u64).to_f32() * 11.0
+                    let ink = if i % 3u64 == 0u64 { p.accent } else if i % 3u64 == 1u64 { p.spark } else { p.cool }
+                    reduikit.fx.drop(mut c, 8.0 + i.to_f32() * 15.5 + gap, 19.0, 5.2, ink)
+                }
+            })
+            v.describe(0u8, "Hidden secret")
+        }
+    }
+}

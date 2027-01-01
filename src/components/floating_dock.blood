@@ -1,0 +1,41 @@
+/// A tray of keys along the bottom of a window. The active key stands taller than the rest.
+namespace reduikit.components
+
+pub fn floating_dock<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    if labels.len() == 0u64 { return }
+    let sel = std.num.min(active, labels.len() - 1u64)
+    let tray_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(24.0))
+        pad: ui.Insets.all(7.0)
+        shadow_blur: 18.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.24
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 76.0 }, gap: 5.0, align: .End, style: tray_sid }) { mut v =>
+        for i in 0..labels.len() {
+            let on = i == sel
+            let bg = if on { p.accent } else { p.selected }
+            let fg = if on { p.on_accent } else { p.text }
+            let (hover_bg, pressed_bg) = reduikit.hover_pair(bg, fg)
+            v.col(labels[i], ui.Box { w: .Hug, h: .Hug }) { mut v =>
+                let key_sid = v.style(ui.Style {
+                    font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center)
+                    bg: .Some(bg)
+                    hover_bg: hover_bg
+                    pressed_bg: pressed_bg
+                    color: .Some(fg)
+                    radii: .Some(reduikit.drop(17.0))
+                    pad: ui.Insets.xy(if on { 22.0 } else { 15.0 }, reduikit.mid(if on { 62.0 } else { 42.0 }, 14.0))
+                    focus_for: v.scope_id().child("hit")
+                    animate: true
+                })
+                v.button_box("hit", labels[i], .Hug, .Fixed { pt: if on { 62.0 } else { 42.0 } }, key_sid, pick(i))
+                v.spring_size()
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+    }
+}

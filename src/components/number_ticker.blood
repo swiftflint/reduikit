@@ -1,0 +1,39 @@
+/// A large number where every digit stands on a column as tall as the digit itself.
+/// Columns change colour at each thousand, so long numbers stay easy to read.
+namespace reduikit.components
+
+pub fn number_ticker<Msg>(mut v: ui.View<Msg>, key: str, value: u64, label: str, p: reduikit.Palette) {
+    let text: str = "${value}"
+    let n = text.len()
+    let room: f32 = if v.width() > 64.0 { v.width() - 64.0 } else { 480.0 }
+    let col_w = std.num.clamp<f32>(room / n.to_f32() - 4.0, 9.0, 36.0)
+    let digit_sid = v.style(ui.Style {
+        font: ui.Font.aligned(col_w * 1.25, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(p.text)
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 10.0 }) { mut v =>
+        v.describe(0u8, if label == "" { "${value}" } else { "${label}: ${value}" })
+        v.row("digits", ui.Box { w: .Hug, h: .Hug, gap: 3.0, align: .End }) { mut v =>
+            v.decorative()
+            for i in 0..n {
+                let left = n - 1u64 - i
+                let digit = text.byte(i).to_u64() - 48u64
+                let group = left / 3u64
+                let ink = if group % 3u64 == 0u64 { p.accent } else if group % 3u64 == 1u64 { p.spark } else { p.cool }
+                let column_sid = v.style(ui.Style {
+                    bg: .Some(ink)
+                    radii: .Some(reduikit.drop(col_w * 0.28))
+                    animate: true
+                })
+                v.col("d${left}", ui.Box { w: .Fixed { pt: col_w }, h: .Hug, gap: 2.0 }) { mut v =>
+                    v.text_box("n", "${digit}", .Fill, .Hug, digit_sid)
+                    v.rect("column", ui.Box { w: .Fill, h: .Fixed { pt: 6.0 + digit.to_f32() * 4.0 }, style: column_sid })
+                    v.spring_size()
+                }
+                if left > 0u64 && left % 3u64 == 0u64 { v.spacer("group${left}", .Fixed { pt: col_w * 0.2 }, .Fixed { pt: 1.0 }) }
+            }
+        }
+        if label != "" { v.text("label", label, v.style(reduikit.ink(14.0, ui.FACE_MEDIUM, p.muted))) }
+    }
+}

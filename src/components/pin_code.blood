@@ -1,0 +1,25 @@
+/// Boxes for a one-time code. The caller owns the digits.
+namespace reduikit.components
+
+pub fn pin_code<Msg>(mut v: ui.View<Msg>, key: str, digits: [str], length: u64, invalid: bool, p: reduikit.Palette, focus: |u64| -> Msg) {
+    let n = std.num.clamp<u64>(length, 1u64, 12u64)
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 8.0 }) { mut v =>
+        for i in 0..n {
+            let filled = i < digits.len()
+            let active = i == digits.len()
+            let sid = v.style(ui.Style {
+                bg: .Some(if filled { p.selected } else { p.sunken })
+                hover_bg: .Some(p.selected)
+                border: .Some(if invalid { p.danger } else if active { p.accent } else { p.border })
+                border_w: if active || invalid { 2.0 } else { p.border_w }
+                color: .Some(if invalid { p.danger } else { p.text })
+                radii: .Some(reduikit.drop(13.0))
+                font: ui.Font.aligned(22.0, ui.FACE_SEMIBOLD, .Center)
+                pad: ui.Insets.xy(0.0, reduikit.mid(56.0, 22.0))
+                animate: true
+            })
+            v.button_box("d${i}", if filled { digits[i] } else { "" }, .Fixed { pt: 46.0 }, .Fixed { pt: 56.0 }, sid, focus(i))
+            v.describe(ui.SELECTABLE, "Digit ${i + 1u64} of ${n}")
+        }
+    }
+}

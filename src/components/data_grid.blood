@@ -1,0 +1,1927 @@
+/// A controlled, scrollable data grid for ordinary application tables.
+namespace reduikit.components
+
+@derive(Copy, Eq)
+pub enum DataGridSort {
+    None
+    Asc
+    Desc
+}
+
+@derive(Copy, Eq)
+pub enum DataGridSelection {
+    None
+    Single
+    Multiple
+}
+
+@derive(Copy, Eq)
+pub enum DataGridFilterOp {
+    Contains
+    Equals
+    NotEquals
+    StartsWith
+    EndsWith
+    GreaterThan
+    GreaterThanOrEqual
+    LessThan
+    LessThanOrEqual
+    Before
+    After
+    InRange
+    NotInRange
+    IsTrue
+    IsFalse
+    IsEmpty
+    NotEmpty
+    InSet
+    NotInSet
+}
+
+@derive(Copy, Eq)
+pub enum DataGridFilterJoin {
+    All
+    Any
+}
+
+@derive(Copy, Eq)
+pub enum DataGridFilterKind {
+    Text
+    Number
+    Date
+    Set
+    Boolean
+}
+
+pub struct DataGridFilterSpec {
+    pub column: u64
+    pub op: DataGridFilterOp = .Contains
+    pub text: str = ""
+    pub text_to: str = ""
+    pub values: Vec<str> = []
+}
+
+@derive(Copy, Eq)
+pub enum DataGridPanel {
+    None
+    Filters
+    Columns
+}
+
+@derive(Copy, Eq)
+pub enum DataGridPin {
+    None
+    Left
+    Right
+}
+
+@derive(Copy, Eq)
+pub enum DataGridFormat {
+    Auto
+    Plain
+    Currency
+    Percent
+    Boolean
+}
+
+@derive(Copy, Eq)
+pub enum DataGridEditor {
+    Auto
+    Text
+    Number
+    Boolean
+    Date
+    Select
+}
+
+@derive(Eq)
+pub enum DataGridValue {
+    Text { value: str }
+    Integer { value: i64 }
+    Number { value: f64 }
+    Boolean { value: bool }
+    Date { value: str }
+    Empty
+}
+
+pub struct DataGridColumn {
+    pub id: str
+    pub label: str
+    pub width: f32 = 148.0
+    pub min_width: f32 = 72.0
+    pub sortable: bool = true
+    pub filterable: bool = true
+    pub filter_kind: DataGridFilterKind = .Text
+    pub editable: bool = false
+    pub resizable: bool = true
+    pub movable: bool = true
+    pub pin: DataGridPin = .None
+    pub format: DataGridFormat = .Auto
+    pub editor: DataGridEditor = .Auto
+    pub options: Vec<str> = []
+}
+
+pub struct DataGridRow {
+    pub id: str
+    pub selectable: bool = true
+    pub cells: Vec<DataGridValue> = []
+}
+
+pub struct DataGridState {
+    pub sort_column: u64 = 0u64
+    pub sort: DataGridSort = .None
+    pub query: str = ""
+    pub filters: Vec<str> = []
+    pub filter_specs: Vec<DataGridFilterSpec> = []
+    pub filter_join: DataGridFilterJoin = .All
+    pub panel: DataGridPanel = .None
+    pub page: u64 = 0u64
+    pub page_size: u64 = 25u64
+    pub selected: Vec<str> = []
+    pub order: Vec<u64> = []
+    pub widths: Vec<f32> = []
+    pub pins: Vec<DataGridPin> = []
+    pub hidden: Vec<bool> = []
+    pub selection: DataGridSelection = .Multiple
+    pub focus_row: str = ""
+    pub focus_column: u64 = 0u64
+    pub edit_row: str = ""
+    pub edit_column: u64 = 0u64
+    pub edit_text: str = ""
+    pub edit_error: str = ""
+    pub row_height: f32 = 36.0
+    pub resized_rows: Vec<str> = []
+    pub row_heights: Vec<f32> = []
+}
+
+@derive(Eq)
+pub enum DataGridAction {
+    Sort { column: u64 }
+    Query { text: str }
+    Filter { column: u64, text: str }
+    SetFilter { column: u64, op: DataGridFilterOp, text: str }
+    AddFilter { column: u64, op: DataGridFilterOp, text: str }
+    SetRangeFilter { column: u64, op: DataGridFilterOp, from: str, to: str }
+    SetFilterValues { column: u64, values: Vec<str>, include: bool }
+    ClearColumnFilter { column: u64 }
+    RemoveFilter { at: u64 }
+    SetFilterJoin { join: DataGridFilterJoin }
+    ClearFilters
+    Page { page: u64 }
+    PageSize { size: u64 }
+    Select { row_id: str, additive: bool }
+    SelectPage
+    ClearSelection
+    Focus { row_id: str, column: u64 }
+    Edit { row_id: str, column: u64 }
+    EditText { text: str }
+    EditError { message: str }
+    CommitEdit
+    CancelEdit
+    Resize { column: u64, width: f32 }
+    ResizeRow { row_id: str, height: f32 }
+    AutoSize { column: u64 }
+    Move { column: u64, before: u64 }
+    Pin { column: u64, pin: DataGridPin }
+    ToggleColumn { column: u64 }
+    ShowAllColumns
+    OpenPanel { panel: DataGridPanel }
+    ClosePanel
+    Export
+}
+
+priv fn contains_string(items: Vec<str>, wanted: str) -> bool {
+    for item in items {
+        if item == wanted { return true }
+    }
+    false
+}
+
+priv fn remove_string(mut items: Vec<str>, wanted: str) {
+    let at = 0u64
+    while at < items.len() {
+        if items[at] == wanted {
+            let _ = items.remove(at) ?? ""
+            return
+        }
+        at += 1u64
+    }
+}
+
+priv fn grid_value_at(row: DataGridRow, column: u64) -> DataGridValue {
+    row.cells.get_cloned(column) ?? .Empty
+}
+
+priv fn grid_column_filter(state: DataGridState, column: u64) -> str {
+    if column < state.filters.len() { state.filters[column].clone() } else { "" }
+}
+
+priv fn grid_column_filter_spec(state: DataGridState, column: u64) -> DataGridFilterSpec {
+    for spec in state.filter_specs {
+        if spec.column == column { return spec.clone() }
+    }
+    DataGridFilterSpec { column }
+}
+
+priv fn grid_column_pin(column: DataGridColumn, state: DataGridState, at: u64) -> DataGridPin {
+    if at < state.pins.len() { state.pins[at] } else { column.pin }
+}
+
+priv fn grid_column_hidden(state: DataGridState, at: u64) -> bool {
+    if at < state.hidden.len() { state.hidden[at] } else { false }
+}
+
+pub fn DataGridValue.text(cell: DataGridValue) -> str {
+    match cell {
+        .Text { value } => value.clone()
+        .Integer { value } => "${value}"
+        .Number { value } => "${value}"
+        .Boolean { value } => if value { "true" } else { "false" }
+        .Date { value } => value.clone()
+        .Empty => ""
+    }
+}
+
+pub fn data_grid_formatted_value(cell: DataGridValue, format: DataGridFormat) -> str {
+    match format {
+        .Auto | .Plain => cell.text()
+        .Currency => match cell {
+            .Integer { value } => {
+                let formatted = "$"
+                formatted.push("${value}")
+                formatted
+            }
+            .Number { value } => {
+                let formatted = "$"
+                formatted.push("${value}")
+                formatted
+            }
+            _ => cell.text()
+        }
+        .Percent => match cell {
+            .Integer { value } => "${value}%"
+            .Number { value } => "${value}%"
+            _ => cell.text()
+        }
+        .Boolean => match cell {
+            .Boolean { value } => if value { "Yes" } else { "No" }
+            _ => cell.text()
+        }
+    }
+}
+
+priv fn grid_iso_date_is_valid(text: str) -> bool {
+    if text.len() != 10u64 || text.byte(4u64) != 45u8 || text.byte(7u64) != 45u8 {
+        return false
+    }
+    for i in 0..text.len() {
+        if i == 4u64 || i == 7u64 { continue }
+        let b = text.byte(i)
+        if b < 48u8 || b > 57u8 { return false }
+    }
+    true
+}
+
+pub fn data_grid_value_from_text(previous: DataGridValue, text: str) -> Option<DataGridValue> {
+    match previous {
+        .Text { value: _ } => .Some(.Text { value: text.clone() })
+        .Integer { value: _ } => {
+            try {
+                .Some(.Integer { value: std.num.parse_i64(text)? })
+            } catch {
+                std.Malformed { .. } | std.Overflow { .. } => .None
+            }
+        }
+        .Number { value: _ } => {
+            try {
+                let value = std.num.parse_f64(text)?
+                if std.f64.is_finite(value) { .Some(.Number { value }) } else { .None }
+            } catch {
+                std.Malformed { .. } => .None
+            }
+        }
+        .Boolean { value: _ } => {
+            if text == "true" { .Some(.Boolean { value: true }) }
+            else if text == "false" { .Some(.Boolean { value: false }) }
+            else { .None }
+        }
+        .Date { value: _ } => {
+            if grid_iso_date_is_valid(text) {
+                .Some(.Date { value: text.clone() })
+            } else {
+                .None
+            }
+        }
+        .Empty => if text.is_empty() {
+            .Some(.Empty)
+        } else {
+            .Some(.Text { value: text.clone() })
+        }
+    }
+}
+
+pub fn data_grid_edit_value(
+    column: DataGridColumn,
+    previous: DataGridValue,
+    text: str,
+) -> Option<DataGridValue> {
+    if column.editor is .Select {
+        let allowed = false
+        for option in column.options {
+            if option == text { allowed = true }
+        }
+        if !allowed { return .None }
+    }
+    data_grid_value_from_text(previous, text)
+}
+
+priv fn grid_effective_editor(
+    column: DataGridColumn,
+    value: DataGridValue,
+) -> DataGridEditor {
+    if !(column.editor is .Auto) { return column.editor }
+    match value {
+        .Integer { .. } | .Number { .. } => .Number
+        .Boolean { .. } => .Boolean
+        .Date { .. } => .Date
+        .Text { .. } | .Empty => .Text
+    }
+}
+
+priv fn grid_display_columns(
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> Vec<u64> {
+    let displayed: Vec<u64> = []
+    for pin in [DataGridPin.Left, DataGridPin.None, DataGridPin.Right] {
+        for column in state.order {
+            if column < columns.len()
+                && !grid_column_hidden(state, column)
+                && grid_column_pin(columns[column], state, column) == pin
+            {
+                displayed.push(column)
+            }
+        }
+    }
+    displayed
+}
+
+priv fn grid_value_cmp(left: DataGridValue, right: DataGridValue) -> Ordering {
+    match (left, right) {
+        (.Integer { value: a }, .Integer { value: b }) => a.cmp(b)
+        (.Number { value: a }, .Number { value: b }) => a.cmp(b)
+        (.Boolean { value: a }, .Boolean { value: b }) => a.cmp(b)
+        (.Date { value: a }, .Date { value: b }) => a.cmp(b)
+        (.Text { value: a }, .Text { value: b }) => a.cmp(b)
+        _ => left.text().cmp(right.text())
+    }
+}
+
+priv fn grid_row_matches(row: DataGridRow, columns: [DataGridColumn], state: DataGridState) -> bool {
+    if !state.query.is_empty() {
+        let found = for column_at in 0..columns.len() {
+            if grid_value_at(row, column_at).text().contains(state.query) { break true }
+        } else {
+            false
+        }
+        if !found { return false }
+    }
+    let active = false
+    let any_match = false
+    for spec in state.filter_specs {
+        if spec.column >= columns.len() { continue }
+        let filter = spec.text
+        let boolean = spec.op is .IsTrue || spec.op is .IsFalse
+        let empty = spec.op is .IsEmpty || spec.op is .NotEmpty
+        let set = spec.op is .InSet || spec.op is .NotInSet
+        let range = spec.op is .InRange || spec.op is .NotInRange
+        if filter.is_empty() && !boolean && !empty
+            && (!set || spec.values.len() == 0u64)
+            && (!range || spec.text_to.is_empty())
+        {
+            continue
+        }
+        active = true
+        let value = grid_value_at(row, spec.column).text()
+        let matches = match spec.op {
+            .Contains => value.contains(filter)
+            .Equals => value == filter
+            .NotEquals => value != filter
+            .StartsWith => value.starts_with(filter)
+            .EndsWith => value.ends_with(filter)
+            .GreaterThan => grid_numeric_compare(value, filter) is .Greater
+            .GreaterThanOrEqual => !(grid_numeric_compare(value, filter) is .Less)
+            .LessThan => grid_numeric_compare(value, filter) is .Less
+            .LessThanOrEqual => !(grid_numeric_compare(value, filter) is .Greater)
+            .Before => grid_filter_compare(value, filter) is .Less
+            .After => grid_filter_compare(value, filter) is .Greater
+            .InRange => !(grid_filter_compare(value, filter) is .Less)
+                && !(grid_filter_compare(value, spec.text_to) is .Greater)
+            .NotInRange => grid_filter_compare(value, filter) is .Less
+                || grid_filter_compare(value, spec.text_to) is .Greater
+            .IsTrue => value == "true"
+            .IsFalse => value == "false"
+            .IsEmpty => value.is_empty()
+            .NotEmpty => !value.is_empty()
+            .InSet => contains_string(spec.values, value)
+            .NotInSet => !contains_string(spec.values, value)
+        }
+        if matches { any_match = true }
+        else if state.filter_join is .All { return false }
+    }
+    if state.filter_join is .Any && active { any_match } else { true }
+}
+
+priv fn grid_numeric_compare(left: str, right: str) -> Ordering {
+    try {
+        std.num.parse_f64(left)?.cmp(std.num.parse_f64(right)?)
+    } catch {
+        std.Malformed { .. } => .Equal
+    }
+}
+
+priv fn grid_filter_compare(left: str, right: str) -> Ordering {
+    try {
+        std.num.parse_f64(left)?.cmp(std.num.parse_f64(right)?)
+    } catch {
+        std.Malformed { .. } => left.cmp(right)
+    }
+}
+
+pub fn data_grid_visible_rows(
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> Vec<DataGridRow> {
+    let indices: Vec<u64> = []
+    for i in 0..rows.len() {
+        if grid_row_matches(rows[i], columns, state) { indices.push(i) }
+    }
+    if !(state.sort is .None)
+        && state.sort_column < columns.len()
+        && columns[state.sort_column].sortable
+    {
+        let i = 1u64
+        while i < indices.len() {
+            let j = i
+            while j > 0u64 {
+                let left = grid_value_at(rows[indices[j - 1u64]], state.sort_column)
+                let right = grid_value_at(rows[indices[j]], state.sort_column)
+                let order = grid_value_cmp(left, right)
+                let swap = if state.sort is .Asc { order is .Greater } else { order is .Less }
+                if !swap { break }
+                indices.swap(j - 1u64, j)
+                j -= 1u64
+            }
+            i += 1u64
+        }
+    }
+    let visible: Vec<DataGridRow> = []
+    for index in indices { visible.push(rows[index].clone()) }
+    visible
+}
+
+pub fn data_grid_page_rows(
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> Vec<DataGridRow> {
+    let visible = data_grid_visible_rows(rows, columns, state)
+    let size = if state.page_size == 0u64 { 25u64 } else { state.page_size }
+    let start = state.page.saturating_mul(size)
+    let first = if start >= visible.len() { visible.len() } else { start }
+    let last = std.num.min<u64>(first + size, visible.len())
+    let page: Vec<DataGridRow> = []
+    for i in first..last { page.push(visible[i].clone()) }
+    page
+}
+
+pub fn data_grid_state(columns: [DataGridColumn]) -> DataGridState {
+    let state = DataGridState {}
+    for i in 0..columns.len() {
+        state.order.push(i)
+        state.widths.push(columns[i].width)
+        state.pins.push(columns[i].pin)
+        state.hidden.push(false)
+        state.filters.push("")
+        state.filter_specs.push(DataGridFilterSpec { column: i })
+    }
+    state
+}
+
+priv fn normalize_grid_state(mut state: DataGridState, columns: [DataGridColumn]) {
+    while state.filters.len() < columns.len() { state.filters.push("") }
+    while state.widths.len() < columns.len() {
+        state.widths.push(columns[state.widths.len()].width)
+    }
+    while state.hidden.len() < columns.len() { state.hidden.push(false) }
+    while state.pins.len() < columns.len() {
+        state.pins.push(columns[state.pins.len()].pin)
+    }
+    while state.filter_specs.len() < columns.len() {
+        let column = state.filter_specs.len()
+        state.filter_specs.push(DataGridFilterSpec {
+            column
+            text: grid_column_filter(state, column)
+        })
+    }
+    if state.order.len() != columns.len() {
+        state.order.clear()
+        for i in 0..columns.len() { state.order.push(i) }
+    }
+    if state.page_size == 0u64 { state.page_size = 25u64 }
+    if state.sort_column >= columns.len() && columns.len() > 0u64 {
+        state.sort_column = columns.len() - 1u64
+    }
+    if !std.f32.is_finite(state.row_height) || state.row_height < 28.0 {
+        state.row_height = 36.0
+    }
+    while state.row_heights.len() < state.resized_rows.len() {
+        state.row_heights.push(state.row_height)
+    }
+    for i in 0..state.row_heights.len() {
+        if !std.f32.is_finite(state.row_heights[i]) {
+            state.row_heights[i] = state.row_height
+        } else {
+            state.row_heights[i] = std.num.clamp<f32>(state.row_heights[i], 28.0, 96.0)
+        }
+    }
+}
+
+priv fn grid_page_count(
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> u64 {
+    let count = data_grid_visible_rows(rows, columns, state).len()
+    let size = if state.page_size == 0u64 { 25u64 } else { state.page_size }
+    std.num.max<u64>(1u64, (count + size - 1u64) / size)
+}
+
+priv fn grid_row_selectable(rows: Vec<DataGridRow>, row_id: str) -> bool {
+    for row in rows {
+        if row.id == row_id { return row.selectable }
+    }
+    false
+}
+
+pub fn data_grid_apply(
+    state: DataGridState,
+    action: DataGridAction,
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+) -> DataGridState {
+    let next = state.clone()
+    normalize_grid_state(mut next, columns)
+    match action {
+        .Sort { column } => {
+            if column < columns.len() && columns[column].sortable {
+                next.sort = if next.sort_column == column {
+                    match next.sort {
+                        .None => .Asc
+                        .Asc => .Desc
+                        .Desc => .None
+                    }
+                } else {
+                    .Asc
+                }
+                next.sort_column = column
+                next.page = 0u64
+            }
+        }
+        .Query { text } => {
+            next.query = text.clone()
+            next.page = 0u64
+        }
+        .Filter { column, text } => {
+            if column < columns.len() {
+                next.filters[column] = text.clone()
+                for spec in mut next.filter_specs {
+                    if spec.column != column { continue }
+                    spec.op = match columns[column].filter_kind {
+                        .Text => .Contains
+                        .Number => .Equals
+                        .Date => .Equals
+                        .Set => .InSet
+                        .Boolean => if text == "true" { .IsTrue } else { .IsFalse }
+                    }
+                    spec.text = text.clone()
+                    spec.text_to = ""
+                    spec.values.clear()
+                    if columns[column].filter_kind is .Set && !text.is_empty() {
+                        spec.values.push(text.clone())
+                    }
+                    break
+                }
+                next.page = 0u64
+            }
+        }
+        .SetFilter { column, op, text } => {
+            if column < columns.len() {
+                next.filters[column] = text.clone()
+                for spec in mut next.filter_specs {
+                    if spec.column == column {
+                        spec.op = op
+                        spec.text = text.clone()
+                        spec.text_to = ""
+                        spec.values.clear()
+                        break
+                    }
+                }
+                next.page = 0u64
+            }
+        }
+        .AddFilter { column, op, text } => {
+            if column < columns.len() {
+                next.filter_specs.push(DataGridFilterSpec { column, op, text: text.clone() })
+                next.filters[column] = text.clone()
+                next.page = 0u64
+            }
+        }
+        .SetRangeFilter { column, op, from, to } => {
+            if column < columns.len() {
+                for spec in mut next.filter_specs {
+                    if spec.column == column {
+                        spec.op = op
+                        spec.text = from.clone()
+                        spec.text_to = to.clone()
+                        spec.values.clear()
+                        break
+                    }
+                }
+                next.filters[column] = from.clone()
+                next.page = 0u64
+            }
+        }
+        .SetFilterValues { column, values, include } => {
+            if column < columns.len() {
+                for spec in mut next.filter_specs {
+                    if spec.column == column {
+                        spec.op = if include { .InSet } else { .NotInSet }
+                        spec.text = ""
+                        spec.text_to = ""
+                        spec.values = values.clone()
+                        break
+                    }
+                }
+                next.filters[column] = if values.len() > 0u64 { values[0u64].clone() } else { "" }
+                next.page = 0u64
+            }
+        }
+        .ClearColumnFilter { column } => {
+            if column < columns.len() {
+                next.filters[column] = ""
+                for spec in mut next.filter_specs {
+                    if spec.column == column {
+                        spec.op = .Contains
+                        spec.text = ""
+                        spec.text_to = ""
+                        spec.values.clear()
+                    }
+                }
+                next.page = 0u64
+            }
+        }
+        .RemoveFilter { at } => {
+            if at < next.filter_specs.len() {
+                let spec = next.filter_specs[at].clone()
+                if next.filter_specs.len() > columns.len() {
+                    let _ = next.filter_specs.remove(at) ?? DataGridFilterSpec { column: 0u64 }
+                } else {
+                    next.filter_specs[at].op = .Contains
+                    next.filter_specs[at].text = ""
+                    next.filter_specs[at].text_to = ""
+                    next.filter_specs[at].values.clear()
+                }
+                let remaining = false
+                for candidate in next.filter_specs {
+                    if candidate.column == spec.column
+                        && (!candidate.text.is_empty()
+                            || candidate.op is .IsTrue
+                            || candidate.op is .IsFalse
+                            || candidate.op is .IsEmpty
+                            || candidate.op is .NotEmpty
+                            || candidate.values.len() > 0u64)
+                    {
+                        remaining = true
+                    }
+                }
+                if !remaining { next.filters[spec.column] = "" }
+                next.page = 0u64
+            }
+        }
+        .SetFilterJoin { join } => {
+            next.filter_join = join
+            next.page = 0u64
+        }
+        .ClearFilters => {
+            next.query = ""
+            for i in 0..next.filters.len() { next.filters[i] = "" }
+            for spec in mut next.filter_specs {
+                spec.op = .Contains
+                spec.text = ""
+                spec.text_to = ""
+                spec.values.clear()
+            }
+            next.page = 0u64
+        }
+        .Page { page } => {
+            next.page = std.num.min<u64>(page, grid_page_count(rows, columns, next) - 1u64)
+        }
+        .PageSize { size } => {
+            next.page_size = if size == 0u64 { 25u64 } else { size }
+            next.page = 0u64
+        }
+        .Select { row_id, additive } => {
+            if next.selection is .None || !grid_row_selectable(rows, row_id) { return move next }
+            let selected = contains_string(next.selected, row_id)
+            if next.selection is .Single {
+                let keep_selected = selected && next.selected.len() > 1u64
+                next.selected.clear()
+                if !selected || keep_selected { next.selected.push(row_id.clone()) }
+            } else if selected {
+                remove_string(mut next.selected, row_id)
+            } else if additive {
+                next.selected.push(row_id.clone())
+            } else {
+                next.selected.clear()
+                next.selected.push(row_id.clone())
+            }
+        }
+        .SelectPage => {
+            if next.selection is .None { return move next }
+            let page = data_grid_page_rows(rows, columns, next)
+            if next.selection is .Single {
+                for row in page {
+                    if row.selectable {
+                        next.selected.clear()
+                        next.selected.push(row.id.clone())
+                        break
+                    }
+                }
+                return move next
+            }
+            let all_selected = true
+            for row in page {
+                if row.selectable && !contains_string(next.selected, row.id) {
+                    all_selected = false
+                }
+            }
+            for row in page {
+                if !row.selectable { continue }
+                if all_selected {
+                    remove_string(mut next.selected, row.id)
+                } else if !contains_string(next.selected, row.id) {
+                    next.selected.push(row.id.clone())
+                }
+            }
+        }
+        .ClearSelection => next.selected.clear()
+        .Focus { row_id, column } => {
+            next.focus_row = row_id.clone()
+            next.focus_column = if column < columns.len() { column } else { 0u64 }
+        }
+        .Edit { row_id, column } => {
+            if column < columns.len() && columns[column].editable {
+                let text = ""
+                for row in rows {
+                    if row.id == row_id {
+                        text = grid_value_at(row, column).text()
+                        break
+                    }
+                }
+                next.edit_row = row_id.clone()
+                next.edit_column = column
+                next.edit_text = text
+                next.edit_error = ""
+            }
+        }
+        .EditText { text } => {
+            next.edit_text = text.clone()
+            next.edit_error = ""
+        }
+        .EditError { message } => next.edit_error = message.clone()
+        .CommitEdit | .CancelEdit => {
+            next.edit_row = ""
+            next.edit_text = ""
+            next.edit_error = ""
+        }
+        .Resize { column, width } => {
+            if column < columns.len() && columns[column].resizable {
+                let floor = if std.f32.is_finite(columns[column].min_width)
+                    && columns[column].min_width > 0.0
+                { std.num.max<f32>(96.0, columns[column].min_width) } else { 96.0 }
+                next.widths[column] = if std.f32.is_finite(width) {
+                    std.num.max<f32>(floor, width)
+                } else {
+                    columns[column].width
+                }
+            }
+        }
+        .ResizeRow { row_id, height } => {
+            let row_exists = false
+            for row in rows {
+                if row.id == row_id { row_exists = true }
+            }
+            if row_exists {
+                let resized = std.num.clamp<f32>(
+                    if std.f32.is_finite(height) { height } else { next.row_height },
+                    28.0,
+                    96.0,
+                )
+                let at = next.resized_rows.len()
+                for i in 0..next.resized_rows.len() {
+                    if next.resized_rows[i] == row_id { at = i }
+                }
+                if at < next.row_heights.len() {
+                    next.row_heights[at] = resized
+                } else {
+                    next.resized_rows.push(row_id.clone())
+                    next.row_heights.push(resized)
+                }
+            }
+        }
+        .AutoSize { column } => {
+            if column < columns.len() && columns[column].resizable {
+                let content = columns[column].label.len()
+                for row in rows {
+                    let length = grid_value_at(row, column).text().len()
+                    if length > content { content = length }
+                }
+                let floor = if std.f32.is_finite(columns[column].min_width)
+                    && columns[column].min_width > 0.0
+                { columns[column].min_width } else { 72.0 }
+                next.widths[column] = std.num.max<f32>(floor, content.to_f32() * 7.25 + 24.0)
+            }
+        }
+        .Move { column, before } => {
+            if column < columns.len()
+                && before <= columns.len()
+                && column != before
+                && columns[column].movable
+            {
+                let at = columns.len()
+                let target = next.order.len()
+                for i in 0..next.order.len() {
+                    if next.order[i] == column { at = i }
+                    if before < columns.len() && next.order[i] == before { target = i }
+                }
+                if at < next.order.len() {
+                    let moved = next.order.remove(at) ?? column
+                    if at < target { target -= 1u64 }
+                    let _ = next.order.insert(target, moved) ?? ()
+                }
+            }
+        }
+        .Pin { column, pin } => {
+            if column < columns.len() { next.pins[column] = pin }
+        }
+        .ToggleColumn { column } => {
+            if column < columns.len() { next.hidden[column] = !next.hidden[column] }
+        }
+        .ShowAllColumns => {
+            for i in 0..next.hidden.len() { next.hidden[i] = false }
+        }
+        .OpenPanel { panel } => next.panel = panel
+        .ClosePanel => next.panel = .None
+        .Export => {}
+    }
+    normalize_grid_state(mut next, columns)
+    let pages = grid_page_count(rows, columns, next)
+    if next.page >= pages { next.page = pages - 1u64 }
+    move next
+}
+
+priv fn csv_text(text: str) -> str {
+    let safe = if text.starts_with("=")
+        || text.starts_with("+")
+        || text.starts_with("-")
+        || text.starts_with("@")
+    { "'${text}" } else { text.clone() }
+    "\"${safe.replace("\"", "\"\"")}\""
+}
+
+pub fn data_grid_csv(
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> str {
+    let normalized = state.clone()
+    normalize_grid_state(mut normalized, columns)
+    let output = ""
+    let first = true
+    for column in normalized.order {
+        if column >= columns.len() || normalized.hidden[column] { continue }
+        if !first { output.push(",") }
+        output.push(csv_text(columns[column].label))
+        first = false
+    }
+    output.push("\n")
+    for row in data_grid_page_rows(rows, columns, normalized) {
+        first = true
+        for column in normalized.order {
+            if column >= columns.len() || normalized.hidden[column] { continue }
+            if !first { output.push(",") }
+            output.push(csv_text(data_grid_formatted_value(
+                grid_value_at(row, column),
+                columns[column].format,
+            )))
+            first = false
+        }
+        output.push("\n")
+    }
+    output
+}
+
+priv fn grid_column_width(
+    column: DataGridColumn,
+    state: DataGridState,
+    at: u64,
+) -> f32 {
+    let preferred = if at < state.widths.len()
+        && std.f32.is_finite(state.widths[at])
+        && state.widths[at] > 0.0
+    { state.widths[at] } else { column.width }
+    let label_floor = column.label.len().to_f32() * 6.5 + 52.0
+    std.num.max<f32>(
+        preferred,
+        if std.f32.is_finite(column.min_width) {
+            std.num.max<f32>(96.0, std.num.max<f32>(label_floor, column.min_width))
+        } else {
+            std.num.max<f32>(96.0, label_floor)
+        },
+    )
+}
+
+priv struct GridLayout {
+    scale: f32 = 1.0
+    extra: f32 = 0.0
+}
+
+priv fn grid_layout(
+    columns: [DataGridColumn],
+    state: DataGridState,
+    viewport_width: f32,
+) -> GridLayout {
+    let count = 0u64
+    let total = 0.0
+    for column in grid_display_columns(columns, state) {
+        if column >= columns.len() || state.hidden[column] { continue }
+        total += grid_column_width(columns[column], state, column)
+        count += 1u64
+    }
+    if count == 0u64 { return GridLayout {} }
+    let available = std.num.max<f32>(0.0, viewport_width - 34.0)
+    if total <= available {
+        GridLayout { extra: (available - total) / count.to_f32() }
+    } else if viewport_width <= 560.0 {
+        GridLayout { scale: available / total }
+    } else {
+        GridLayout {}
+    }
+}
+
+priv fn grid_render_column_width(
+    column: DataGridColumn,
+    state: DataGridState,
+    at: u64,
+    layout: GridLayout,
+) -> f32 {
+    grid_column_width(column, state, at) * layout.scale + layout.extra
+}
+
+priv fn grid_render_row_height(state: DataGridState, row_id: str) -> f32 {
+    for i in 0..state.resized_rows.len() {
+        if i < state.row_heights.len() && state.resized_rows[i] == row_id {
+            return std.num.clamp<f32>(state.row_heights[i], 28.0, 96.0)
+        }
+    }
+    state.row_height
+}
+
+priv fn grid_button<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    enabled: bool,
+    p: reduikit.Palette,
+    move msg: Msg,
+) {
+    let sid = v.style(ui.Style {
+        bg: .Some(if enabled { p.selected } else { p.raised })
+        hover_bg: if enabled { reduikit.hover_pair(p.selected, p.text).0 } else { .None }
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+        color: .Some(if enabled { p.text } else { p.faint })
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(13.0, 5.0)
+    })
+    if enabled {
+        v.button_box(key, label, .Hug, .Fixed { pt: 32.0 }, sid, move msg)
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, style: sid }) { mut v =>
+            v.text("label", label, v.style(reduikit.ink(13.0, ui.FACE_SEMIBOLD, p.faint)))
+        }
+        v.describe(ui.DISABLED, "")
+    }
+}
+
+priv fn grid_primary_filter_op(
+    kind: DataGridFilterKind,
+    op: DataGridFilterOp,
+) -> DataGridFilterOp {
+    match kind {
+        .Text => if op is .Contains || op is .Equals || op is .NotEquals
+            || op is .StartsWith || op is .EndsWith
+        { op } else { .Contains }
+        .Number => if op is .Equals || op is .NotEquals
+            || op is .GreaterThan || op is .GreaterThanOrEqual
+            || op is .LessThan || op is .LessThanOrEqual
+        { op } else { .Equals }
+        .Date => if op is .Equals || op is .NotEquals || op is .Before || op is .After
+        { op } else { .Equals }
+        .Set => if op is .InSet || op is .NotInSet { op } else { .InSet }
+        .Boolean => if op is .IsTrue || op is .IsFalse { op } else { .IsTrue }
+    }
+}
+
+priv fn grid_filter_values(rows: Vec<DataGridRow>, column: u64) -> Vec<str> {
+    let values: Vec<str> = []
+    for row in rows {
+        if column >= row.cells.len() { continue }
+        let value = grid_value_at(row, column).text()
+        if !value.is_empty() && !contains_string(values, value) { values.push(value) }
+    }
+    values
+}
+
+priv fn grid_draw_filter_panel<Msg>(
+    mut v: ui.View<Msg>,
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+    p: reduikit.Palette,
+    on_action: |DataGridAction| -> Msg,
+) {
+    let field_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+        color: .Some(p.text)
+        font: ui.Font.sized(13.0, ui.FACE_REGULAR)
+        pad: ui.Insets.xy(11.0, 5.0)
+    })
+    let section_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(16.0))
+        pad: ui.Insets.all(14.0)
+    })
+    let label_sid = v.style(ui.Style {
+        color: .Some(p.text)
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD)
+    })
+    v.text("filter-panel-copy", "Rows update as you type.", label_sid)
+    v.row("join", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+        grid_button(mut v, "all", "Match all", true, p,
+            on_action(.SetFilterJoin { join: .All }))
+        grid_button(mut v, "any", "Match any", true, p,
+            on_action(.SetFilterJoin { join: .Any }))
+    }
+    v.col("filter-sections", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+        for column in state.order {
+            if column >= columns.len() || !columns[column].filterable { continue }
+            let def = columns[column]
+            let spec = grid_column_filter_spec(state, column)
+            v.col_ix(column, ui.Box {
+                w: .Fill
+                h: .Hug
+                gap: 6.0
+                align: .Start
+                style: section_sid
+            }) { mut v =>
+                v.text("label", def.label, label_sid)
+                match def.filter_kind {
+                    .Text => {
+                        let op = grid_primary_filter_op(.Text, spec.op)
+                        v.field(
+                            "value",
+                            "Filter ${def.label}",
+                            spec.text.clone(),
+                            ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: field_sid },
+                            |move text| on_action(.SetFilter { column, op, text }),
+                        )
+                        v.row("operators", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(mut v, "contains", "Contains", true, p,
+                                on_action(.SetFilter { column, op: .Contains, text: spec.text.clone() }))
+                            grid_button(mut v, "equals", "Equals", true, p,
+                                on_action(.SetFilter { column, op: .Equals, text: spec.text.clone() }))
+                            grid_button(mut v, "not-equals", "Not", true, p,
+                                on_action(.SetFilter { column, op: .NotEquals, text: spec.text.clone() }))
+                        }
+                    }
+                    .Number => {
+                        let op = grid_primary_filter_op(.Number, spec.op)
+                        v.row("range-fields", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }) { mut v =>
+                            v.field(
+                                "from",
+                                "Minimum ${def.label}",
+                                spec.text.clone(),
+                                ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: field_sid },
+                                |move text| on_action(.SetFilter { column, op, text }),
+                            )
+                            v.field(
+                                "to",
+                                "Maximum ${def.label}",
+                                spec.text_to.clone(),
+                                ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: field_sid },
+                                |move text| on_action(.SetRangeFilter {
+                                    column
+                                    op: .InRange
+                                    from: spec.text.clone()
+                                    to: text
+                                }),
+                            )
+                        }
+                        grid_button(mut v, "range", "Between", true, p,
+                            on_action(.SetRangeFilter {
+                                column
+                                op: .InRange
+                                from: spec.text.clone()
+                                to: spec.text_to.clone()
+                            }))
+                    }
+                    .Date => {
+                        let op = grid_primary_filter_op(.Date, spec.op)
+                        v.field(
+                            "value",
+                            "Filter ${def.label}",
+                            spec.text.clone(),
+                            ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: field_sid },
+                            |move text| on_action(.SetFilter { column, op, text }),
+                        )
+                        v.row("operators", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(mut v, "before", "Before", true, p,
+                                on_action(.SetFilter { column, op: .Before, text: spec.text.clone() }))
+                            grid_button(mut v, "after", "After", true, p,
+                                on_action(.SetFilter { column, op: .After, text: spec.text.clone() }))
+                        }
+                    }
+                    .Boolean => {
+                        v.row("operators", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(mut v, "true", "True", true, p,
+                                on_action(.SetFilter { column, op: .IsTrue, text: "true" }))
+                            grid_button(mut v, "false", "False", true, p,
+                                on_action(.SetFilter { column, op: .IsFalse, text: "false" }))
+                        }
+                    }
+                    .Set => {
+                        v.row("values", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            for value in grid_filter_values(rows, column) {
+                                let selected = contains_string(spec.values, value)
+                                let next_values = spec.values.clone()
+                                if selected { remove_string(mut next_values, value) }
+                                else { next_values.push(value.clone()) }
+                                grid_button(mut v, "value-${value}",
+                                    if selected { "✓ ${value}" } else { value },
+                                    true, p,
+                                    on_action(.SetFilterValues {
+                                        column
+                                        values: next_values
+                                        include: true
+                                    }))
+                            }
+                        }
+                    }
+                }
+                grid_button(mut v, "clear", "Clear ${def.label}", true, p,
+                    on_action(.ClearColumnFilter { column }))
+            }
+        }
+    }
+}
+
+priv fn grid_draw_panel<Msg>(
+    mut v: ui.View<Msg>,
+    rows: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+    p: reduikit.Palette,
+    on_action: |DataGridAction| -> Msg,
+) {
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(p.overlay)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        shadow_blur: 18.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.42
+        pad: ui.Insets.all(18.0)
+        clip_children: true
+        overlay: true
+        blocks_input: true
+    })
+    let title_sid = v.style(ui.Style {
+        color: .Some(p.text)
+        font: ui.Font.sized(19.0, ui.FACE_SEMIBOLD)
+    })
+    let label_sid = v.style(ui.Style {
+        color: .Some(p.text)
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
+    })
+    v.row("panel-position", ui.Box.fill()) { mut v =>
+        v.spacer("panel-left", .Fill, .Fill)
+        v.col("controls-panel", ui.Box {
+            w: .Fixed { pt: 340.0 }
+            h: .Fill
+            gap: 10.0
+            style: panel_sid
+        }) { mut v =>
+            v.row("panel-title", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center }) { mut v =>
+                v.text(
+                    "title",
+                    if state.panel is .Filters { "Filter columns" } else { "Choose columns" },
+                    title_sid,
+                )
+                v.spacer("title-grow", .Fill, .Fill)
+                grid_button(mut v, "panel-close", "Close", true, p, on_action(.ClosePanel))
+            }
+            if state.panel is .Filters {
+                grid_draw_filter_panel(mut v, rows, columns, state, p, on_action)
+            } else {
+                for i in 0..state.order.len() {
+                    let column = state.order[i]
+                    if column >= columns.len() { continue }
+                    let hidden = grid_column_hidden(state, column)
+                    let pin = grid_column_pin(columns[column], state, column)
+                    v.col_ix(column, ui.Box {
+                        w: .Fill
+                        h: .Hug
+                        align: .Start
+                        gap: 5.0
+                    }) { mut v =>
+                        v.text("column-label", columns[column].label, label_sid)
+                        v.row("column-actions", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(
+                                mut v,
+                                "move-left",
+                                "←",
+                                i > 0u64,
+                                p,
+                                on_action(.Move {
+                                    column
+                                    before: if i == 0u64 { column } else { state.order[i - 1u64] }
+                                }),
+                            )
+                            grid_button(
+                                mut v,
+                                "move-right",
+                                "→",
+                                i + 1u64 < state.order.len(),
+                                p,
+                                on_action(.Move {
+                                    column
+                                    before: if i + 2u64 < state.order.len() {
+                                        state.order[i + 2u64]
+                                    } else {
+                                        state.order.len()
+                                    }
+                                }),
+                            )
+                            grid_button(mut v, "pin-left", "Pin left", !(pin is .Left), p,
+                                on_action(.Pin { column, pin: .Left }))
+                            grid_button(mut v, "pin-right", "Pin right", !(pin is .Right), p,
+                                on_action(.Pin { column, pin: .Right }))
+                            grid_button(mut v, "unpin", "Unpin", !(pin is .None), p,
+                                on_action(.Pin { column, pin: .None }))
+                        }
+                        v.row("column-secondary", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(mut v, "auto-size", "Auto-size", columns[column].resizable, p,
+                                on_action(.AutoSize { column }))
+                            grid_button(
+                                mut v,
+                                "visibility",
+                                if hidden { "Show" } else { "Hide" },
+                                true,
+                                p,
+                                on_action(.ToggleColumn { column }),
+                            )
+                        }
+                    }
+                }
+                grid_button(mut v, "show-all", "Show all columns", true, p,
+                    on_action(.ShowAllColumns))
+            }
+        }
+    }
+    v.on_key(ui.KeyIn.Escape, ui.Mods {}, on_action(.ClosePanel))
+}
+
+priv fn grid_draw_header<Msg>(
+    mut v: ui.View<Msg>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+    layout: GridLayout,
+    p: reduikit.Palette,
+    on_action: |DataGridAction| -> Msg,
+) {
+    let label_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.selected)
+        font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+        pad: ui.Insets.xy(8.0, 4.0)
+        radii: .Some(reduikit.drop(9.0))
+    })
+    let field_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(9.0))
+        color: .Some(p.text)
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR)
+        pad: ui.Insets.xy(8.0, 3.0)
+    })
+    let cell_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+    })
+    for column in grid_display_columns(columns, state) {
+        if column >= columns.len() || state.hidden[column] { continue }
+        let def = columns[column]
+        let width = grid_render_column_width(def, state, column, layout)
+        v.col_ix(column, ui.Box {
+            w: .Fixed { pt: width }
+            h: .Fixed { pt: 64.0 }
+            pad: ui.Insets.xy(3.0, 4.0)
+            style: cell_sid
+        }) { mut v =>
+            let marker = if state.sort_column == column {
+                match state.sort {
+                    .Asc => " ↑"
+                    .Desc => " ↓"
+                    .None => ""
+                }
+            } else {
+                ""
+            }
+            v.row("title", ui.Box { h: .Fixed { pt: 28.0 }, align: .Center }) { mut v =>
+                v.button_box(
+                    "sort",
+                    "${def.label}${marker}",
+                    .Fill,
+                    .Fill,
+                    label_sid,
+                    on_action(.Sort { column }),
+                )
+                if def.movable {
+                    let order_at = 0u64
+                    for i in 0..state.order.len() {
+                        if state.order[i] == column { order_at = i }
+                    }
+                    v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+                        if ev.kind is .End && std.f32.abs(ev.dx) > width * 0.35 {
+                            let before = if ev.dx < 0.0 && order_at > 0u64 {
+                                state.order[order_at - 1u64]
+                            } else if ev.dx > 0.0 && order_at + 1u64 < state.order.len() {
+                                state.order[std.num.min<u64>(
+                                    order_at + 2u64,
+                                    state.order.len() - 1u64,
+                                )]
+                            } else if ev.dx > 0.0 {
+                                columns.len()
+                            } else {
+                                column
+                            }
+                            .Some(on_action(.Move { column, before }))
+                        } else {
+                            .None
+                        }
+                    })
+                }
+                if def.resizable {
+                    v.rect("resize", ui.Box {
+                        w: .Fixed { pt: 6.0 }
+                        h: .Fill
+                        style: v.style(ui.Style { bg: .Some(p.selected), radii: .Some(reduikit.drop(3.0)) })
+                    })
+                    v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+                        if ev.kind is .Move || ev.kind is .End {
+                            .Some(on_action(.Resize { column, width: width + ev.dx }))
+                        } else {
+                            .None
+                        }
+                    })
+                    v.on_key(
+                        ui.KeyIn.Left,
+                        ui.Mods {},
+                        on_action(.Resize { column, width: width - 8.0 }),
+                    )
+                    v.on_key(
+                        ui.KeyIn.Right,
+                        ui.Mods {},
+                        on_action(.Resize { column, width: width + 8.0 }),
+                    )
+                    v.describe(ui.SELECTABLE, "Resize ${def.label} column")
+                }
+                v.button_box(
+                    "hide",
+                    "×",
+                    .Fixed { pt: 28.0 },
+                    .Fill,
+                    label_sid,
+                    on_action(.ToggleColumn { column }),
+                )
+            }
+            if def.filterable {
+                v.field(
+                    "filter",
+                    "Filter ${def.label}",
+                    if column < state.filters.len() { state.filters[column].clone() } else { "" },
+                    ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, style: field_sid },
+                    |move text| on_action(.Filter { column, text }),
+                )
+            } else {
+                v.spacer("filter", .Fill, .Fixed { pt: 26.0 })
+            }
+        }
+    }
+}
+
+priv fn grid_draw_row<Msg>(
+    mut v: ui.View<Msg>,
+    row: DataGridRow,
+    row_at: u64,
+    page: Vec<DataGridRow>,
+    columns: [DataGridColumn],
+    state: DataGridState,
+    layout: GridLayout,
+    p: reduikit.Palette,
+    on_action: |DataGridAction| -> Msg,
+) {
+    let selected = contains_string(state.selected, row.id)
+    let row_height = grid_render_row_height(state, row.id)
+    let row_sid = v.style(ui.Style {
+        bg: .Some(if selected { p.accent_soft } else if row_at % 2u64 == 1u64 { p.raised } else { p.surface })
+        hover_bg: .Some(if selected { p.accent_soft } else { p.selected })
+        border: if state.focus_row == row.id { .Some(p.accent) } else { .None }
+        border_w: if state.focus_row == row.id { 2.0 } else { 0.0 }
+        radii: .Some(reduikit.drop(12.0))
+    })
+    let cell_sid = v.style(ui.Style {
+        color: .Some(p.text)
+        font: ui.Font.sized(13.5, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
+        pad: ui.Insets.xy(9.0, 7.0)
+    })
+    // The tick box fills with red, so a chosen row does not rely on its tint alone.
+    let tick_sid = v.style(ui.Style {
+        bg: .Some(if selected { p.accent } else { p.bg })
+        color: .Some(p.on_accent)
+        border: .Some(if selected { p.accent } else { p.border })
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(10.0))
+        font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+    })
+    let edit_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.accent)
+        border_w: 2.0
+        radii: .Some(reduikit.drop(9.0))
+        color: .Some(p.text)
+        font: ui.Font.sized(13.5, ui.FACE_REGULAR)
+        pad: ui.Insets.xy(7.0, 5.0)
+    })
+    v.stack(
+        "row-${row.id}",
+        ui.Box { w: .Fill, h: .Fixed { pt: row_height }, style: row_sid },
+    ) { mut v =>
+        if row.selectable {
+            v.on_click(on_action(.Select { row_id: row.id.clone(), additive: false }))
+        }
+        if row_at > 0u64 {
+            v.on_key(ui.KeyIn.Up, ui.Mods {},
+                on_action(.Focus { row_id: page[row_at - 1u64].id.clone(), column: state.focus_column }))
+        }
+        if row_at + 1u64 < page.len() {
+            v.on_key(ui.KeyIn.Down, ui.Mods {},
+                on_action(.Focus { row_id: page[row_at + 1u64].id.clone(), column: state.focus_column }))
+        }
+        if state.focus_column > 0u64 {
+            v.on_key(ui.KeyIn.Left, ui.Mods {},
+                on_action(.Focus { row_id: row.id.clone(), column: state.focus_column - 1u64 }))
+        }
+        if state.focus_column + 1u64 < columns.len() {
+            v.on_key(ui.KeyIn.Right, ui.Mods {},
+                on_action(.Focus { row_id: row.id.clone(), column: state.focus_column + 1u64 }))
+        }
+        if state.focus_column < columns.len() && columns[state.focus_column].editable {
+            v.on_key(ui.KeyIn.Enter, ui.Mods {},
+                on_action(.Edit { row_id: row.id.clone(), column: state.focus_column }))
+        }
+        if row.selectable {
+            v.on_key(ui.KeyIn.Space, ui.Mods {},
+                on_action(.Select { row_id: row.id.clone(), additive: true }))
+        }
+        v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+            v.row("select-cell", ui.Box {
+                w: .Fixed { pt: 34.0 }
+                h: .Fill
+                align: .Center
+                justify: .Center
+            }) { mut v =>
+                if !(state.selection is .None) && row.selectable {
+                    v.button_box(
+                        "selection",
+                        if selected { "✓" } else { "" },
+                        .Fixed { pt: 20.0 },
+                        .Fixed { pt: 20.0 },
+                        tick_sid,
+                        on_action(.Select { row_id: row.id.clone(), additive: true }),
+                    )
+                }
+            }
+            for column in grid_display_columns(columns, state) {
+                if column >= columns.len() || state.hidden[column] { continue }
+                let def = columns[column]
+                let width = grid_render_column_width(def, state, column, layout)
+                    v.row_ix(column, ui.Box {
+                    w: .Fixed { pt: width }
+                    h: .Fill
+                    align: .Center
+                    pad: ui.Insets.xy(0.0, 2.0)
+                }) { mut v =>
+                    if state.edit_row == row.id && state.edit_column == column {
+                        let editor = grid_effective_editor(def, grid_value_at(row, column))
+                        if editor is .Select {
+                            v.row("options", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, gap: 2.0 }) { mut v =>
+                                for option in def.options {
+                                    v.button_box(
+                                        "option-${option}",
+                                        option,
+                                        .Fill,
+                                        .Fill,
+                                        edit_sid,
+                                        on_action(.EditText { text: option.clone() }),
+                                    )
+                                }
+                            }
+                        } else if editor is .Boolean {
+                            v.button_box(
+                                "boolean",
+                                state.edit_text,
+                                .Fill,
+                                .Fixed { pt: 28.0 },
+                                edit_sid,
+                                on_action(.EditText {
+                                    text: if state.edit_text == "true" { "false" } else { "true" }
+                                }),
+                            )
+                        } else {
+                            v.field(
+                                "editor",
+                                "Edit ${def.label}",
+                                state.edit_text,
+                                ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: edit_sid },
+                                |move text| on_action(.EditText { text }),
+                            )
+                        }
+                        let parsed = data_grid_edit_value(
+                            def,
+                            grid_value_at(row, column),
+                            state.edit_text,
+                        )
+                        v.on_key(
+                            ui.KeyIn.Enter,
+                            ui.Mods {},
+                            on_action(
+                                if parsed is .Some(_) {
+                                    .CommitEdit
+                                } else {
+                                    .EditError { message: "Enter a valid ${def.label} value" }
+                                }
+                            ),
+                        )
+                        v.on_key(ui.KeyIn.Escape, ui.Mods {}, on_action(.CancelEdit))
+                    } else {
+                        v.text_box(
+                            "value",
+                            data_grid_formatted_value(grid_value_at(row, column), def.format),
+                            .Fill,
+                            .Fill,
+                            cell_sid,
+                        )
+                    }
+                }
+            }
+        }
+        v.col("row-resize-zone", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.spacer("row-resize-space", .Fill, .Fill)
+            v.rect("row-rule", ui.Box {
+                w: .Fill
+                h: .Fixed { pt: 1.0 }
+                style: v.style(ui.Style { bg: .Some(ui.Color.clear()) })
+            })
+            v.rect("resize-row", ui.Box {
+                w: .Fill
+                h: .Fixed { pt: 6.0 }
+            })
+            v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+                if ev.kind is .Move || ev.kind is .End {
+                    .Some(on_action(.ResizeRow {
+                        row_id: row.id.clone()
+                        height: row_height + ev.dy
+                    }))
+                } else {
+                    .None
+                }
+            })
+            v.on_key(
+                ui.KeyIn.Up,
+                ui.Mods {},
+                on_action(.ResizeRow { row_id: row.id.clone(), height: row_height - 4.0 }),
+            )
+            v.on_key(
+                ui.KeyIn.Down,
+                ui.Mods {},
+                on_action(.ResizeRow { row_id: row.id.clone(), height: row_height + 4.0 }),
+            )
+            v.describe(ui.SELECTABLE, "Resize ${row.id} row")
+        }
+    }
+}
+
+/// Renders a controlled data grid. The host owns rows and `DataGridState`, maps
+/// emitted actions into its message type, and applies edits on `.CommitEdit`.
+pub fn data_grid<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    columns: [DataGridColumn],
+    rows: Vec<DataGridRow>,
+    state: DataGridState,
+    p: reduikit.Palette,
+    on_action: |DataGridAction| -> Msg,
+) {
+    let normalized = state.clone()
+    normalize_grid_state(mut normalized, columns)
+    let page = data_grid_page_rows(rows, columns, normalized)
+    let pages = grid_page_count(rows, columns, normalized)
+    let visible_count = data_grid_visible_rows(rows, columns, normalized).len()
+    let viewport_width = v.width()
+    let compact = viewport_width <= 560.0
+    let layout = grid_layout(columns, normalized, viewport_width)
+
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let toolbar_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        pad: ui.Insets.xy(14.0, 12.0)
+    })
+    let query_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+        color: .Some(p.text)
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
+        pad: ui.Insets.xy(13.0, 6.0)
+    })
+    let muted_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let page_tick_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        color: .Some(p.accent_ink)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radii: .Some(reduikit.drop(10.0))
+        font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+    })
+
+    v.stack(key, ui.Box { w: .Fill, h: .Hug, style: shell_sid }) { mut v =>
+        v.col("content", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+        if compact {
+            v.col("toolbar", ui.Box {
+                w: .Fill
+                h: .Hug
+                style: toolbar_sid
+                gap: 8.0
+            }) { mut v =>
+                v.field(
+                    "query",
+                    "Search all columns",
+                    normalized.query,
+                    ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: query_sid },
+                    |move text| on_action(.Query { text }),
+                )
+                v.text("visible", "${visible_count} rows, ${normalized.selected.len()} selected", muted_sid)
+                v.row("toolbar-actions", ui.Box {
+                    w: .Fill
+                    h: .Hug
+                    align: .Center
+                    gap: 8.0
+                }) { mut v =>
+                    if normalized.query.len() > 0u64 {
+                        grid_button(mut v, "clear", "Clear", true, p, on_action(.ClearFilters))
+                    }
+                    grid_button(mut v, "filters-panel", "Filters", true, p,
+                        on_action(.OpenPanel { panel: .Filters }))
+                    grid_button(mut v, "columns", "Columns", true, p,
+                        on_action(.OpenPanel { panel: .Columns }))
+                    grid_button(mut v, "export", "CSV", true, p, on_action(.Export))
+                }
+            }
+        } else {
+            v.row("toolbar", ui.Box {
+                w: .Fill
+                h: .Hug
+                style: toolbar_sid
+                align: .Center
+                gap: 8.0
+            }) { mut v =>
+                v.field(
+                    "query",
+                    "Search all columns",
+                    normalized.query,
+                    ui.FieldSpec { w: .Fixed { pt: 220.0 }, h: .Fixed { pt: 32.0 }, style: query_sid },
+                    |move text| on_action(.Query { text }),
+                )
+                v.spacer("toolbar-grow", .Fill, .Fill)
+                v.text("visible", "${visible_count} rows, ${normalized.selected.len()} selected", muted_sid)
+                if normalized.query.len() > 0u64 {
+                    grid_button(mut v, "clear", "Clear", true, p, on_action(.ClearFilters))
+                }
+                grid_button(mut v, "filters-panel", "Filters", true, p,
+                    on_action(.OpenPanel { panel: .Filters }))
+                grid_button(mut v, "columns", "Columns", true, p,
+                    on_action(.OpenPanel { panel: .Columns }))
+                grid_button(mut v, "export", "Export CSV", true, p, on_action(.Export))
+            }
+        }
+        v.scroll("body", ui.Box { w: .Fill, max_h: 420.0 }) { mut v =>
+            v.col("table", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Start }) { mut v =>
+                    v.col("select-header", ui.Box {
+                        w: .Fixed { pt: 34.0 }
+                        h: .Fill
+                        style: v.style(ui.Style {
+                            bg: .Some(p.raised)
+                        })
+                        align: .Center
+                        justify: .Center
+                    }) { mut v =>
+                        if !(normalized.selection is .None) {
+                            let selected = page.len() > 0u64
+                            for row in page {
+                                if row.selectable && !contains_string(normalized.selected, row.id) {
+                                    selected = false
+                                }
+                            }
+                            v.button_box(
+                                "select-page",
+                                if selected { "✓" } else { "" },
+                                .Fixed { pt: 20.0 },
+                                .Fixed { pt: 20.0 },
+                                page_tick_sid,
+                                on_action(.SelectPage),
+                            )
+                        }
+                    }
+                    grid_draw_header(mut v, columns, normalized, layout, p, on_action)
+                }
+                if page.len() == 0u64 {
+                    v.text_box(
+                        "empty",
+                        "No matching rows",
+                        .Fill,
+                        .Fixed { pt: 96.0 },
+                        muted_sid,
+                    )
+                } else {
+                    for i in 0..page.len() {
+                        grid_draw_row(
+                            mut v,
+                            page[i].clone(),
+                            i,
+                            page,
+                            columns,
+                            normalized,
+                            layout,
+                            p,
+                            on_action,
+                        )
+                    }
+                }
+                }
+                if !(normalized.panel is .None) {
+                    grid_draw_panel(mut v, rows, columns, normalized, p, on_action)
+                }
+            }
+        }
+        if compact {
+            v.col("footer", ui.Box {
+                w: .Fill
+                h: .Hug
+                style: toolbar_sid
+                gap: 8.0
+            }) { mut v =>
+                v.row("footer-meta", ui.Box {
+                    w: .Fill
+                    h: .Hug
+                    align: .Center
+                    gap: 8.0
+                }) { mut v =>
+                    v.text("page-label", "Page ${normalized.page + 1u64} of ${pages}", muted_sid)
+                    v.spacer("footer-grow", .Fill, .Fill)
+                    grid_button(
+                        mut v,
+                        "page-size",
+                        "${normalized.page_size} per page",
+                        true,
+                        p,
+                        on_action(.PageSize {
+                            size: if normalized.page_size == 25u64 { 50u64 } else { 25u64 }
+                        }),
+                    )
+                }
+                v.row("footer-actions", ui.Box {
+                    w: .Fill
+                    h: .Hug
+                    align: .Center
+                    gap: 8.0
+                }) { mut v =>
+                    grid_button(
+                        mut v,
+                        "previous",
+                        "Previous",
+                        normalized.page > 0u64,
+                        p,
+                        on_action(.Page {
+                            page: if normalized.page == 0u64 { 0u64 } else { normalized.page - 1u64 }
+                        }),
+                    )
+                    grid_button(
+                        mut v,
+                        "next",
+                        "Next",
+                        normalized.page + 1u64 < pages,
+                        p,
+                        on_action(.Page {
+                            page: std.num.min<u64>(normalized.page + 1u64, pages - 1u64)
+                        }),
+                    )
+                }
+            }
+        } else {
+            v.row("footer", ui.Box {
+                w: .Fill
+                h: .Fixed { pt: 58.0 }
+                style: toolbar_sid
+                align: .Center
+                gap: 8.0
+            }) { mut v =>
+                v.text("page-label", "Page ${normalized.page + 1u64} of ${pages}", muted_sid)
+                v.spacer("footer-grow", .Fill, .Fill)
+                grid_button(
+                    mut v,
+                    "page-size",
+                    "${normalized.page_size} per page",
+                    true,
+                    p,
+                    on_action(.PageSize {
+                        size: if normalized.page_size == 25u64 { 50u64 } else { 25u64 }
+                    }),
+                )
+                grid_button(
+                    mut v,
+                    "previous",
+                    "Previous",
+                    normalized.page > 0u64,
+                    p,
+                    on_action(.Page {
+                        page: if normalized.page == 0u64 { 0u64 } else { normalized.page - 1u64 }
+                    }),
+                )
+                grid_button(
+                    mut v,
+                    "next",
+                    "Next",
+                    normalized.page + 1u64 < pages,
+                    p,
+                    on_action(.Page {
+                        page: std.num.min<u64>(normalized.page + 1u64, pages - 1u64)
+                    }),
+                )
+            }
+        }
+    }
+}

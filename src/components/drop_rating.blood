@@ -1,0 +1,24 @@
+/// Rating input made of drops. Picking a drop sends its value, starting at 1.
+namespace reduikit.components
+
+pub fn drop_rating<Msg>(mut v: ui.View<Msg>, key: str, value: u64, max: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    let n = std.num.clamp<u64>(max, 1u64, 10u64)
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0 }) { mut v =>
+        for i in 0..n {
+            let on = i < value
+            let sid = v.style(ui.Style {
+                font: ui.Font.sized(0.0, 0u8)
+                bg: .Some(if on { p.accent } else { p.selected })
+                hover_bg: .Some(ui.Color.over_srgb(p.selected, p.accent, 0.7))
+                radii: .Some(ui.CornerRadii.new(3.0, 14.0, 14.0, 14.0))
+                rotation: 45.0
+                scale: if on { 1.0 } else { 0.86 }
+                animate: true
+            })
+            v.stack("slot${i}", ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, pad: ui.Insets.all(4.0) }) { mut v =>
+                v.button_box("drop", "Rate ${i + 1u64} of ${n}", .Fixed { pt: 26.0 }, .Fixed { pt: 26.0 }, sid, pick(i + 1u64))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+    }
+}

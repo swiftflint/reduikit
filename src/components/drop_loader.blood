@@ -1,0 +1,21 @@
+/// A drop swells, falls and sends out ripples. For short waits.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn drop_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let u = reduikit.fx.fract(t * 0.7)
+        let fall = reduikit.fx.smooth((u - 0.25) / 0.35)
+        let y = reduikit.fx.mix(h * 0.3, h * 0.74, fall * fall)
+        if u < 0.6 { reduikit.fx.drop(mut c, x0, y, w * 0.075 * reduikit.fx.smooth(u / 0.22), p.accent) }
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            let k = reduikit.fx.sat((u - 0.56 - f * 0.1) / 0.34)
+            if k > 0.0 { reduikit.fx.arc(mut c, x0, h * 0.78, w * 0.34 * k, 0.0, reduikit.fx.TAU, 3.0 * (1.0 - k) + 0.5, reduikit.fx.fade(p.accent, 1.0 - k)) }
+        }
+    })
+}

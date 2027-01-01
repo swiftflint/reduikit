@@ -1,0 +1,37 @@
+/// A red poster that melts. `decay` (0 to 1) lets the lower edge run down in drips.
+namespace reduikit.components
+
+pub fn decay_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, decay: f32, p: reduikit.Palette) {
+    let d = reduikit.unit(decay)
+    let w: f32 = 320.0
+    let h: f32 = 280.0
+    let shell = v.style(ui.Style { radii: .Some(reduikit.drop(26.0)), clip_children: true })
+    let head = v.style(ui.Style { font: ui.Font.sized(34.0, ui.FACE_BOLD), color: .Some(p.on_accent) })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.col("art_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("melt", ui.Size { w, h }, |mut c, _| {
+                let back = reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.45)
+                let edge = 196.0 - 36.0 * d
+                reduikit.fx.quad(mut c, 0.0, 0.0, w, 0.0, w, edge, 0.0, edge, p.accent)
+                // Back row of slower drips, then the front row. Same cell width, so the edge stays joined.
+                for row in 0..2u64 {
+                    let ink = if row == 0u64 { back } else { p.accent }
+                    for i in 0..12u64 {
+                        let r = reduikit.agent_dots.seeded(i * 17u64 + row * 31u64 + 5u64)
+                        let x = (i.to_f32() + if row == 0u64 { 0.0 } else { 0.5 }) * w / 12.0 + if row == 0u64 { 4.0 } else { 0.0 }
+                        let run = if row == 0u64 { 10.0 + 74.0 * r * d } else { 2.0 + 92.0 * r * r * d }
+                        reduikit.fx.line(mut c, x, if row == 0u64 { edge } else { edge - 14.0 }, x, edge + run, 27.0 - 9.0 * d * r, ink)
+                        reduikit.fx.disc(mut c, x, edge + run, 13.5 - 4.5 * d * r, ink)
+                        if row == 1u64 && r > 0.62 && d > 0.25 {
+                            reduikit.fx.drop(mut c, x, edge + run + 34.0 * d, 5.0 + 3.0 * r, p.accent)
+                        }
+                    }
+                }
+            })
+        }
+        v.col("content", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(26.0) }) { mut v =>
+            v.text("title", if title == "" { "Handle with care" } else { title }, head)
+        }
+    }
+}

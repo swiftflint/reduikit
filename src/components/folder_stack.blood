@@ -1,0 +1,86 @@
+/// A pile of solid trays seen from above at an angle. The chosen tray slides out of the pile.
+/// An `active` value past the end keeps the pile closed. At most four trays are drawn.
+namespace reduikit.components
+
+priv fn tray_ink(i: u64, p: reduikit.Palette) -> ui.Color {
+    match i { 0u64 => p.accent, 1u64 => p.spark, 2u64 => p.cool, _ => reduikit.fx.blend(p.accent, p.spark, 0.5) }
+}
+
+priv fn tray_pile(mut c: ui.canvas.Ctx, n: u64, on: u64, w: f32, p: reduikit.Palette) {
+    let dark = reduikit.fx.deep(p)
+    let a = w * 0.33
+    let b = a * 0.5
+    let t: f32 = 20.0
+    for k in 0..n {
+        let i = n - 1u64 - k
+        let slide: f32 = if i == on { 1.0 } else { 0.0 }
+        let x = w * 0.42 + slide * w * 0.16
+        let y = b + 12.0 + i.to_f32() * 38.0 + slide * w * 0.08
+        let ink = tray_ink(i, p)
+        let left = reduikit.fx.blend(ink, dark, 0.22)
+        let right = reduikit.fx.blend(ink, dark, 0.42)
+        reduikit.fx.quad(mut c, x - a, y, x, y + b, x, y + b + t, x - a, y + t, left)
+        reduikit.fx.quad(mut c, x + a, y, x, y + b, x, y + b + t, x + a, y + t, right)
+        reduikit.fx.quad(mut c, x, y - b, x + a, y, x, y + b, x - a, y, ink)
+        // The sunken floor of the tray.
+        let s: f32 = 0.78
+        reduikit.fx.quad(mut c, x, y - b * s, x + a * s, y, x, y + b * s, x - a * s, y, reduikit.fx.blend(ink, dark, 0.16))
+        reduikit.fx.quad(mut c, x, y - b * s + 7.0, x + a * s - 14.0, y, x, y + b * s, x - a * s + 14.0, y, reduikit.fx.blend(ink, p.on_accent, 0.24))
+    }
+}
+
+priv fn tray_list<Msg>(
+    mut v: ui.View<Msg>, labels: [str], n: u64, on: u64, real: bool, w: f32, p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let spare: [str; 3] = ["Plans", "Receipts", "Letters"]
+    v.col("list", ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 4.0 }) { mut v =>
+        for i in 0..n {
+            let sel = i == on
+            let row_sid = v.style(ui.Style {
+                bg: .Some(if sel { p.selected } else { ui.Color.clear() })
+                hover_bg: .Some(if sel { p.selected } else { p.raised })
+                radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+                pad: ui.Insets.xy(14.0, 0.0)
+                animate: true
+            })
+            let mark_sid = v.style(ui.Style { bg: .Some(tray_ink(i, p)), radii: .Some(reduikit.drop(8.0)) })
+            let name = if real { labels[i].clone() } else { spare[i % 3u64].clone() }
+            v.row("pick${i}", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, gap: 12.0, align: .Center, style: row_sid }) { mut v =>
+                if real {
+                    v.on_click(pick(i))
+                    v.describe(if sel { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, name)
+                }
+                v.rect("mark", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, style: mark_sid })
+                v.decorative()
+                v.text("name", name, v.style(reduikit.ink(17.0, if sel { ui.FACE_BOLD } else { ui.FACE_MEDIUM }, p.text)))
+            }
+        }
+    }
+}
+
+pub fn folder_stack<Msg>(
+    mut v: ui.View<Msg>, key: str, labels: [str], active: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let real = !labels.is_empty()
+    let n: u64 = if real { std.num.min(labels.len(), 4u64) } else { 3u64 }
+    let on: u64 = if real && active < labels.len() { active % n } else { 99u64 }
+    let avail: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 560.0) } else { 560.0 }
+    let wide = avail >= 500.0
+    let art_w: f32 = if wide { 330.0 } else { std.num.min<f32>(avail, 330.0) }
+    let art_h = art_w * 0.43 + 32.0 + n.to_f32() * 38.0
+    let list_w: f32 = if wide { avail - art_w - 20.0 } else { avail }
+    if wide {
+        v.row(key, ui.Box { w: .Fixed { pt: avail }, h: .Hug, gap: 20.0, align: .Center }) { mut v =>
+            v.canvas("pile", ui.Size { w: art_w, h: art_h }, |mut c, _| { tray_pile(mut c, n, on, art_w, p) })
+            v.decorative()
+            tray_list(mut v, labels, n, on, real, list_w, p, pick)
+        }
+    } else {
+        v.col(key, ui.Box { w: .Fixed { pt: avail }, h: .Hug, gap: 14.0, align: .Center }) { mut v =>
+            v.canvas("pile", ui.Size { w: art_w, h: art_h }, |mut c, _| { tray_pile(mut c, n, on, art_w, p) })
+            v.decorative()
+            tray_list(mut v, labels, n, on, real, list_w, p, pick)
+        }
+    }
+}

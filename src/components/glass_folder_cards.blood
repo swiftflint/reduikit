@@ -1,0 +1,69 @@
+/// Three solid folders standing one behind another, as seen in an open drawer.
+/// The active folder rises and shows the page inside it.
+namespace reduikit.components
+
+priv const DRAWER_STEP: f32 = 96.0
+
+priv fn drawer_folder<Msg>(
+    mut v: ui.View<Msg>, i: u64, label: str, on: bool, w: f32, h: f32, p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let fill = if i == 0u64 { p.cool } else if i == 1u64 { p.spark } else { p.accent }
+    let y = 34.0 + i.to_f32() * DRAWER_STEP - (if on { 16.0 } else { 0.0 })
+    let side: ui.Justify = if i == 0u64 { .Start } else if i == 1u64 { .Center } else { .End }
+    let fill_sid = v.style(ui.Style { bg: .Some(fill), radii: .Some(reduikit.drop(reduikit.R_CARD)), animate: true })
+    let lug_sid = v.style(ui.Style { bg: .Some(fill), radii: .Some(ui.CornerRadii.new(12.0, 12.0, 0.0, 0.0)), animate: true })
+    let tag_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        hover_bg: .Some(p.selected)
+        border: .Some(if on { p.accent } else { p.border })
+        border_w: if on { 2.0 } else { reduikit.edge(p) }
+        radii: .Some(reduikit.drop(reduikit.R_CONTROL))
+        font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(0.0, reduikit.mid(38.0, 15.0))
+        color: .Some(if on { p.accent_ink } else { p.text })
+        animate: true
+    })
+    if on {
+        let page_sid = v.style(ui.Style {
+            bg: .Some(p.surface), border: .Some(p.selected), border_w: 1.0
+            radii: .Some(reduikit.drop(14.0)), pad: ui.Insets.xy(16.0, 11.0)
+        })
+        v.col("page", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 22.0, top: y - 14.0, right: 22.0, bottom: 0.0 } }) { mut v =>
+            v.col("sheet", ui.Box { w: .Fill, h: .Fixed { pt: 74.0 }, align: if i == 0u64 { .End } else { .Start }, style: page_sid }) { mut v =>
+                v.rect("t", ui.Box { w: .Fixed { pt: w * 0.34 }, h: .Fixed { pt: 7.0 }, style: v.style(ui.Style { bg: .Some(p.accent), radius: 3.5 }) })
+                v.decorative()
+            }
+        }
+    }
+    v.col("folder${i}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 0.0, top: y, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("lugs", ui.Box { w: .Fill, h: .Fixed { pt: 13.0 }, justify: side, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+            v.rect("lug", ui.Box { w: .Fixed { pt: w * 0.3 }, h: .Fill, style: lug_sid })
+            v.decorative()
+        }
+        v.row("body", ui.Box { w: .Fill, h: .Fixed { pt: h - y - 13.0 }, justify: side, pad: ui.Insets.xy(14.0, 10.0), style: fill_sid }) { mut v =>
+            v.button_box("front_btn", label, .Fixed { pt: w * 0.38 }, .Fixed { pt: 38.0 }, tag_sid, pick(i))
+            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+    }
+}
+
+pub fn glass_folder_cards<Msg>(
+    mut v: ui.View<Msg>, key: str, labels: [str], active: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let n = std.num.min(labels.len(), 3u64)
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 400.0) } else { 400.0 }
+    if n == 0u64 {
+        v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug }) { mut v =>
+            v.rect("empty", ui.Box { w: .Fill, h: .Fixed { pt: 120.0 }, style: v.style(reduikit.surface_style(p, p.surface, reduikit.R_CARD, 0.0)) })
+            v.decorative()
+        }
+        return
+    }
+    let on = active % n
+    let h = 44.0 + n.to_f32() * DRAWER_STEP
+    let drawer_sid = v.style(ui.Style { radii: .Some(reduikit.drop(reduikit.R_CARD)), clip_children: true })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: drawer_sid }) { mut v =>
+        for i in 0..n { drawer_folder(mut v, i, labels[i], i == on, w, h, p, pick) }
+    }
+}

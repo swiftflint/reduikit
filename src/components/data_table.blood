@@ -1,0 +1,88 @@
+/// A table with a red heading bar and a coloured spine of row names. The chosen row's name turns
+/// into a marigold tab. Columns share the width of whatever holds the table.
+namespace reduikit.components
+
+pub fn data_table<Msg>(
+    mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let sel = if rows.len() == 0 { 0u64 } else { std.num.min(selected, rows.len() - 1u64) }
+    let columns = std.num.max<u64>(headers.len(), 1u64)
+    for row in rows { columns = std.num.max<u64>(columns, row.len()) }
+    // When the window cannot give every column 72 pt, each row becomes a name over "heading: value" lines.
+    let stacked = v.width() > 32.0 && v.width() - 32.0 < 72.0 * columns.to_f32() + 36.0
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    let bar_sid = v.style(ui.Style { bg: .Some(p.accent) })
+    let bar_ink = v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, p.on_accent))
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug }) { mut v =>
+        if headers.len() > 0 && !stacked {
+            v.row("header", ui.Box { style: bar_sid, w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center }) { mut v =>
+                for c in 0..columns {
+                    v.row("h${c}", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+                        v.text("label", if c < headers.len() { headers[c] } else { "" }, bar_ink)
+                    }
+                }
+            }
+        }
+        if rows.len() == 0 {
+            v.row("empty", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 22.0) }) { mut v =>
+                v.text("words", "No rows yet", v.style(reduikit.ink(15.0, ui.FACE_MEDIUM, p.muted)))
+            }
+        } else {
+            v.scroll("body", ui.Box { w: .Fill, max_h: 340.0 }) { mut v =>
+                v.col("rows", ui.Box { w: .Fill }) { mut v =>
+                    for i in 0..rows.len() {
+                        let row = rows[i]
+                        let on = i == sel
+                        let row_sid = v.style(ui.Style {
+                            bg: .Some(if on { p.raised } else { p.surface })
+                            hover_bg: .Some(p.raised)
+                        })
+                        let name_sid = v.style(ui.Style {
+                            bg: .Some(if on { p.spark } else { p.selected })
+                            radii: .Some(ui.CornerRadii.new(0.0, if on { 18.0 } else { 0.0 }, if on { 18.0 } else { 0.0 }, 0.0))
+                            pad: ui.Insets.xy(18.0, 0.0)
+                            animate: true
+                        })
+                        let name_ink = v.style(reduikit.ink(15.0, if on { ui.FACE_BOLD } else { ui.FACE_SEMIBOLD }, if on { reduikit.fx.deep(p) } else { p.text }))
+                        let cell_ink = v.style(reduikit.ink(14.5, if on { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if on { p.text } else { p.muted }))
+                        if stacked {
+                            v.col("r${i}", ui.Box { style: row_sid, w: .Fill, h: .Hug }) { mut v =>
+                                v.on_click(pick(i))
+                                v.row("name", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, align: .Center, style: name_sid }) { mut v =>
+                                    v.text("words", if row.len() > 0 { row[0] } else { "" }, name_ink)
+                                }
+                                v.col("fields", ui.Box { w: .Fill, h: .Hug, gap: 4.0, pad: ui.Insets.xy(18.0, 12.0) }) { mut v =>
+                                    for c in 1..row.len() {
+                                        let line: str = if c < headers.len() { "${headers[c]}: ${row[c]}" } else { "${row[c]}" }
+                                        v.text("c${c}", line, cell_ink)
+                                    }
+                                }
+                            }
+                        } else {
+                            v.row("r${i}", ui.Box { style: row_sid, w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center }) { mut v =>
+                                v.on_click(pick(i))
+                                v.row("name", ui.Box { w: .Fill, h: .Fill, align: .Center, style: name_sid }) { mut v =>
+                                    v.text("words", if row.len() > 0 { row[0] } else { "" }, name_ink)
+                                }
+                                for c in 1..columns {
+                                    v.row("c${c}", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+                                        v.text("words", if c < row.len() { row[c] } else { "" }, cell_ink)
+                                    }
+                                }
+                            }
+                        }
+                        v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                    }
+                }
+            }
+        }
+    }
+}

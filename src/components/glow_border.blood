@@ -1,0 +1,43 @@
+/// A card in a thick painted frame: red all round, with a bright band on two sides.
+namespace reduikit.components
+
+pub fn glow_border<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, p: reduikit.Palette,
+    body: |mut ui.View<Msg>| -> ()
+) {
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let inner_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.all(22.0)
+    })
+    let spark_sid = v.style(ui.Style { bg: .Some(p.spark), animate: true, fade_enter: true })
+    let cool_sid = v.style(ui.Style { bg: .Some(p.cool), animate: true, fade_enter: true })
+    // Longer titles get a longer band, so the frame follows its contents.
+    let band = std.num.clamp<f32>(title.len().to_f32() * 6.0 + 30.0, 48.0, 180.0)
+    v.col(key, ui.Box { style: frame_sid, w: .Fill, h: .Hug }) { mut v =>
+        v.row("band_top", ui.Box { w: .Fill, h: .Fixed { pt: 7.0 } }) { mut v =>
+            v.decorative()
+            v.spacer("lead", .Fill, .Fill)
+            v.rect("light", ui.Box { style: spark_sid, w: .Fixed { pt: band }, h: .Fill })
+            v.spring_size()
+            v.spacer("tail", .Fixed { pt: 36.0 }, .Fill)
+        }
+        v.row("middle", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(7.0, 0.0) }) { mut v =>
+            v.col("content", ui.Box { style: inner_sid, w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+                if title != "" { v.text("title", title, v.style(reduikit.ink(20.0, ui.FACE_SEMIBOLD, p.text))) }
+                body(mut v)
+            }
+        }
+        v.row("band_bottom", ui.Box { w: .Fill, h: .Fixed { pt: 7.0 } }) { mut v =>
+            v.decorative()
+            v.spacer("lead", .Fixed { pt: 20.0 }, .Fill)
+            v.rect("light", ui.Box { style: cool_sid, w: .Fixed { pt: band * 0.6 }, h: .Fill })
+            v.spring_size()
+        }
+    }
+}

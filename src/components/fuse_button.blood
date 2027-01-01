@@ -1,0 +1,79 @@
+/// A two-step button with a coiled fuse. The coil burns inwards with `progress`; once `done`, a press undoes it.
+namespace reduikit.components
+
+pub fn fuse_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, progress: f32, done: bool, p: reduikit.Palette, move arm: Msg, move undo: Msg) {
+    let t = if done { 1.0 } else { reduikit.unit(progress) }
+    let w: f32 = 240.0
+    let h: f32 = 58.0
+    let burning = !done && t > 0.005
+    let fill = if done { ui.Color.over_srgb(p.surface, p.ok, 0.16) } else { p.accent }
+    let ink = if done { p.ok } else { p.on_accent }
+    let text = if done {
+        "Undo"
+    } else if burning {
+        let pct = (t * 100.0 + 0.5).to_u64()
+        "${label} ${pct}%"
+    } else if label == "" {
+        "Confirm"
+    } else {
+        label.clone()
+    }
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(fill, ink)
+    let btn = v.style(ui.Style {
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Left)
+        bg: .Some(fill)
+        hover_bg
+        pressed_bg
+        color: .Some(ink)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(18.0))
+        pad: ui.Insets { left: 22.0, top: reduikit.mid(h, 16.0), right: 66.0, bottom: 0.0 }
+        focus_for: v.scope_id().child(key)
+        animate: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        if done {
+            v.button_box("action", text, .Fill, .Fill, btn, move undo)
+        } else {
+            v.button_box("action", text, .Fill, .Fill, btn, move arm)
+        }
+        v.row("coil_layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("coil", ui.Size { w: 64.0, h }, |mut c, _| {
+                let x0: f32 = 32.0
+                let y0: f32 = h * 0.5
+                if done {
+                    reduikit.fx.line(mut c, x0 - 10.0, y0, x0 - 3.0, y0 + 8.0, 4.0, ink)
+                    reduikit.fx.line(mut c, x0 - 3.0, y0 + 8.0, x0 + 11.0, y0 - 9.0, 4.0, ink)
+                } else {
+                    let n: u64 = 44u64
+                    let tx: f32 = x0
+                    let ty: f32 = y0
+                    for i in 0..n {
+                        let u0 = i.to_f32() / n.to_f32()
+                        let u1 = (i.to_f32() + 1.35) / n.to_f32()
+                        let a0 = u0 * 15.0 - 1.6
+                        let a1 = u1 * 15.0 - 1.6
+                        let r0 = reduikit.fx.mix(19.0, 2.0, u0)
+                        let r1 = reduikit.fx.mix(19.0, 2.0, u1)
+                        let burnt = u0 < t
+                        reduikit.fx.line(mut c, x0 + reduikit.fx.cos(a0) * r0, y0 + reduikit.fx.sin(a0) * r0, x0 + reduikit.fx.cos(a1) * r1, y0 + reduikit.fx.sin(a1) * r1, reduikit.fx.pick(burnt, 1.5, 4.0), ink.with_alpha(reduikit.fx.pick(burnt, 0.4, 1.0)))
+                        if burnt {
+                            tx = x0 + reduikit.fx.cos(a1) * r1
+                            ty = y0 + reduikit.fx.sin(a1) * r1
+                        }
+                    }
+                    if burning {
+                        for k in 0..6u64 {
+                            let a = k.to_f32() * 1.047 + t * 40.0
+                            let far = 6.0 + 4.0 * reduikit.agent_dots.seeded(k + 3u64)
+                            reduikit.fx.line(mut c, tx, ty, tx + reduikit.fx.cos(a) * far, ty + reduikit.fx.sin(a) * far, 2.2, p.spark)
+                        }
+                        reduikit.fx.disc(mut c, tx, ty, 4.5, p.spark)
+                    }
+                }
+            })
+        }
+    }
+}

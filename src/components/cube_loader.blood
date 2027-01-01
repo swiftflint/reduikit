@@ -1,0 +1,19 @@
+/// A lit cube that tumbles a quarter turn at a time.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn cube_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let u = t * 0.8
+        let n = reduikit.fx.floor(u)
+        let e = reduikit.fx.smooth(reduikit.fx.fract(u) * 1.35)
+        let hop = reduikit.fx.sin(e * 3.1415927) * h * 0.1
+        reduikit.fx.line(mut c, x0 - w * 0.2, h * 0.86, x0 + w * 0.2, h * 0.86, h * 0.035, reduikit.fx.fade(p.text, 0.16 - hop / h))
+        reduikit.fx.cube(mut c, x0, y0 - hop, w * 0.19, (n + e) * 1.5707963 + 0.7853982, -0.62, p.accent, p.on_accent, reduikit.fx.deep(p))
+    })
+}

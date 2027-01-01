@@ -1,0 +1,39 @@
+/// A round tank that fills with sloshing liquid to match a value.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn liquid_fill<Msg>(mut v: ui.View<Msg>, key: str, level: f32, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let value = reduikit.fx.sat(level)
+    let w = reduikit.fx.extent(size, 200.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let r = w * 0.42
+        for i in 0..40u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 40.0
+            let b = a + reduikit.fx.TAU / 40.0
+            reduikit.fx.tri(mut c, x0, y0, x0 + reduikit.fx.cos(a) * r, y0 + reduikit.fx.sin(a) * r, x0 + reduikit.fx.cos(b) * r, y0 + reduikit.fx.sin(b) * r, p.selected)
+        }
+        for i in 0..40u64 {
+            let f = i.to_f32()
+            let xa = -reduikit.fx.cos(f * 0.0785398)
+            let xb = -reduikit.fx.cos((f + 1.0) * 0.0785398)
+            let ca = reduikit.fx.sqrt(1.0 - xa * xa)
+            let cb = reduikit.fx.sqrt(1.0 - xb * xb)
+            let la = 1.0 - value * 2.0 + 0.07 * reduikit.fx.sin(xa * 4.0 + t * 2.6)
+            let lb = 1.0 - value * 2.0 + 0.07 * reduikit.fx.sin(xb * 4.0 + t * 2.6)
+            let ya = reduikit.fx.most(reduikit.fx.least(la, ca), -ca)
+            let yb = reduikit.fx.most(reduikit.fx.least(lb, cb), -cb)
+            reduikit.fx.quad(mut c, x0 + xa * r, y0 + ya * r, x0 + xb * r, y0 + yb * r, x0 + xb * r, y0 + cb * r, x0 + xa * r, y0 + ca * r, p.accent)
+        }
+        for i in 0..5u64 {
+            let f = i.to_f32()
+            let u = reduikit.fx.fract(t * 0.3 + f * 0.23)
+            let y = reduikit.fx.mix(0.8, 1.0 - value * 2.0 + 0.12, u)
+            if y < 0.8 { reduikit.fx.disc(mut c, x0 + (f - 2.0) * r * 0.2 + reduikit.fx.sin(t * 2.0 + f) * 3.0, y0 + y * r, 1.5 + reduikit.fx.fract(f * 0.4) * 2.5, reduikit.fx.fade(p.on_accent, 0.5)) }
+        }
+    })
+}

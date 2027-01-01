@@ -1,0 +1,56 @@
+/// Nested drop-shaped gates rushing outward from a small white light.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+// One filled gate: three round corners and a tight one, bottom left.
+// Built from wide strokes so a nearer gate never slips under a farther one.
+priv fn light_tunnel_gate(mut c: ui.canvas.Ctx, x: f32, y: f32, hw: f32, hh: f32, turn: f32, ink: ui.Color) {
+    let r = hh * 0.62
+    let cs = reduikit.fx.cos(turn)
+    let sn = reduikit.fx.sin(turn)
+    let ax = hw - r
+    let ay = hh - r
+    reduikit.fx.line(mut c, x - hw * cs, y - hw * sn, x + hw * cs, y + hw * sn, ay * 2.0, ink)
+    reduikit.fx.line(mut c, x + hh * sn, y - hh * cs, x - hh * sn, y + hh * cs, ax * 2.0, ink)
+    let cy = hh - r * 0.55
+    reduikit.fx.line(mut c, x - hw * cs - cy * sn, y - hw * sn + cy * cs, x - cy * sn, y + cy * cs, r * 1.1, ink)
+    reduikit.fx.disc(mut c, x - ax * cs + ay * sn, y - ax * sn - ay * cs, r, ink)
+    reduikit.fx.disc(mut c, x + ax * cs + ay * sn, y + ax * sn - ay * cs, r, ink)
+    reduikit.fx.disc(mut c, x + ax * cs - ay * sn, y + ax * sn + ay * cs, r, ink)
+}
+
+pub fn light_tunnel<Msg>(mut v: ui.View<Msg>, key: str, speed: f32, glow: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let a = reduikit.unit(speed)
+    let b = reduikit.unit(glow)
+    let q = t * (0.35 + a * 1.9)
+    let mx = w * (0.5 + 0.13 * reduikit.fx.sin(t * 0.5))
+    let my = h * (0.5 + 0.12 * reduikit.fx.cos(t * 0.7))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.3))
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            let base = reduikit.fx.floor(q)
+            let fr = q - base
+            for i in 0..9u64 {
+                let f = i.to_f32()
+                let k = (9.0 - f + fr) / 9.0
+                let s = k * k
+                let m = reduikit.fx.fract((f + base) * 0.25) * 4.0
+                let ink = reduikit.fx.tint(m < 0.5, p.accent, reduikit.fx.tint(m < 1.5, p.spark, reduikit.fx.tint(m < 2.5, p.on_accent, p.cool)))
+                light_tunnel_gate(mut c, reduikit.fx.mix(mx, w * 0.5, s), reduikit.fx.mix(my, h * 0.5, s), 262.0 * s, 160.0 * s, (1.0 - k) * 0.5 * reduikit.fx.sin(t * 0.4) + 0.12 * reduikit.fx.sat(1.0 - hit / 0.9) * k, ink)
+            }
+            reduikit.fx.disc(mut c, mx, my, 3.0 + 9.0 * b + 1.5 * reduikit.fx.sin(t * 5.0), reduikit.fx.fade(p.on_accent, 0.5))
+            reduikit.fx.disc(mut c, mx, my, 2.0 + 5.0 * b, p.on_accent)
+        })
+        v.decorative()
+    }
+}

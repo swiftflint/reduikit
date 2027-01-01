@@ -1,0 +1,204 @@
+/// Markdown editor made of two pages side by side on a raised desk: write on one, read the other.
+/// Built on `ui.SharedDocument` and `View.editor` (`ui.EditorSpec`).
+namespace reduikit.components
+
+@derive(Copy, Eq) pub enum MarkdownMode { Write, Split, Preview }
+@derive(Copy, Eq) pub enum MarkdownAction { Heading, Bold, Italic, Code, Quote, List, Link }
+
+/// Read-only markdown preview renderer over bounded line slices (`lines`, up to 64 rows).
+/// Handles headings (`#`, `##`, `###`), blockquotes (`>`), bullets (`- `, `* `),
+/// horizontal rules (`---`), and fenced code blocks (```).
+pub fn markdown_preview<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: reduikit.Palette) {
+    let count = std.num.min(lines.len(), 64u64)
+    let h1_sid = v.style(reduikit.ink(26.0, ui.FACE_SEMIBOLD, p.text))
+    let h2_sid = v.style(reduikit.ink(20.0, ui.FACE_SEMIBOLD, p.text))
+    let h3_sid = v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.text))
+    let body_sid = v.style(reduikit.ink(14.5, ui.FACE_REGULAR, p.text))
+    let muted_sid = v.style(reduikit.ink(14.5, ui.FACE_REGULAR, p.muted))
+    let quote_sid = v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.on_accent))
+    let code_box_sid = v.style(ui.Style { bg: .Some(p.raised), radii: .Some(reduikit.drop(9.0)), pad: ui.Insets.xy(13.0, 6.0) })
+    let code_sid = v.style(reduikit.ink(13.0, ui.FACE_TABULAR_MONO, p.text))
+    let quote_box_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(16.0)), pad: ui.Insets.xy(16.0, 11.0) })
+    let dot_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(4.5)) })
+    let rule_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(3.0)) })
+
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 8.0, pad: ui.Insets.all(20.0) }) { mut v =>
+        if count == 0u64 {
+            v.text("empty", "Start writing and it shows up here.", muted_sid)
+        }
+        let in_fence = false
+        for i in 0..count {
+            let line = lines[i]
+            if line.starts_with("```") {
+                in_fence = !in_fence
+            } else if in_fence {
+                v.row_ix(i, ui.Box { style: code_box_sid, w: .Fill, h: .Hug }) { mut v =>
+                    v.text("c", line, code_sid)
+                }
+            } else if line.is_empty() {
+                v.spacer("gap_${i}", .Fill, .Fixed { pt: 6.0 })
+            } else if line.starts_with("### ") {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    v.text("h3", line[4u64..line.len()], h3_sid)
+                }
+            } else if line.starts_with("## ") {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    v.text("h2", line[3u64..line.len()], h2_sid)
+                }
+            } else if line.starts_with("# ") {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    v.text("h1", line[2u64..line.len()], h1_sid)
+                }
+            } else if line.starts_with("> ") {
+                v.row_ix(i, ui.Box { style: quote_box_sid, w: .Fill, h: .Hug }) { mut v =>
+                    v.text("q", line[2u64..line.len()], quote_sid)
+                }
+            } else if line.starts_with("- ") || line.starts_with("* ") {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                    v.rect("dot", ui.Box { style: dot_sid, w: .Fixed { pt: 9.0 }, h: .Fixed { pt: 9.0 } })
+                    v.decorative()
+                    v.text("li", line[2u64..line.len()], body_sid)
+                }
+            } else if line.starts_with("---") {
+                v.rect("hr_${i}", ui.Box { style: rule_sid, w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 6.0 } })
+                v.decorative()
+            } else {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    v.text("p", line, body_sid)
+                }
+            }
+        }
+    }
+}
+
+priv fn md_mode_index(mode: MarkdownMode) -> u64 {
+    match mode {
+        .Write => 0u64
+        .Split => 1u64
+        .Preview => 2u64
+    }
+}
+
+/// Interactive markdown editor with formatting toolbar and Write / Split / Preview mode tabs.
+/// The host handles `on_action` by applying edits to `doc` through `Scene.edit_document`,
+/// and `on_edit` by applying `ui.EditorChange` values via `doc.apply_change` (then reconciling
+/// windows with `Scene.reconcile_document`).
+pub fn markdown_editor<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    doc: ui.SharedDocument,
+    owner: ui.authority.Owner,
+    preview_lines: [str],
+    mode: MarkdownMode,
+    height: f32,
+    p: reduikit.Palette,
+    on_mode: |MarkdownMode| -> Msg,
+    on_action: |MarkdownAction| -> Msg,
+    on_edit: (move ui.EditorChange) -> Msg
+) {
+    let h: f32 = if std.f32.is_finite(height) && height >= 120.0 { height } else { 280.0 }
+    let shown_title = if title.is_empty() { "README.md" } else { title }
+    let desk_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(8.0)
+    })
+    let (tool_hover, tool_press) = reduikit.hover_pair(p.selected, p.text)
+    let tool_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        hover_bg: tool_hover
+        pressed_bg: tool_press
+        radii: .Some(reduikit.drop(10.0))
+        pad: ui.Insets.xy(10.0, 4.0)
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(p.text)
+    })
+    let page_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        radii: .Some(reduikit.drop(19.0))
+        clip_children: true
+    })
+
+    let show_editor = !(mode is .Preview)
+    let show_preview = !(mode is .Write)
+    // Below 600pt the tools get their own row and Split stacks the two pages.
+    let narrow = v.width() > 0.0 && v.width() < 600.0
+    let stack_split = narrow && show_editor && show_preview
+    let tabs_w: f32 = if narrow { std.num.clamp<f32>(v.width() - 170.0, 150.0, 220.0) } else { 220.0 }
+    let count_word: str = if preview_lines.len() == 1u64 { "1 line" } else { "${preview_lines.len()} lines" }
+
+    v.col(key, ui.Box { style: desk_sid, w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+        v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, align: .Center, gap: 8.0, pad: ui.Insets { left: 12.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.text("title", shown_title, v.style(reduikit.ink(17.0, ui.FACE_SEMIBOLD, p.text)))
+            v.spacer("rflex", .Fill, .Fixed { pt: 1.0 })
+            tabs(mut v, "mode", ["Write", "Split", "Preview"], md_mode_index(mode), tabs_w, p, |i| {
+                if i == 0u64 { on_mode(.Write) } else if i == 1u64 { on_mode(.Split) } else { on_mode(.Preview) }
+            })
+        }
+        if stack_split {
+            v.col("body", ui.Box { w: .Fill, h: .Fixed { pt: h * 2.0 + 8.0 }, gap: 8.0 }) { mut v =>
+                md_editor_pane(mut v, shown_title, doc, owner, p, on_edit)
+                v.col("preview_pane", ui.Box { style: page_sid, w: .Fill, h: .Fill }) { mut v =>
+                    markdown_preview(mut v, "preview", preview_lines, p)
+                }
+            }
+        } else {
+            v.row("body", ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Start, gap: 8.0 }) { mut v =>
+                if show_editor {
+                    md_editor_pane(mut v, shown_title, doc, owner, p, on_edit)
+                }
+                if show_preview {
+                    v.col("preview_pane", ui.Box { style: page_sid, w: .Fill, h: .Fill }) { mut v =>
+                        markdown_preview(mut v, "preview", preview_lines, p)
+                    }
+                }
+            }
+        }
+        // The tools sit under the page, near the hand that types.
+        v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, gap: 5.0 }) { mut v =>
+            if show_editor { md_tools(mut v, tool_sid, on_action) }
+            if !narrow {
+                v.spacer("fflex", .Fill, .Fixed { pt: 1.0 })
+                v.text("lines", count_word, v.style(reduikit.ink(13.0, ui.FACE_MEDIUM, p.muted)))
+                v.spacer("fedge", .Fixed { pt: 8.0 }, .Fixed { pt: 1.0 })
+            }
+        }
+    }
+}
+
+priv fn md_tools<Msg>(mut v: ui.View<Msg>, tool_sid: ui.StyleId, on_action: |MarkdownAction| -> Msg) {
+    v.button_box("act_h", "H", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Heading))
+    v.describe(0u8, "Heading")
+    v.button_box("act_b", "B", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Bold))
+    v.describe(0u8, "Bold")
+    v.button_box("act_i", "I", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Italic))
+    v.describe(0u8, "Italic")
+    v.button_box("act_code", "<>", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Code))
+    v.describe(0u8, "Code")
+    v.button_box("act_q", "\"", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Quote))
+    v.describe(0u8, "Quote")
+    v.button_box("act_li", "List", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.List))
+    v.describe(0u8, "List")
+    v.button_box("act_link", "Link", .Hug, .Fixed { pt: 32.0 }, tool_sid, on_action(.Link))
+    v.describe(0u8, "Link")
+}
+
+priv fn md_editor_pane<Msg>(
+    mut v: ui.View<Msg>, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, p: reduikit.Palette,
+    on_edit: (move ui.EditorChange) -> Msg
+) {
+    let editor_id = v.scope_id().child("md_input")
+    let editor_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        color: .Some(p.text)
+        caret_ink: .Some(p.accent_ink)
+        radii: .Some(reduikit.drop(19.0))
+        font: ui.Font.sized(14.0, ui.FACE_TABULAR_MONO)
+        pad: ui.Insets.all(20.0)
+        focus_for: editor_id
+    })
+    v.editor("md_input", label, doc, owner, ui.EditorSpec { w: .Fill, h: .Fill, style: editor_sid }, on_edit)
+}

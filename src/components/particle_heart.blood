@@ -1,0 +1,31 @@
+// A heart of beads that beats twice, then rests.
+namespace reduikit.components
+
+pub fn particle_heart<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 340.0)
+    let h = w * 0.8824
+    let t = reduikit.art.time(tick)
+    let b = reduikit.fx.sat(burst)
+    let x0 = w * 0.5
+    let y0 = h * 0.5
+    let r = h * 0.4
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(reduikit.particles.field(3.0, p))
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A beating heart made of beads")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            reduikit.art.oval(mut c, x0, h * 0.915, r * (0.72 + 0.35 * b), h * 0.03, reduikit.fx.blend(reduikit.particles.field(3.0, p), reduikit.fx.deep(p), 0.24 - 0.12 * b))
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            reduikit.particles.flock(mut c, 3.0, x0, y0, r, t, b, 216.0, false, p)
+        })
+        v.canvas("front", ui.Size { w, h }, |mut c, _| {
+            reduikit.particles.flock(mut c, 3.0, x0, y0, r, t, b, 216.0, true, p)
+        })
+    }
+}

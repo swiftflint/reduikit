@@ -1,0 +1,22 @@
+/// A double helix turning in depth.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn dna_helix<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 170.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 260.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        for i in 0..26u64 {
+            let f = i.to_f32()
+            let a = f * 0.42 + t * 1.6
+            let y = h * (0.06 + 0.0352 * f)
+            let z = reduikit.fx.sin(a)
+            let x = reduikit.fx.cos(a) * w * 0.28
+            if i % 2u64 == 0u64 { reduikit.fx.line(mut c, x0 - x, y, x0 + x, y, 2.0, p.border) }
+            reduikit.fx.disc(mut c, x0 + x, y, w * (0.03 + 0.014 * z), reduikit.fx.blend(p.selected, p.accent, 0.6 + z * 0.4))
+            reduikit.fx.disc(mut c, x0 - x, y, w * (0.03 - 0.014 * z), reduikit.fx.blend(p.selected, p.spark, 0.6 - z * 0.4))
+        }
+    })
+}

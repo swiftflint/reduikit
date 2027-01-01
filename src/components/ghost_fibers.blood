@@ -1,0 +1,56 @@
+/// Three friendly ghosts made of hanging threads. Their eyes wander.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn ghost_fibers<Msg>(mut v: ui.View<Msg>, key: str, ribbons: u64, depth: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let n = std.num.clamp(ribbons, 2u64, 10u64)
+    let nf = n.to_f32()
+    let b = reduikit.unit(depth)
+    let mx = w * (0.5 + 0.28 * reduikit.fx.sin(t * 0.6))
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(p.cool)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for i in 0..3u64 {
+                let f = i.to_f32()
+                let s = reduikit.fx.mix(1.05, 0.78 + 0.2 * f, b)
+                let x = w * (0.5 + 0.33 * reduikit.fx.pick(i == 1u64, -1.0, reduikit.fx.pick(i == 2u64, 1.0, 0.0))) + 12.0 * reduikit.fx.sin(t * 0.5 + f * 2.1)
+                let y = h * (0.37 + 0.035 * f) + 7.0 * reduikit.fx.sin(t * 1.1 + f * 1.7)
+                let r = 54.0 * s
+                let ink = reduikit.fx.tint(i == 0u64, p.on_accent, reduikit.fx.tint(i == 1u64, p.accent, p.spark))
+                let flare = reduikit.fx.sat(1.0 - hit / 1.2)
+                let gap = r * 2.1 / nf
+                for j in 0..n {
+                    let g = j.to_f32()
+                    let u = ((g + 0.5) / nf) * 2.0 - 1.0
+                    let top = y - r * reduikit.fx.sqrt(1.0 - u * u) * 0.95
+                    let end = y + r * (1.2 + 0.2 * reduikit.fx.sin(u * 8.0 + t * 1.8 + f))
+                    let x0 = x + u * r
+                    let x1 = x0 + 3.0 * reduikit.fx.sin(t * 1.7 + u * 1.4 + f) + u * flare * 7.0
+                    let x2 = x0 + 13.0 * reduikit.fx.sin(t * 1.7 + u * 1.4 + f - 0.7) + u * flare * 30.0
+                    let m = reduikit.fx.mix(top, end, 0.55)
+                    reduikit.fx.disc(mut c, x0, top, gap * 0.43, ink)
+                    reduikit.fx.line(mut c, x0, top, x1, m, gap * 0.86, ink)
+                    reduikit.fx.disc(mut c, x1, m, gap * 0.43, ink)
+                    reduikit.fx.line(mut c, x1, m, x2, end, gap * 0.86, ink)
+                    reduikit.fx.disc(mut c, x2, end, gap * 0.43, ink)
+                }
+                let ex = reduikit.fx.most(-7.0, reduikit.fx.least(7.0, (mx - x) * 0.05)) * s
+                let ey = reduikit.fx.most(-6.0, reduikit.fx.least(6.0, (my - y) * 0.06)) * s
+                reduikit.fx.disc(mut c, x - r * 0.3 + ex, y - r * 0.18 + ey, r * 0.15, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.8))
+                reduikit.fx.disc(mut c, x + r * 0.3 + ex, y - r * 0.18 + ey, r * 0.15, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.8))
+            }
+        })
+        v.decorative()
+    }
+}

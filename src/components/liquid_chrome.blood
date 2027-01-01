@@ -1,0 +1,80 @@
+// A pool of liquid chrome that keeps changing shape, drawn as bold bands of reflection.
+namespace reduikit.components
+
+priv fn liquid_chrome_rim(a: f32, k: f32, t: f32, wob: f32) -> f32 {
+    let shape = 1.0 + wob * (0.17 * reduikit.fx.sin(a * 3.0 + t * 0.9 + k * 0.55) + 0.10 * reduikit.fx.sin(a * 5.0 - t * 1.25 + k * 1.1) + 0.13 * reduikit.fx.sin(a * 2.0 + t * 0.5))
+    return shape * (1.0 - k * 0.118)
+}
+
+priv fn liquid_chrome_tone(k: f32, p: reduikit.Palette, ground: ui.Color) -> ui.Color {
+    if k == 0.0 { return ground }
+    if k == 1.0 { return p.on_accent }
+    if k == 2.0 { return reduikit.fx.blend(p.cool, p.on_accent, 0.45) }
+    if k == 3.0 { return reduikit.fx.blend(ground, p.cool, 0.35) }
+    if k == 4.0 { return ground }
+    if k == 5.0 { return reduikit.fx.blend(p.cool, p.on_accent, 0.2) }
+    if k == 6.0 { return p.on_accent }
+    return reduikit.fx.blend(p.spark, p.on_accent, 0.5)
+}
+
+pub fn liquid_chrome<Msg>(mut v: ui.View<Msg>, key: str, speed: f32, amplitude: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let wob = 0.25 + reduikit.fx.sat(amplitude) * 0.95
+    let x0 = w * 0.5
+    let y0 = h * 0.5
+    let ground = reduikit.art.night(p, p.cool, 0.16)
+    let rate = reduikit.art.reach(speed, 0.0, 4.0)
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A pool of liquid chrome")
+        for q_n in 0..2u64 {
+            let q = q_n.to_f32()
+            v.canvas("back${q_n}", ui.Size { w, h }, |mut c, _| {
+                let s = t * (0.25 + rate)
+                for j_n in 0..4u64 {
+                    let j = j_n.to_f32()
+                    let k = q * 4.0 + j
+                    let ox = x0 + reduikit.fx.sin(s * 0.6 + k * 0.4) * k * h * 0.008
+                    let oy = y0 - k * h * 0.012
+                    for i_n in 0..32u64 {
+                        let i = i_n.to_f32()
+                        let a = i * reduikit.fx.TAU / 32.0
+                        let b = (i + 1.0) * reduikit.fx.TAU / 32.0
+                        let ra = liquid_chrome_rim(a, k, s, wob)
+                        let rb = liquid_chrome_rim(b, k, s, wob)
+                        reduikit.fx.tri(mut c, ox, oy, ox + reduikit.fx.cos(a) * ra * w * 0.30, oy + reduikit.fx.sin(a) * ra * h * 0.36, ox + reduikit.fx.cos(b) * rb * w * 0.30, oy + reduikit.fx.sin(b) * rb * h * 0.36, liquid_chrome_tone(k, p, ground))
+                    }
+                }
+            })
+        }
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            let s = t * (0.25 + rate)
+            for i_n in 0..6u64 {
+                let i = i_n.to_f32()
+                let a = i * 2.2 + s * 0.35
+                let u = 0.5 + 0.5 * reduikit.fx.sin(s * 0.7 + i * 1.9)
+                let r = h * (0.028 + 0.045 * reduikit.art.seed(i + 4.0))
+                let x = x0 + reduikit.fx.cos(a) * w * (0.38 + 0.05 * u)
+                let y = y0 + reduikit.fx.sin(a) * h * (0.36 + 0.06 * u)
+                reduikit.fx.disc(mut c, x, y, r, ground)
+                reduikit.fx.disc(mut c, x, y - r * 0.05, r * 0.86, p.on_accent)
+                reduikit.fx.disc(mut c, x, y + r * 0.05, r * 0.7, reduikit.fx.blend(p.cool, p.on_accent, 0.35))
+                reduikit.fx.disc(mut c, x, y + r * 0.16, r * 0.5, ground)
+                reduikit.fx.disc(mut c, x - r * 0.3, y - r * 0.38, r * 0.17, p.on_accent)
+            }
+            for i_n in 0..3u64 {
+                let i = i_n.to_f32()
+                let a = 3.7 + i * 0.16 + 0.06 * reduikit.fx.sin(s + i)
+                reduikit.art.rod(mut c, x0 + reduikit.fx.cos(a) * w * 0.235, y0 + reduikit.fx.sin(a) * h * 0.285, x0 + reduikit.fx.cos(a + 0.07) * w * 0.235, y0 + reduikit.fx.sin(a + 0.07) * h * 0.285, h * 0.02, p.on_accent)
+            }
+        })
+    }
+}

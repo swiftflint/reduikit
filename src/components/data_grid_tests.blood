@@ -1,0 +1,363 @@
+namespace reduikit.components
+
+priv fn grid_test_columns() -> Vec<DataGridColumn> {
+    [
+        DataGridColumn { id: "name", label: "Name", width: 160.0, editable: true }
+        DataGridColumn {
+            id: "status"
+            label: "Status"
+            width: 120.0
+            filter_kind: .Set
+            editable: true
+            editor: .Select
+            options: ["Open", "Ready", "Blocked"]
+        }
+        DataGridColumn {
+            id: "score"
+            label: "Score"
+            width: 100.0
+            filter_kind: .Number
+            format: .Currency
+        }
+    ]
+}
+
+priv fn grid_test_rows() -> Vec<DataGridRow> {
+    [
+        DataGridRow {
+            id: "beta"
+            cells: [
+                .Text { value: "Beta" }
+                .Text { value: "Ready" }
+                .Integer { value: 20i64 }
+            ]
+        }
+        DataGridRow {
+            id: "alpha"
+            cells: [
+                .Text { value: "Alpha" }
+                .Text { value: "Blocked" }
+                .Integer { value: 10i64 }
+            ]
+        }
+        DataGridRow {
+            id: "gamma"
+            selectable: false
+            cells: [
+                .Text { value: "Gamma" }
+                .Text { value: "Open" }
+                .Integer { value: 30i64 }
+            ]
+        }
+    ]
+}
+
+priv enum GridTestMsg {
+    Grid(DataGridAction)
+}
+
+priv struct GridTestState {
+    grid: DataGridState = DataGridState {}
+    edits: u64 = 0u64
+}
+
+priv fn grid_test_on(
+    mut state: GridTestState,
+    move msg: GridTestMsg,
+    move cmds: ui.Cmds<GridTestMsg>,
+) -> ui.Cmds<GridTestMsg> {
+    match move msg {
+        .Grid(action) => {
+            if action is .CommitEdit { state.edits += 1u64 }
+            state.grid = data_grid_apply(
+                state.grid,
+                action,
+                grid_test_rows(),
+                grid_test_columns(),
+            )
+        }
+    }
+    move cmds
+}
+
+priv fn grid_test_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
+    data_grid(
+        mut v,
+        "grid",
+        grid_test_columns(),
+        grid_test_rows(),
+        state.grid,
+        reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight),
+        |action| .Grid(action.clone()),
+    )
+}
+
+priv fn plain_grid_test_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
+    plain_grid(
+        mut v,
+        "plain",
+        ["Name", "Status", "Score"],
+        [
+            ["Beta", "Ready", "$20"],
+            ["Alpha", "Blocked", "$10"],
+            ["Gamma", "Open", "$30"],
+        ],
+        0u64,
+        reduikit.palette(ui.tokens.Theme.Dark, reduikit.Pack.Safelight),
+        |row| .Grid(.Page { page: row }),
+    )
+}
+
+test "data grid searches, filters, sorts stably, and paginates" {
+    let rows = grid_test_rows()
+    let columns = grid_test_columns()
+    let state = data_grid_state(columns)
+
+    state = data_grid_apply(state, .Sort { column: 0u64 }, rows, columns)
+    let sorted = data_grid_visible_rows(rows, columns, state)
+    assert sorted[0u64].id == "alpha"
+    assert sorted[1u64].id == "beta"
+
+    state = data_grid_apply(state, .Query { text: "Ready" }, rows, columns)
+    let searched = data_grid_visible_rows(rows, columns, state)
+    assert searched.len() == 1u64
+    assert searched[0u64].id == "beta"
+
+    state = data_grid_apply(state, .ClearFilters, rows, columns)
+    state = data_grid_apply(state, .Filter { column: 0u64, text: "a" }, rows, columns)
+    assert data_grid_visible_rows(rows, columns, state).len() == 3u64
+
+    state = data_grid_apply(state, .ClearFilters, rows, columns)
+    state = data_grid_apply(state, .PageSize { size: 2u64 }, rows, columns)
+    state = data_grid_apply(state, .Page { page: 1u64 }, rows, columns)
+    let page = data_grid_page_rows(rows, columns, state)
+    assert page.len() == 1u64
+    assert page[0u64].id == "gamma"
+}
+
+test "data grid parses typed edits and validates select options" {
+    assert data_grid_value_from_text(.Text { value: "old" }, "new")
+        is .Some(.Text { value: "new" })
+    assert data_grid_value_from_text(.Integer { value: 1i64 }, "42")
+        is .Some(.Integer { value: 42i64 })
+    assert data_grid_value_from_text(.Integer { value: 1i64 }, "4.2") is .None
+    assert data_grid_value_from_text(.Boolean { value: true }, "false")
+        is .Some(.Boolean { value: false })
+    assert data_grid_value_from_text(.Date { value: "2026-01-01" }, "29/12/2026") is .None
+    assert data_grid_edit_value(
+        grid_test_columns()[1u64],
+        .Text { value: "Open" },
+        "Unknown",
+    ) is .None
+}
+
+test "data grid selection respects mode and row selectability" {
+    let rows = grid_test_rows()
+    let columns = grid_test_columns()
+    let state = data_grid_state(columns)
+
+    state = data_grid_apply(
+        state,
+        .Select { row_id: "beta", additive: true },
+        rows,
+        columns,
+    )
+    state = data_grid_apply(
+        state,
+        .Select { row_id: "alpha", additive: true },
+        rows,
+        columns,
+    )
+    assert state.selected.len() == 2u64
+
+    state = data_grid_apply(
+        state,
+        .Select { row_id: "gamma", additive: true },
+        rows,
+        columns,
+    )
+    assert state.selected.len() == 2u64
+
+    state.selection = .Single
+    state = data_grid_apply(
+        state,
+        .Select { row_id: "alpha", additive: true },
+        rows,
+        columns,
+    )
+    assert state.selected.len() == 1u64
+    assert state.selected[0u64] == "alpha"
+}
+
+test "data grid updates editing, width, order, and visibility safely" {
+    let rows = grid_test_rows()
+    let columns = grid_test_columns()
+    let state = data_grid_state(columns)
+
+    state = data_grid_apply(state, .Edit { row_id: "beta", column: 0u64 }, rows, columns)
+    assert state.edit_row == "beta"
+    assert state.edit_text == "Beta"
+    state = data_grid_apply(state, .EditText { text: "Renamed" }, rows, columns)
+    assert state.edit_text == "Renamed"
+    state = data_grid_apply(state, .EditError { message: "Invalid" }, rows, columns)
+    assert state.edit_error == "Invalid"
+    state = data_grid_apply(state, .CancelEdit, rows, columns)
+    assert state.edit_row.is_empty()
+
+    state = data_grid_apply(state, .Resize { column: 0u64, width: -10.0 }, rows, columns)
+    assert state.widths[0u64] == 96.0
+    state = data_grid_apply(
+        state,
+        .ResizeRow { row_id: "beta", height: 54.0 },
+        rows,
+        columns,
+    )
+    assert grid_render_row_height(state, "beta") == 54.0
+    state = data_grid_apply(state, .Sort { column: 1u64 }, rows, columns)
+    state = data_grid_apply(state, .Query { text: "Ready" }, rows, columns)
+    assert grid_render_row_height(state, "beta") == 54.0
+    state = data_grid_apply(state, .Move { column: 0u64, before: 2u64 }, rows, columns)
+    assert state.order[0u64] == 1u64
+    assert state.order[1u64] == 0u64
+
+    state = data_grid_apply(state, .ToggleColumn { column: 1u64 }, rows, columns)
+    assert state.hidden[1u64]
+    state = data_grid_apply(state, .ShowAllColumns, rows, columns)
+    assert !state.hidden[1u64]
+}
+
+test "data grid CSV quotes formulas and respects the current page and columns" {
+    let columns = grid_test_columns()
+    let rows = grid_test_rows()
+    rows[0u64].cells[0u64] = .Text { value: "=SUM(1,2)" }
+    let state = data_grid_state(columns)
+    state.page_size = 1u64
+    state = data_grid_apply(state, .ToggleColumn { column: 1u64 }, rows, columns)
+    let csv = data_grid_csv(rows, columns, state)
+    assert csv.contains("\"Name\",\"Score\"\n")
+    assert csv.contains("\"'=SUM(1,2)\",\"$20\"")
+    assert !csv.contains("\"Status\"")
+    assert !csv.contains("\"Alpha\"")
+}
+
+test "data grid renders and emits sort and selection actions" {
+    let state = GridTestState { grid: data_grid_state(grid_test_columns()) }
+    let scene = ui.Scene.open<GridTestMsg>(128, 900.0, 520.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, grid_test_draw)
+
+    let sort = ui.key("grid")
+        .child("content")
+        .child("body")
+        .child("table")
+        .child("header")
+        .index(0u64)
+        .child("title")
+        .child("sort")
+    scene.input_with(mut state, .Activate { id: sort }, grid_test_draw, grid_test_on)
+    assert state.grid.sort is .Asc
+
+    let row = ui.key("grid")
+        .child("content")
+        .child("body")
+        .child("table")
+        .child("row-beta")
+    scene.input_with(mut state, .Activate { id: row }, grid_test_draw, grid_test_on)
+    assert state.grid.selected.len() == 1u64
+    assert state.grid.selected[0u64] == "beta"
+}
+
+test "data and plain grids fill or compact at responsive widths" {
+    let widths = [320.0f32, 390.0f32, 768.0f32, 1024.0f32, 1440.0f32, 1920.0f32]
+    for width in widths {
+        let state = GridTestState { grid: data_grid_state(grid_test_columns()) }
+        let scene = ui.Scene.open<GridTestMsg>(128, width, 720.0)
+        scene.prefer(.Instant)
+        let shell = ui.FakeShell {}
+        let _ = scene.step_with(state, mut shell, ui.OutlineText {}, grid_test_draw)
+        let last = scene.rect_of(
+            ui.key("grid").child("content").child("body").child("table").child("header").index(2u64),
+        ) ?? ui.Rect.zero()
+        assert last.x + last.w <= width + 0.75
+        assert last.w >= 72.0
+
+        let plain = ui.Scene.open<GridTestMsg>(128, width, 720.0)
+        plain.prefer(.Instant)
+        let plain_shell = ui.FakeShell {}
+        let _ = plain.step_with(state, mut plain_shell, ui.OutlineText {}, plain_grid_test_draw)
+        let plain_last = plain.rect_of(ui.key("plain").child("header").child("h2")) ?? ui.Rect.zero()
+        assert plain_last.x + plain_last.w <= width + 0.75
+        assert plain_last.w >= 71.0
+    }
+}
+
+test "data grid applies typed range, set, joined, and panel filters" {
+    let rows = grid_test_rows()
+    let columns = grid_test_columns()
+    let state = data_grid_state(columns)
+
+    state = data_grid_apply(
+        state,
+        .SetRangeFilter { column: 2u64, op: .InRange, from: "10", to: "20" },
+        rows,
+        columns,
+    )
+    assert state.filter_specs[2u64].text == "10"
+    assert state.filter_specs[2u64].text_to == "20"
+    let ranged = data_grid_visible_rows(rows, columns, state)
+    assert ranged.len() == 2u64
+    assert ranged[0u64].id == "beta"
+    assert ranged[1u64].id == "alpha"
+
+    state = data_grid_apply(
+        state,
+        .SetFilterValues { column: 1u64, values: ["Ready"], include: true },
+        rows,
+        columns,
+    )
+    assert state.filter_specs[1u64].op is .InSet
+    state = data_grid_apply(state, .SetFilterJoin { join: .All }, rows, columns)
+    let filtered = data_grid_visible_rows(rows, columns, state)
+    assert filtered.len() == 1u64
+    assert filtered[0u64].id == "beta"
+
+    state = data_grid_apply(
+        state,
+        .SetFilter { column: 0u64, op: .StartsWith, text: "Al" },
+        rows,
+        columns,
+    )
+    state = data_grid_apply(state, .SetFilterJoin { join: .Any }, rows, columns)
+    let any = data_grid_visible_rows(rows, columns, state)
+    assert any.len() == 2u64
+
+    state = data_grid_apply(state, .OpenPanel { panel: .Filters }, rows, columns)
+    assert state.panel is .Filters
+    state = data_grid_apply(state, .ClosePanel, rows, columns)
+    assert state.panel is .None
+    state = data_grid_apply(state, .ClearColumnFilter { column: 1u64 }, rows, columns)
+    assert state.filter_specs[1u64].values.len() == 0u64
+    state = data_grid_apply(state, .Pin { column: 0u64, pin: .Left }, rows, columns)
+    assert state.pins[0u64] is .Left
+    state = data_grid_apply(state, .Pin { column: 2u64, pin: .Left }, rows, columns)
+    let displayed = grid_display_columns(columns, state)
+    assert displayed[0u64] == 0u64
+    assert displayed[1u64] == 2u64
+    assert displayed[2u64] == 1u64
+    state = data_grid_apply(state, .AutoSize { column: 0u64 }, rows, columns)
+    assert state.widths[0u64] >= columns[0u64].min_width
+    state = data_grid_apply(state, .OpenPanel { panel: .Columns }, rows, columns)
+    assert state.panel is .Columns
+    state = data_grid_apply(state, .ClosePanel, rows, columns)
+
+    let scene_state = GridTestState { grid: data_grid_state(columns) }
+    let scene = ui.Scene.open<GridTestMsg>(129, 900.0, 520.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(scene_state, mut shell, ui.OutlineText {}, grid_test_draw)
+    let open = ui.key("grid").child("content").child("toolbar").child("filters-panel")
+    scene.input_with(mut scene_state, .Activate { id: open }, grid_test_draw, grid_test_on)
+    assert scene_state.grid.panel is .Filters
+    let _ = scene.step_with(scene_state, mut shell, ui.OutlineText {}, grid_test_draw)
+}

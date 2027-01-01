@@ -1,0 +1,31 @@
+/// Liquid drips from the top chamber to the bottom, then the glass turns over.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn hourglass<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        let u = reduikit.fx.fract(t * 0.25)
+        let k = reduikit.fx.sat(u / 0.82)
+        let r = reduikit.fx.smooth((u - 0.84) / 0.16) * 3.1415927
+        let s = w * 0.28
+        let q = s * 1.25
+        let m = reduikit.fx.sqrt(1.0 - k)
+        let z = reduikit.fx.sqrt(k)
+        let cr = reduikit.fx.cos(r)
+        let sr = reduikit.fx.sin(r)
+        reduikit.fx.tri(mut c, x0 - s * m * cr + q * m * sr, y0 - s * m * sr - q * m * cr, x0 + s * m * cr + q * m * sr, y0 + s * m * sr - q * m * cr, x0, y0, p.accent)
+        let b = q * (1.0 - z * 0.72)
+        let bw = s * (1.0 - z * 0.72)
+        if k > 0.02 { reduikit.fx.quad(mut c, x0 - bw * cr - b * sr, y0 - bw * sr + b * cr, x0 + bw * cr - b * sr, y0 + bw * sr + b * cr, x0 + s * cr - q * sr, y0 + s * sr + q * cr, x0 - s * cr - q * sr, y0 - s * sr + q * cr, p.accent) }
+        if u < 0.8 { reduikit.fx.disc(mut c, x0, y0 + b * reduikit.fx.fract(t * 2.0), w * 0.018, p.accent) }
+        reduikit.fx.line(mut c, x0 - s * cr + q * sr, y0 - s * sr - q * cr, x0 + s * cr + q * sr, y0 + s * sr - q * cr, 5.0, p.text)
+        reduikit.fx.line(mut c, x0 - s * cr - q * sr, y0 - s * sr + q * cr, x0 + s * cr - q * sr, y0 + s * sr + q * cr, 5.0, p.text)
+        reduikit.fx.line(mut c, x0 - s * cr + q * sr, y0 - s * sr - q * cr, x0 + s * cr - q * sr, y0 + s * sr + q * cr, 2.0, p.muted)
+        reduikit.fx.line(mut c, x0 + s * cr + q * sr, y0 + s * sr - q * cr, x0 - s * cr - q * sr, y0 - s * sr + q * cr, 2.0, p.muted)
+    })
+}

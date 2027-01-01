@@ -1,0 +1,72 @@
+/// Questions on the left, one large answer on the right. Six questions; `open` of 6 or more shows none.
+/// A press emits `toggle(index)`.
+namespace reduikit.components
+
+pub fn faq_section<Msg>(mut v: ui.View<Msg>, key: str, open: u32, p: reduikit.Palette, toggle: |u32| -> Msg) {
+    let qs = [
+        "What do I need to start?",
+        "How do palettes work?",
+        "Does the motion cost much?",
+        "Can I change a component?",
+        "May I use it at work?",
+        "Is there a web version?"
+    ]
+    let ans = [
+        "Blood and Python 3. The add command copies a component and whatever it relies on into your project.",
+        "A palette is one value you pass to every component. Swap it and the whole screen changes colour together.",
+        "Springs only run while something is changing. Once it settles, nothing is redrawn.",
+        "Yes. The source lives in your project, so edit it like any other file of yours.",
+        "Yes. The kit is under the MIT licence, which covers client and commercial work.",
+        "The previews on the site are written for the browser. The components themselves are native Blood."
+    ]
+    let any = open < 6u32
+    let ix = if any { open.to_u64() } else { 0u64 }
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(if any { p.accent } else { p.selected })
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(32.0))
+        pad: ui.Insets.all(32.0)
+        animate: true
+    })
+    let ink = if any { p.on_accent } else { p.text }
+    let big_sid = v.style(ui.Style { font: ui.Font.sized(34.0, ui.FACE_BOLD), color: .Some(ink) })
+    let ans_sid = v.style(ui.Style { font: ui.Font.sized(18.0, ui.FACE_REGULAR), color: .Some(ink) })
+    v.row(key, ui.Box { w: .Fixed { pt: 800.0 }, h: .Fixed { pt: 400.0 }, gap: 20.0 }) { mut v =>
+        v.col("questions", ui.Box { w: .Fixed { pt: 340.0 }, h: .Fill, gap: 4.0, justify: .Center }) { mut v =>
+            for i in 0..6u64 {
+                let on = any && i == ix
+                let (hover_bg, pressed_bg) = reduikit.hover_pair(if on { p.spark } else { ui.Color.clear() }, if on { reduikit.fx.deep(p) } else { p.text })
+                let q_sid = v.style(ui.Style {
+                    bg: .Some(if on { p.spark } else { ui.Color.clear() })
+                    hover_bg
+                    pressed_bg
+                    color: .Some(if on { reduikit.fx.deep(p) } else { p.text })
+                    radii: .Some(reduikit.drop(18.0))
+                    font: ui.Font.aligned(18.0, if on { ui.FACE_BOLD } else { ui.FACE_MEDIUM }, .Left)
+                    pad: ui.Insets.xy(20.0, reduikit.mid(58.0, 18.0))
+                    animate: true
+                })
+                v.button_box("q${i}", qs[i], .Fill, .Fixed { pt: 58.0 }, q_sid, toggle(i.to_u32()))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+        v.col("answer", ui.Box { w: .Fill, h: .Fill, gap: 14.0, style: panel_sid }) { mut v =>
+            v.canvas("drops", ui.Size { w: 150.0, h: 96.0 }, |mut c, _| {
+                let rest = if any { reduikit.fx.blend(p.accent, p.on_accent, 0.5) } else { reduikit.fx.blend(p.selected, p.text, 0.4) }
+                // One drop per question, the open one full size.
+                for i in 0..6u64 {
+                    let on = any && i == ix
+                    let r: f32 = if on { 20.0 } else { 7.0 }
+                    let shift: f32 = if any && i > ix { 26.0 } else { 0.0 }
+                    let x = 8.0 + i.to_f32() * 19.0 + shift + if on { 13.0 } else { 0.0 }
+                    reduikit.fx.drop(mut c, x, 92.0 - r, r, if on { p.spark } else { rest })
+                }
+            })
+            v.decorative()
+            v.spacer("push", .Fill, .Fill)
+            v.text("big", if any { qs[ix] } else { "Pick a question" }, big_sid)
+            v.text("text", if any { ans[ix] } else { "The answer opens here." }, ans_sid)
+        }
+    }
+}

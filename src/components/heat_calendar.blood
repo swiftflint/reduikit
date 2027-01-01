@@ -1,0 +1,28 @@
+/// Activity grid: weeks across, seven days down, five heat levels.
+namespace reduikit.components
+
+pub fn heat_calendar<Msg>(mut v: ui.View<Msg>, key: str, levels: [f32], p: reduikit.Palette) {
+    let days = std.num.min(levels.len(), 371u64)
+    let weeks = (days + 6u64) / 7u64
+    let steps = [
+        v.style(ui.Style { bg: .Some(p.raised), radii: .Some(reduikit.drop(4.0)) }),
+        v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.raised, p.accent, 0.28)), radii: .Some(reduikit.drop(4.0)) }),
+        v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.raised, p.accent, 0.5)), radii: .Some(reduikit.drop(4.0)) }),
+        v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.raised, p.accent, 0.74)), radii: .Some(reduikit.drop(4.0)) }),
+        v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(4.0)) }),
+    ]
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 4.0 }) { mut v =>
+        v.decorative()
+        for wk in 0..weeks {
+            v.col_ix(wk, ui.Box { w: .Fixed { pt: 13.0 }, h: .Hug, gap: 4.0 }) { mut v =>
+                for d in 0..7u64 {
+                    let i = wk * 7u64 + d
+                    if i < days {
+                        let level = std.num.min((reduikit.unit(levels[i]) * 4.0 + 0.5).to_u64(), 4u64)
+                        v.rect("d${d}", ui.Box { w: .Fixed { pt: 13.0 }, h: .Fixed { pt: 13.0 }, style: steps[level] })
+                    }
+                }
+            }
+        }
+    }
+}

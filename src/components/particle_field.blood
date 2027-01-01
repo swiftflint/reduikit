@@ -1,0 +1,43 @@
+/// Blood cells and bright platelets flowing through a vessel in three depths.
+/// `tick` is a frame counter; pass a growing value to animate it. At most 48 cells are drawn.
+namespace reduikit.components
+
+priv const PARTICLE_MAX: u64 = 48u64
+
+pub fn particle_field<Msg>(mut v: ui.View<Msg>, key: str, count: u64, tick: u64, p: reduikit.Palette) {
+    let n = std.num.min(count, PARTICLE_MAX)
+    let t = (tick % 100000u64).to_f32()
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 160.0, 420.0) } else { 420.0 }
+    let h: f32 = 230.0
+    let vessel_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(reduikit.R_PANEL)), clip_children: true })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: vessel_sid }) { mut v =>
+        v.canvas("flow", ui.Size { w, h }, |mut c, _| {
+            let dark = reduikit.fx.deep(p)
+            for layer in 0..3u64 {
+                let near = layer.to_f32() * 0.5
+                for i in 0..n {
+                    if i % 3u64 != layer { continue }
+                    let f = i.to_f32()
+                    let u = reduikit.fx.fract(f * 0.7549 + t * (0.0011 + near * 0.0026))
+                    let lane = reduikit.fx.fract(f * 0.5698 + 0.13)
+                    let x = u * (w + 80.0) - 40.0
+                    let y = h * (0.06 + lane * 0.88) + reduikit.fx.sin(x * 0.018 + t * 0.02 + f) * 9.0
+                    if i % 7u64 == 3u64 {
+                        reduikit.fx.disc(mut c, x, y, 2.5 + near * 4.0, p.spark)
+                    } else {
+                        let r = 8.0 + near * 14.0 + reduikit.fx.fract(f * 0.71) * 4.0
+                        let rim = if layer == 0u64 {
+                            reduikit.fx.blend(p.accent, dark, 0.28)
+                        } else {
+                            reduikit.fx.blend(p.accent, p.on_accent, 0.1 + near * 0.28)
+                        }
+                        let dent = r * 0.46
+                        reduikit.fx.disc(mut c, x, y, r, rim)
+                        reduikit.fx.disc(mut c, x + reduikit.fx.sin(t * 0.02 + f) * r * 0.18, y + r * 0.06, dent, reduikit.fx.blend(rim, p.accent, 0.75))
+                    }
+                }
+            }
+        })
+        v.decorative()
+    }
+}

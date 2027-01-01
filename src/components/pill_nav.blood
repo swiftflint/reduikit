@@ -1,0 +1,42 @@
+/// A solid red bar. The current page is a pale tile that stands taller than the bar and emits `select(index)`.
+namespace reduikit.components
+
+pub fn pill_nav<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: reduikit.Palette, select: |u32| -> Msg) {
+    let items = ["Home", "Donate", "Centres", "Stories", "Help"]
+    let sel = std.num.min(active, 4u32)
+    let bar_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(18.0))
+    })
+    v.stack(key, ui.Box { w: .Hug, h: .Fixed { pt: 72.0 } }) { mut v =>
+        v.col("bar_layer", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(0.0, 10.0) }) { mut v =>
+            v.decorative()
+            v.rect("bar", ui.Box { w: .Fill, h: .Fill, style: bar_sid })
+        }
+        v.row("items", ui.Box { w: .Hug, h: .Fill, gap: 2.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
+            for i in 0..5u64 {
+                let on = i == sel.to_u64()
+                let item_sid = v.style(ui.Style {
+                    bg: .Some(if on { p.surface } else { ui.Color.clear() })
+                    hover_bg: .Some(if on { p.surface } else { p.on_accent.with_alpha(0.14) })
+                    pressed_bg: .Some(if on { p.raised } else { p.on_accent.with_alpha(0.22) })
+                    color: .Some(if on { p.accent_ink } else { p.on_accent })
+                    border: .Some(p.border)
+                    border_w: if on { reduikit.edge(p) } else { 0.0 }
+                    radii: .Some(reduikit.drop(if on { 18.0 } else { 12.0 }))
+                    font: ui.Font.aligned(if on { 17.0 } else { 15.0 }, ui.FACE_SEMIBOLD, .Center)
+                    pad: ui.Insets.xy(0.0, reduikit.mid(if on { 72.0 } else { 40.0 }, if on { 17.0 } else { 15.0 }))
+                    shadow_blur: if on { 12.0 } else { 0.0 }
+                    shadow_dy: 5.0
+                    shadow_alpha: if on { 0.24 } else { 0.0 }
+                    animate: true
+                })
+                v.button_box("item${i}", items[i], .Fixed { pt: if on { 104.0 } else { 86.0 } }, .Fixed { pt: if on { 72.0 } else { 40.0 } }, item_sid, select(i.to_u32()))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                v.spring_size()
+            }
+        }
+    }
+}

@@ -1,0 +1,112 @@
+// A little television whose curved tube bulges outwards, showing colour bars and a bouncing drop.
+namespace reduikit.components
+
+priv fn crt_warp_bend(a: f32, b: f32, bulge: f32) -> f32 {
+    return a * (1.0 + bulge * 0.19 * (1.0 - b * b))
+}
+
+priv fn crt_warp_bar(i: f32, p: reduikit.Palette) -> ui.Color {
+    if i == 0.0 { return p.on_accent }
+    if i == 1.0 { return p.spark }
+    if i == 2.0 { return p.cool }
+    if i == 3.0 { return reduikit.fx.blend(p.cool, p.spark, 0.5) }
+    if i == 4.0 { return reduikit.fx.blend(p.accent, p.on_accent, 0.45) }
+    if i == 5.0 { return p.accent }
+    return reduikit.art.night(p, p.accent, 0.35)
+}
+
+pub fn crt_warp<Msg>(mut v: ui.View<Msg>, key: str, curvature: f32, scanlines: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let bulge = reduikit.fx.sat(curvature)
+    let scan = reduikit.fx.sat(scanlines)
+    let x0 = w * 0.44
+    let y0 = h * 0.53
+    let sx = w * 0.235
+    let sy = h * 0.275
+    let shell = p.accent
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A small television showing colour bars")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            let cx = w * 0.5
+            reduikit.art.slab(mut c, 0.0, h * 0.86, w, h * 0.14, reduikit.fx.blend(p.spark, p.accent, 0.22))
+            reduikit.art.rod(mut c, cx - w * 0.17, h * 0.86, cx - w * 0.2, h * 0.935, h * 0.035, reduikit.art.night(p, shell, 0.3))
+            reduikit.art.rod(mut c, cx + w * 0.17, h * 0.86, cx + w * 0.2, h * 0.935, h * 0.035, reduikit.art.night(p, shell, 0.3))
+            reduikit.art.rod(mut c, cx - w * 0.02, h * 0.16, cx - w * 0.13, h * 0.035, h * 0.014, reduikit.art.night(p, shell, 0.3))
+            reduikit.art.rod(mut c, cx + w * 0.02, h * 0.16, cx + w * 0.1, h * 0.055, h * 0.014, reduikit.art.night(p, shell, 0.3))
+            reduikit.fx.disc(mut c, cx - w * 0.13, h * 0.035, h * 0.02, p.on_accent)
+            reduikit.fx.disc(mut c, cx + w * 0.1, h * 0.055, h * 0.02, p.on_accent)
+            reduikit.art.slab(mut c, w * 0.13, h * 0.24, w * 0.74, h * 0.56, shell)
+            reduikit.art.slab(mut c, w * 0.18, h * 0.155, w * 0.64, h * 0.73, shell)
+            reduikit.fx.disc(mut c, w * 0.18, h * 0.235, h * 0.08, shell)
+            reduikit.fx.disc(mut c, w * 0.82, h * 0.235, h * 0.08, shell)
+            reduikit.fx.disc(mut c, w * 0.82, h * 0.805, h * 0.08, shell)
+            reduikit.art.rod(mut c, w * 0.14, h * 0.875, w * 0.3, h * 0.875, h * 0.02, shell)
+            reduikit.art.slab(mut c, w * 0.13, h * 0.78, w * 0.06, h * 0.1, shell)
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..12u64 {
+                let i = i_n.to_f32()
+                let ua = (i / 6.0 - 1.0) * 1.09
+                let ub = ((i + 1.0) / 6.0 - 1.0) * 1.09
+                let va = 1.1 * (1.0 + bulge * 0.19 * (1.0 - ua * ua / 1.19))
+                let vb = 1.1 * (1.0 + bulge * 0.19 * (1.0 - ub * ub / 1.19))
+                reduikit.fx.quad(mut c, x0 + ua * sx, y0 - va * sy, x0 + ub * sx, y0 - vb * sy, x0 + ub * sx, y0 + vb * sy, x0 + ua * sx, y0 + va * sy, reduikit.art.night(p, shell, 0.25))
+                let wa = ua / 1.09 * 1.1
+                let wb = ub / 1.09 * 1.1
+                reduikit.fx.quad(mut c, x0 - 1.09 * (1.0 + bulge * 0.19 * (1.0 - wa * wa / 1.21)) * sx, y0 + wa * sy, x0 + 1.09 * (1.0 + bulge * 0.19 * (1.0 - wa * wa / 1.21)) * sx, y0 + wa * sy, x0 + 1.09 * (1.0 + bulge * 0.19 * (1.0 - wb * wb / 1.21)) * sx, y0 + wb * sy, x0 - 1.09 * (1.0 + bulge * 0.19 * (1.0 - wb * wb / 1.21)) * sx, y0 + wb * sy, reduikit.art.night(p, shell, 0.25))
+            }
+            reduikit.fx.disc(mut c, w * 0.79, h * 0.3, h * 0.058, reduikit.art.night(p, shell, 0.3))
+            reduikit.fx.disc(mut c, w * 0.79, h * 0.47, h * 0.058, reduikit.art.night(p, shell, 0.3))
+            reduikit.art.rod(mut c, w * 0.79, h * 0.3, w * 0.79 + reduikit.fx.cos(scan * 4.0 - 3.6) * h * 0.04, h * 0.3 + reduikit.fx.sin(scan * 4.0 - 3.6) * h * 0.04, h * 0.014, p.spark)
+            reduikit.art.rod(mut c, w * 0.79, h * 0.47, w * 0.79 + reduikit.fx.cos(bulge * 4.0 - 3.6) * h * 0.04, h * 0.47 + reduikit.fx.sin(bulge * 4.0 - 3.6) * h * 0.04, h * 0.014, p.spark)
+            for i_n in 0..5u64 {
+                let i = i_n.to_f32()
+                reduikit.art.rod(mut c, w * 0.765, h * (0.61 + i * 0.045), w * 0.815, h * (0.61 + i * 0.045), h * 0.014, reduikit.art.night(p, shell, 0.45))
+            }
+        })
+        v.canvas("front", ui.Size { w, h }, |mut c, _| {
+            let roll = reduikit.fx.fract(t * 0.22)
+            for j_n in 0..9u64 {
+                let j = j_n.to_f32()
+                let va = j / 9.0 * 2.0 - 1.0
+                let vb = (j + 1.0) / 9.0 * 2.0 - 1.0
+                let low = j > 6.0
+                let tear = reduikit.fx.smooth(1.0 - reduikit.fx.mag(j / 9.0 - roll) * 7.0) * 0.07
+                for i_n in 0..7u64 {
+                    let i = i_n.to_f32()
+                    let ua = reduikit.fx.least(i / 7.0 * 2.0 - 1.0 + tear * (1.0 - reduikit.fx.mag(i / 3.5 - 1.0)), 1.0)
+                    let ub = reduikit.fx.least((i + 1.0) / 7.0 * 2.0 - 1.0 + tear * (1.0 - reduikit.fx.mag((i + 1.0) / 3.5 - 1.0)), 1.0)
+                    let ink = reduikit.fx.tint(low, crt_warp_bar((6.0 - i + reduikit.fx.floor(t * 1.2)) % 7.0, p), crt_warp_bar(i, p))
+                    reduikit.fx.quad(mut c, x0 + crt_warp_bend(ua, va, bulge) * sx, y0 + crt_warp_bend(va, ua, bulge) * sy, x0 + crt_warp_bend(ub, va, bulge) * sx, y0 + crt_warp_bend(va, ub, bulge) * sy, x0 + crt_warp_bend(ub, vb, bulge) * sx, y0 + crt_warp_bend(vb, ub, bulge) * sy, x0 + crt_warp_bend(ua, vb, bulge) * sx, y0 + crt_warp_bend(vb, ua, bulge) * sy, ink)
+                }
+            }
+        })
+        v.canvas("top", ui.Size { w, h }, |mut c, _| {
+            let u = reduikit.fx.mag(reduikit.fx.fract(t * 0.13) * 2.0 - 1.0) * 1.4 - 0.7
+            let hop = reduikit.fx.mag(reduikit.fx.sin(t * 2.3))
+            let v = 0.55 - hop * 0.75
+            reduikit.fx.drop(mut c, x0 + crt_warp_bend(u, v, bulge) * sx, y0 + crt_warp_bend(v, u, bulge) * sy, h * 0.055, reduikit.art.night(p, p.accent, 0.1))
+            reduikit.fx.disc(mut c, x0 + crt_warp_bend(u, v, bulge) * sx - h * 0.018, y0 + crt_warp_bend(v, u, bulge) * sy - h * 0.008, h * 0.012, p.on_accent)
+            for j_n in 0..26u64 {
+                let j = j_n.to_f32()
+                let v1 = (j + 0.5) / 26.0 * 2.0 - 1.0
+                for i_n in 0..6u64 {
+                    let i = i_n.to_f32()
+                    let ua = i / 6.0 * 2.0 - 1.0
+                    let ub = (i + 1.0) / 6.0 * 2.0 - 1.0
+                    reduikit.fx.line(mut c, x0 + crt_warp_bend(ua, v1, bulge) * sx, y0 + crt_warp_bend(v1, ua, bulge) * sy, x0 + crt_warp_bend(ub, v1, bulge) * sx, y0 + crt_warp_bend(v1, ub, bulge) * sy, h * 0.0085, reduikit.fx.fade(reduikit.art.night(p, p.accent, 0.1), scan * 0.42))
+                }
+            }
+            reduikit.art.curve(mut c, x0 - sx * 0.86, y0 - sy * 0.3, x0 - sx * 0.9, y0 - sy * 0.86, x0 - sx * 0.42, y0 - sy * 0.9, h * 0.022, reduikit.fx.fade(p.on_accent, 0.75))
+        })
+    }
+}

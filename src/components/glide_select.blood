@@ -1,0 +1,68 @@
+/// A select with a red drawer. The chosen option is a pale plate inside it.
+/// The field emits `toggle`; each option emits `select(index)`.
+namespace reduikit.components
+
+pub fn glide_select<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, open: bool, p: reduikit.Palette, select: |u32| -> Msg, move toggle: Msg) {
+    let n = options.len()
+    if n == 0u64 { return }
+    let sel = std.num.min(active.to_u64(), n - 1u64)
+    let (hover_bg, pressed_bg) = reduikit.hover_pair(p.selected, p.text)
+    let field_sid = v.style(ui.Style {
+        bg: .Some(p.selected)
+        hover_bg
+        pressed_bg
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(18.0))
+        color: .Some(p.text)
+        font: ui.Font.aligned(18.0, ui.FACE_SEMIBOLD, .Left)
+        pad: ui.Insets { left: 20.0, top: reduikit.mid(58.0, 18.0), right: 70.0, bottom: 0.0 }
+        animate: true
+    })
+    let handle_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(18.0)) })
+    let drawer_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(22.0))
+        pad: ui.Insets.all(7.0)
+        fade_enter: true
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: 270.0 }, h: .Hug, gap: 7.0 }) { mut v =>
+        v.stack("head", ui.Box { w: .Fill, h: .Fixed { pt: 58.0 } }) { mut v =>
+            v.button_box("field", options[sel], .Fill, .Fill, field_sid, toggle)
+            v.describe(if open { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            v.row("handle_layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                v.decorative()
+                v.col("handle", ui.Box { w: .Fixed { pt: 58.0 }, h: .Fill, style: handle_sid }) { mut v =>
+                    v.canvas("chevron", ui.Size { w: 58.0, h: 58.0 }, |mut c, _| {
+                        let d: f32 = if open { -5.0 } else { 5.0 }
+                        reduikit.fx.line(mut c, 20.0, 29.0 - d, 29.0, 29.0 + d, 4.0, p.on_accent)
+                        reduikit.fx.line(mut c, 29.0, 29.0 + d, 38.0, 29.0 - d, 4.0, p.on_accent)
+                        reduikit.fx.disc(mut c, 29.0, 29.0 + d, 2.0, p.on_accent)
+                    })
+                }
+            }
+        }
+        if open {
+            v.col("drawer", ui.Box { w: .Fill, h: .Hug, gap: 2.0, style: drawer_sid }) { mut v =>
+                for i in 0..n {
+                    let on = i == sel
+                    let opt_sid = v.style(ui.Style {
+                        bg: .Some(if on { p.surface } else { ui.Color.clear() })
+                        hover_bg: .Some(if on { p.surface } else { p.on_accent.with_alpha(0.14) })
+                        pressed_bg: .Some(if on { p.raised } else { p.on_accent.with_alpha(0.22) })
+                        color: .Some(if on { p.accent_ink } else { p.on_accent })
+                        radii: .Some(reduikit.drop(16.0))
+                        font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, .Left)
+                        pad: ui.Insets.xy(14.0, reduikit.mid(46.0, 17.0))
+                        animate: true
+                    })
+                    v.button_box("opt${i}", options[i], .Fill, .Fixed { pt: 46.0 }, opt_sid, select(i.to_u32()))
+                    v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,52 @@
+/// A screen with nothing in it yet: an open box waiting for its first drop, a plain sentence and one action.
+namespace reduikit.components
+
+priv fn empty_box(mut c: ui.canvas.Ctx, p: reduikit.Palette) {
+    let dark = reduikit.fx.deep(p)
+    let x: f32 = 80.0
+    let y: f32 = 88.0
+    let a: f32 = 68.0
+    let b: f32 = 32.0
+    let t: f32 = 42.0
+    // Inside walls, then the two outside faces nearest the viewer.
+    reduikit.fx.tri(mut c, x - a, y, x, y - b, x, y + b, reduikit.fx.blend(p.accent, dark, 0.62))
+    reduikit.fx.tri(mut c, x, y - b, x + a, y, x, y + b, reduikit.fx.blend(p.accent, dark, 0.48))
+    reduikit.fx.quad(mut c, x - a, y, x, y + b, x, y + b + t, x - a, y + t, p.accent)
+    reduikit.fx.quad(mut c, x + a, y, x, y + b, x, y + b + t, x + a, y + t, reduikit.fx.blend(p.accent, dark, 0.28))
+    reduikit.fx.drop(mut c, x, 42.0, 14.0, p.spark)
+}
+
+priv fn empty_words<Msg>(
+    mut v: ui.View<Msg>, title: str, detail: str, w: f32, p: reduikit.Palette, move action: Msg, action_label: str
+) {
+    v.canvas("box", ui.Size { w: 160.0, h: 168.0 }, |mut c, _| { empty_box(mut c, p) })
+    v.decorative()
+    v.col("copy", ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 8.0 }) { mut v =>
+        v.text("title", if title.is_empty() { "Nothing here yet" } else { title }, v.style(reduikit.ink(26.0, ui.FACE_BOLD, p.text)))
+        v.text("detail", if detail.is_empty() { "Add the first one and it will show up here." } else { detail }, v.style(reduikit.ink(15.5, ui.FACE_REGULAR, p.muted)))
+        if !action_label.is_empty() {
+            v.spacer("gap", .Fill, .Fixed { pt: 6.0 })
+            let style = reduikit.pill_style(p, p.accent, p.on_accent)
+            style.font = ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+            style.pad = ui.Insets.xy(18.0, reduikit.mid(42.0, 15.0))
+            v.button_box("action", action_label, .Hug, .Fixed { pt: 42.0 }, v.style(style), move action)
+        }
+    }
+}
+
+pub fn empty_state<Msg>(
+    mut v: ui.View<Msg>, key: str, title: str, detail: str,
+    p: reduikit.Palette, move action: Msg, action_label: str
+) {
+    let avail: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 540.0) } else { 540.0 }
+    let card_sid = v.style(reduikit.surface_style(p, p.surface, reduikit.R_PANEL, 24.0))
+    if avail < 440.0 {
+        v.col(key, ui.Box { w: .Fixed { pt: avail }, h: .Hug, gap: 10.0, style: card_sid }) { mut v =>
+            empty_words(mut v, title, detail, avail - 48.0, p, move action, action_label)
+        }
+    } else {
+        v.row(key, ui.Box { w: .Fixed { pt: avail }, h: .Hug, gap: 24.0, align: .Center, style: card_sid }) { mut v =>
+            empty_words(mut v, title, detail, avail - 232.0, p, move action, action_label)
+        }
+    }
+}

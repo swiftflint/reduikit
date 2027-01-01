@@ -1,0 +1,17 @@
+/// Five drops pass a push along a line.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn drop_chain<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 240.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 110.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let y0 = h * 0.5
+        for i in 0..5u64 {
+            let f = i.to_f32()
+            let k = reduikit.fx.smooth(1.0 - reduikit.fx.mag(reduikit.fx.fract(t * 0.55) * 7.0 - 1.0 - f))
+            reduikit.fx.drop(mut c, w * (0.14 + 0.18 * f), y0 - k * h * 0.16, w * (0.042 + 0.02 * k), reduikit.fx.blend(p.selected, p.accent, 0.25 + k))
+        }
+    })
+}

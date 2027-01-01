@@ -1,0 +1,69 @@
+// A prompt box with crystals growing from behind its top edge. They rise while it listens and lean away from the pointer.
+namespace reduikit.components
+
+priv fn crystal_prompt_shard(mut c: ui.canvas.Ctx, i: f32, near: f32, px: f32, t: f32, lift: f32, w: f32, h: f32, p: reduikit.Palette) {
+    let k = i + near * 15.0
+    let x = w * (0.05 + 0.9 * (i + 0.5 * near + reduikit.art.seed(k + 2.0) * 0.5) / 15.4)
+    let arch = 1.0 - (x / w * 2.0 - 1.0) * (x / w * 2.0 - 1.0)
+    let wave = 0.5 + 0.5 * reduikit.fx.sin(t * (2.0 + reduikit.art.seed(k) * 2.4) + k * 1.9)
+    let tall = h * (0.16 + 0.22 * reduikit.art.seed(k * 3.0 + 1.0) + arch * 0.12 + lift * (0.12 + 0.34 * wave * arch)) * (1.0 - near * 0.2)
+    let away = (x - px) / (w * 0.12)
+    let push = away / (0.35 + away * away) * w * 0.02
+    let tip = (reduikit.art.seed(k * 7.0) - 0.5) * w * 0.03 + push
+    let wide = w * (0.013 + 0.012 * reduikit.art.seed(k * 5.0))
+    let ink = reduikit.fx.tint(k % 4.0 == 1.0, p.spark, reduikit.fx.tint(k % 4.0 == 3.0, p.cool, p.accent))
+    let light = reduikit.fx.blend(ink, p.on_accent, 0.34)
+    let dark = reduikit.fx.blend(ink, reduikit.fx.deep(p), 0.2)
+    let sx = x + tip * 0.72
+    let sy = h - tall * 0.74
+    reduikit.fx.quad(mut c, x - wide * 0.8, h, sx - wide, sy, sx + wide * 0.2, sy + wide * 0.5, x + wide * 0.15, h, light)
+    reduikit.fx.tri(mut c, sx - wide, sy, x + tip, h - tall, sx + wide * 0.2, sy + wide * 0.5, reduikit.fx.blend(light, p.on_accent, 0.4))
+    reduikit.fx.quad(mut c, x + wide * 0.15, h, sx + wide * 0.2, sy + wide * 0.5, sx + wide, sy, x + wide * 0.8, h, dark)
+    reduikit.fx.tri(mut c, sx + wide * 0.2, sy + wide * 0.5, x + tip, h - tall, sx + wide, sy, ink)
+}
+
+// A filled label in the prompt's bottom bar.
+priv fn pill<Msg>(mut v: ui.View<Msg>, key: str, words: str, look: ui.Style, tone: ui.Color) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, style: v.style(look) }) { mut v =>
+        v.text("words", words, v.style(reduikit.ink(14.0, ui.FACE_SEMIBOLD, tone)))
+    }
+}
+
+pub fn crystal_prompt<Msg>(mut v: ui.View<Msg>, key: str, text: str, model: str, listening: bool, hover_x: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 520.0)
+    let h = w * 0.2154
+    let t = reduikit.art.time(tick)
+    let px = reduikit.fx.sat(hover_x) * w
+    let lift: f32 = if listening { 1.0 } else { 0.0 }
+    let line = if text != "" { text } else if listening { "Listening, go ahead" } else { "What do you need?" }
+    let box_sid = v.style(reduikit.surface_style(p, p.surface, reduikit.R_PANEL, 18.0))
+    let line_sid = v.style(reduikit.ink(18.0, ui.FACE_MEDIUM, if text != "" { p.text } else if listening { p.accent_ink } else { p.muted }))
+    let quiet = reduikit.pill_style(p, p.selected, p.text)
+    let strong = reduikit.pill_style(p, p.accent, p.on_accent)
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug }) { mut v =>
+        v.stack("crystals", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+            v.decorative()
+            v.canvas("back", ui.Size { w, h }, |mut c, _| {
+                for i_n in 0..15u64 {
+                    let i = i_n.to_f32()
+                    crystal_prompt_shard(mut c, i, 0.0, px, t, lift, w, h, p)
+                }
+            })
+            v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+                for i_n in 0..15u64 {
+                    let i = i_n.to_f32()
+                    crystal_prompt_shard(mut c, i, 1.0, px, t, lift, w, h, p)
+                }
+            })
+        }
+        v.col("box", ui.Box { w: .Fill, h: .Hug, gap: 26.0, style: box_sid }) { mut v =>
+            v.text("line", line, line_sid)
+            v.row("bar", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                pill(mut v, "model", model, quiet, p.text)
+                v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+                pill(mut v, "mic", if listening { "Stop" } else { "Talk" }, if listening { strong } else { quiet }, if listening { p.on_accent } else { p.text })
+                pill(mut v, "send", "Send", strong, p.on_accent)
+            }
+        }
+    }
+}

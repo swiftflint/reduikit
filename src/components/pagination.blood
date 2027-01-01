@@ -1,0 +1,19 @@
+/// Page numbers that keep the current page in view. Pages start at 0.
+namespace reduikit.components
+
+pub fn pagination<Msg>(mut v: ui.View<Msg>, key: str, page: u64, pages: u64, p: reduikit.Palette, go: |u64| -> Msg) {
+    if pages == 0u64 { return }
+    let cur = std.num.min(page, pages - 1u64)
+    let window = std.num.min(pages, 5u64)
+    let first = if cur < 2u64 { 0u64 } else { std.num.min(cur - 2u64, pages - window) }
+    let plain = ButtonSpec { kind: .Ghost, size: .Md }
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+        button(mut v, "prev", "Previous", ButtonSpec { kind: .Ghost, disabled: cur == 0u64 }, p, go(if cur > 0u64 { cur - 1u64 } else { 0u64 }))
+        for i in 0..window {
+            let at = first + i
+            button(mut v, "p${at}", "${at + 1u64}", if at == cur { ButtonSpec { kind: .Primary } } else { plain }, p, go(at))
+            if at == cur { v.describe(ui.SELECTED, "") }
+        }
+        button(mut v, "next", "Next", ButtonSpec { kind: .Ghost, disabled: cur + 1u64 == pages }, p, go(std.num.min(cur + 1u64, pages - 1u64)))
+    }
+}

@@ -1,0 +1,100 @@
+// A card on a red field with studs round its edge. Bolts jump from stud to stud.
+// chaos: 0 to 2, how wild the bolts are.
+namespace reduikit.components
+
+priv fn electric_border_rim(u: f32, w: f32, h: f32, m: f32, r: f32) -> (f32, f32) {
+    let a = w - 2.0 * m - 2.0 * r
+    let b = h - 2.0 * m - 2.0 * r
+    let q = r * 1.5707963
+    let s = reduikit.fx.fract(u) * (2.0 * a + 2.0 * b + 4.0 * q)
+    if s < a { return (m + r + s, m) }
+    s = s - a
+    if s < q { return (w - m - r + reduikit.fx.sin(s / r) * r, m + r - reduikit.fx.cos(s / r) * r) }
+    s = s - q
+    if s < b { return (w - m, m + r + s) }
+    s = s - b
+    if s < q { return (w - m - r + reduikit.fx.cos(s / r) * r, h - m - r + reduikit.fx.sin(s / r) * r) }
+    s = s - q
+    if s < a { return (w - m - r - s, h - m) }
+    s = s - a
+    if s < q { return (m + r - reduikit.fx.sin(s / r) * r, h - m - r + reduikit.fx.cos(s / r) * r) }
+    s = s - q
+    if s < b { return (m, h - m - r - s) }
+    s = s - b
+    return (m + r - reduikit.fx.cos(s / r) * r, m + r - reduikit.fx.sin(s / r) * r)
+}
+
+priv fn electric_border_kink(u: f32, k: f32, w: f32, h: f32, m: f32, reach_by: f32) -> (f32, f32) {
+    let (x, y) = electric_border_rim(u, w, h, m, h * 0.09)
+    return (x + (reduikit.art.seed(k) - 0.5) * reach_by, y + (reduikit.art.seed(k + 31.0) - 0.5) * reach_by)
+}
+
+pub fn electric_border<Msg>(mut v: ui.View<Msg>, key: str, label: str, chaos: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 400.0)
+    let h = w * 0.6
+    let t = reduikit.art.time(tick)
+    let wild = reduikit.art.reach(chaos, 0.0, 2.0)
+    let inset = w * 0.055
+    let title = if label == "" { "Charging point" } else { label }
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        pad: ui.Insets.xy(w * 0.05, h * 0.08)
+    })
+    let title_sid = v.style(reduikit.ink(24.0, ui.FACE_SEMIBOLD, p.text))
+    let note_sid = v.style(reduikit.ink(15.0, ui.FACE_REGULAR, p.muted))
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.col("middle", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, pad: ui.Insets.xy(w * 0.105, w * 0.105) }) { mut v =>
+            v.col("card", ui.Box { w: .Fill, h: .Fill, gap: 6.0, style: card_sid }) { mut v =>
+                v.spacer("push", .Fill, .Fill)
+                v.text("title", title, title_sid)
+                v.text("note", "Live, keep clear", note_sid)
+            }
+        }
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..64u64 {
+                let i = i_n.to_f32()
+                let (xa, ya) = electric_border_rim(i / 64.0, w, h, inset, h * 0.09)
+                let (xb, yb) = electric_border_rim((i + 1.0) / 64.0, w, h, inset, h * 0.09)
+                reduikit.art.rod(mut c, xa, ya, xb, yb, h * 0.022, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.45))
+            }
+            for j_n in 0..4u64 {
+                let j = j_n.to_f32()
+                let clock = t * (1.1 + reduikit.art.seed(j + 1.0) * 0.5) + j * 0.37
+                let beat = reduikit.fx.floor(clock) % 600.0
+                let age = reduikit.fx.fract(clock)
+                let from = reduikit.fx.floor(reduikit.art.seed(beat * 1.7 + j * 9.0) * 12.0) / 12.0
+                let span = (1.0 + reduikit.fx.floor(reduikit.art.seed(beat * 2.3 + j * 5.0) * 2.0)) / 12.0
+                let live = reduikit.fx.smooth(age * 14.0) * (1.0 - reduikit.fx.smooth((age - 0.45) * 3.0))
+                let frame = reduikit.fx.floor(t * 16.0) % 900.0 + j * 40.0
+                let high = h * (0.03 + 0.085 * wild)
+                if live > 0.02 {
+                    for i_n in 0..12u64 {
+                        let i = i_n.to_f32()
+                        let ua = i / 12.0
+                        let ub = (i + 1.0) / 12.0
+                        let (xa, ya) = electric_border_kink(from + span * ua, frame + i * 3.0, w, h, inset, high * reduikit.fx.sin(ua * 3.1415927))
+                        let (xb, yb) = electric_border_kink(from + span * ub, frame + i * 3.0 + 3.0, w, h, inset, high * reduikit.fx.sin(ub * 3.1415927))
+                        reduikit.art.rod(mut c, xa, ya, xb, yb, h * 0.026 * live + 1.0, p.spark)
+                        reduikit.art.rod(mut c, xa, ya, xb, yb, h * 0.010 * live + 0.5, p.on_accent)
+                    }
+                    let (sx, sy) = electric_border_rim(from + span, w, h, inset, h * 0.09)
+                    reduikit.fx.disc(mut c, sx, sy, h * 0.055 * live, p.spark)
+                }
+            }
+            for i_n in 0..12u64 {
+                let i = i_n.to_f32()
+                let (x, y) = electric_border_rim(i / 12.0, w, h, inset, h * 0.09)
+                reduikit.fx.disc(mut c, x, y, h * 0.026, p.on_accent)
+                reduikit.fx.disc(mut c, x, y, h * 0.011, p.accent)
+            }
+        })
+    }
+}

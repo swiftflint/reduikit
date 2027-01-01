@@ -1,0 +1,51 @@
+/// A card topped with a field of drops that swell and point towards the pointer.
+/// `glow_x` and `glow_y` are the pointer position over the field, 0 to 1 each.
+namespace reduikit.components
+
+priv fn field_unit(x: f32) -> f32 {
+    if std.f32.is_finite(x) { std.num.clamp<f32>(x, 0.0, 1.0) } else { 0.5 }
+}
+
+pub fn magic_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, glow_x: f32, glow_y: f32, p: reduikit.Palette, body: |mut ui.View<Msg>| -> ()) {
+    let gx = field_unit(glow_x)
+    let gy = field_unit(glow_y)
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 180.0, 360.0) } else { 360.0 }
+    let h: f32 = 176.0
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, style: card_sid }) { mut v =>
+        v.canvas("field", ui.Size { w, h }, |mut c, _| {
+            let cols = (w / 32.0).to_u64()
+            let step = w / cols.to_f32()
+            for y in 0..5u64 {
+                for x in 0..cols {
+                    let cx = (x.to_f32() + 0.5) * step
+                    let cy = 22.0 + y.to_f32() * 33.0
+                    let dx = gx * w - cx
+                    let dy = gy * h - cy
+                    let d = reduikit.fx.sqrt(dx * dx + dy * dy)
+                    let k = reduikit.fx.smooth(1.0 - d / 150.0)
+                    let ux = if d > 0.5 { dx / d } else { 0.0 }
+                    let uy = if d > 0.5 { dy / d } else { -1.0 }
+                    let r = 3.6 + 5.6 * k
+                    let ink = if k > 0.62 { p.accent } else { reduikit.fx.blend(p.selected, p.spark, k * 1.7) }
+                    // The tip sits at twice the radius, like every drop in the kit.
+                    let bx = cx + ux * r * 0.5
+                    let by = cy + uy * r * 0.5
+                    reduikit.fx.tri(mut c, bx - uy * r * 0.866, by + ux * r * 0.866, bx + uy * r * 0.866, by - ux * r * 0.866, cx + ux * r * 2.0, cy + uy * r * 2.0, ink)
+                    reduikit.fx.disc(mut c, cx, cy, r, ink)
+                }
+            }
+        })
+        v.decorative()
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 8.0, pad: ui.Insets { left: 22.0, top: 10.0, right: 22.0, bottom: 22.0 } }) { mut v =>
+            if title != "" { v.text("title", title, v.style(reduikit.ink(22.0, ui.FACE_BOLD, p.text))) }
+            body(mut v)
+        }
+    }
+}

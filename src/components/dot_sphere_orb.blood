@@ -1,0 +1,56 @@
+// A ball of beads that shows what a voice assistant is doing.
+// state: 0 idle, 1 listening, 2 thinking, 3 speaking, 4 working.
+namespace reduikit.components
+
+priv fn dot_sphere_orb_ball(mut c: ui.canvas.Ctx, s: f32, amp: f32, x0: f32, y0: f32, big: f32, t: f32, front: bool, p: reduikit.Palette) {
+    for i_n in 0..220u64 {
+        let i = i_n.to_f32()
+        let y = 1.0 - 2.0 * (i + 0.5) / 220.0
+        let r = reduikit.fx.sqrt(1.0 - y * y)
+        let band = reduikit.fx.floor((y + 1.0) * 3.5)
+        let spin = t * 0.45 + reduikit.fx.pick(s == 2.0, reduikit.fx.pick(band % 2.0 == 0.0, t * 0.9, t * -1.3), 0.0)
+        let a = i * 2.399963 + spin
+        let x = reduikit.fx.cos(a) * r
+        let z = reduikit.fx.sin(a) * r
+        let out = 1.0 + 0.025 * reduikit.fx.sin(t * 1.7)
+        let gap: f32 = 0.0
+        if s == 1.0 { out = 1.0 - amp * 0.34 * reduikit.fx.smooth(1.0 - reduikit.fx.sqrt((x - 0.15) * (x - 0.15) + (y + 0.1) * (y + 0.1)) * 1.3) * (0.75 + 0.25 * reduikit.fx.sin(t * 7.0)) * reduikit.fx.pick(z > 0.0, 1.0, 0.0) + 0.04 * reduikit.fx.sin(y * 9.0 + t * 5.0) * amp }
+        if s == 3.0 { out = 0.9 + amp * 0.34 * reduikit.fx.mag(reduikit.fx.sin(x * 3.0 + t * 5.0) * reduikit.fx.sin(y * 4.0 - t * 3.6)) }
+        if s == 4.0 { gap = reduikit.fx.pick(y > 0.0, 0.26, -0.26) * reduikit.fx.smooth(reduikit.fx.sin(t * 1.9) * 1.4 + 0.5) }
+        let pitch = y * 0.93 - z * 0.36
+        let depth = z * 0.93 + y * 0.36
+        if depth > 0.0 == front {
+            let lit = s == 0.0 && band % 7.0 == 3.0 || s == 1.0 && out < 0.93 || s == 2.0 && band % 2.0 == 0.0 || s == 3.0 && out > 0.99 + amp * 0.06 || s == 4.0 && reduikit.fx.mag(y) < 0.3
+            let ink = reduikit.fx.tint(lit, p.on_accent, p.accent)
+            reduikit.fx.disc(mut c, x0 + x * out * big, y0 + (pitch * out + gap) * big, big * (0.088 + 0.03 * depth), reduikit.fx.blend(ink, reduikit.fx.deep(p), reduikit.fx.pick(front, 0.16 * (1.0 - depth), 0.38)))
+        }
+    }
+}
+
+pub fn dot_sphere_orb<Msg>(mut v: ui.View<Msg>, key: str, state: u64, amplitude: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 260.0)
+    let h = w * 0.9231
+    let t = reduikit.art.time(tick)
+    let s = reduikit.art.wrap(state, 5)
+    let amp = reduikit.fx.sat(amplitude)
+    let x0 = w * 0.5
+    let y0 = h * 0.47
+    let big = h * 0.34
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A voice assistant shown as a ball of beads")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            reduikit.art.oval(mut c, x0, h * 0.93, big * (0.8 + 0.1 * reduikit.fx.sin(t * 1.7)), h * 0.028, reduikit.fx.blend(p.spark, reduikit.fx.deep(p), 0.24))
+            dot_sphere_orb_ball(mut c, s, amp, x0, y0, big, t, false, p)
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            dot_sphere_orb_ball(mut c, s, amp, x0, y0, big, t, true, p)
+        })
+    }
+}

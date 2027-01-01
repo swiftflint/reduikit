@@ -1,0 +1,77 @@
+// A poster of a red drop, a low sun and hills, printed in dots.
+// mode: 0 ordered, 1 scattered, 2 lines, 3 halftone, 4 two inks, 5 dashes. cell: 1 to 8, the size of the dots.
+namespace reduikit.components
+
+priv fn photo_dither_scene(u: f32, v: f32, p: reduikit.Palette) -> (f32, ui.Color) {
+    let dx = (u - 0.42) * 1.3333
+    let dy = v - 0.5
+    let round = reduikit.fx.sqrt(dx * dx + dy * dy)
+    let taper = (v - 0.06) * 0.56
+    if round < 0.24 || (v > 0.06 && v < 0.42 && reduikit.fx.mag(dx) < taper) {
+        let shine = reduikit.fx.sqrt((dx + 0.09) * (dx + 0.09) + (dy - 0.02) * (dy - 0.02))
+        if shine < 0.05 { return (0.12, p.accent) }
+        return (0.72 + 0.5 * (dx + 0.1) + 0.25 * dy, p.accent)
+    }
+    if v > 0.8 + 0.07 * reduikit.fx.sin(u * 7.0 + 0.6) { return (0.95, reduikit.art.night(p, p.accent, 0.35)) }
+    if v > 0.66 + 0.09 * reduikit.fx.sin(u * 5.0 + 3.4) { return (0.68 + (v - 0.66) * 1.2, reduikit.fx.blend(p.accent, p.spark, 0.45)) }
+    let sx = (u - 0.77) * 1.3333
+    let sy = v - 0.42
+    if sx * sx + sy * sy < 0.022 { return (0.95, p.spark) }
+    return (0.62 - v * 0.5, p.cool)
+}
+
+priv fn photo_dither_bayer(x: f32, y: f32) -> f32 {
+    let a = x % 2.0
+    let b = y % 2.0
+    let d = reduikit.fx.floor(x / 2.0) % 2.0
+    let e = reduikit.fx.floor(y / 2.0) % 2.0
+    let lo = a * 2.0 + b * 3.0 - a * b * 4.0
+    let hi = d * 2.0 + e * 3.0 - d * e * 4.0
+    return (lo * 4.0 + hi + 0.5) / 16.0
+}
+
+pub fn photo_dither<Msg>(mut v: ui.View<Msg>, key: str, mode: u64, cell: u64, level: f32, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 400.0)
+    let h = w * 0.75
+    let m = reduikit.art.wrap(mode, 6)
+    let size = reduikit.art.whole(cell, 1, 8)
+    let cols = reduikit.fx.floor(reduikit.fx.pick(size < 2.0, 32.0, 36.0 - size * 3.0))
+    let rows = reduikit.fx.floor(cols * 0.75)
+    let step = w / cols
+    let gain = 0.55 + reduikit.fx.sat(level) * 0.9
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(reduikit.fx.blend(p.spark, p.on_accent, 0.82))
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A red drop over hills at sunset, printed in dots")
+        for q_n in 0..3u64 {
+            let q = q_n.to_f32()
+            v.canvas("art${q_n}", ui.Size { w, h }, |mut c, _| {
+                for j_n in 0..8u64 {
+                    let j = j_n.to_f32()
+                    for i_n in 0..cols.to_u64() {
+                        let i = i_n.to_f32()
+                        let row = q * 8.0 + j
+                        if row < rows {
+                            let (raw, own) = photo_dither_scene((i + 0.5) / cols, (row + 0.5) / rows, p)
+                            let tone = reduikit.fx.sat((raw - 0.5) * gain + 0.5)
+                            let x = (i + 0.5) * step
+                            let y = (row + 0.5) * step
+                            let full = step * 0.47
+                            if m == 0.0 && tone > photo_dither_bayer(i, row) { reduikit.fx.disc(mut c, x, y, full, own) }
+                            if m == 1.0 && tone > reduikit.art.seed(i + row * 37.0) { reduikit.fx.disc(mut c, x, y, full * (0.7 + 0.5 * reduikit.art.seed(i * 3.0 + row)), own) }
+                            if m == 2.0 { reduikit.fx.line(mut c, x - step * 0.5, y + step * 0.5, x + step * 0.5, y - step * 0.5, step * 0.66 * tone, own) }
+                            if m == 3.0 { reduikit.fx.disc(mut c, x + reduikit.fx.pick(row % 2.0 == 0.0, step * 0.25, -step * 0.25), y, step * 0.62 * reduikit.fx.sqrt(tone), own) }
+                            if m == 4.0 { reduikit.fx.disc(mut c, x, y, step * 0.6 * reduikit.fx.sqrt(tone), reduikit.fx.tint(tone > 0.62, p.accent, p.cool)) }
+                            if m == 5.0 { reduikit.art.rod(mut c, x - reduikit.fx.cos(tone * 3.1) * full * 0.8, y - reduikit.fx.sin(tone * 3.1) * full * 0.8, x + reduikit.fx.cos(tone * 3.1) * full * 0.8, y + reduikit.fx.sin(tone * 3.1) * full * 0.8, step * (0.1 + 0.34 * tone), own) }
+                        }
+                    }
+                }
+            })
+        }
+    }
+}

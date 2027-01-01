@@ -1,0 +1,24 @@
+/// Drifting points that join up when they come close.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn link_field<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 420.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 240.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        for i in 0..16u64 {
+            let f = i.to_f32()
+            let x = w * (0.5 + 0.46 * reduikit.fx.sin(t * (0.11 + f * 0.013) + f * 2.4))
+            let y = h * (0.5 + 0.42 * reduikit.fx.cos(t * (0.13 + f * 0.011) + f * 4.1))
+            for j in 0..i {
+                let g = j.to_f32()
+                let xb = w * (0.5 + 0.46 * reduikit.fx.sin(t * (0.11 + g * 0.013) + g * 2.4))
+                let yb = h * (0.5 + 0.42 * reduikit.fx.cos(t * (0.13 + g * 0.011) + g * 4.1))
+                let q = reduikit.fx.sqrt((x - xb) * (x - xb) + (y - yb) * (y - yb))
+                if q < w * 0.27 { reduikit.fx.line(mut c, x, y, xb, yb, 1.5, reduikit.fx.fade(p.accent_ink, 0.75 * (1.0 - q / (w * 0.27)))) }
+            }
+            reduikit.fx.disc(mut c, x, y, 3.0 + reduikit.fx.fract(f * 0.37) * 3.0, reduikit.fx.tint(i % 4u64 == 0u64, p.spark, p.accent))
+        }
+    })
+}

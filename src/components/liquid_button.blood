@@ -1,0 +1,54 @@
+/// A button that is a small tank: two tides roll behind the label as `phase` moves on.
+namespace reduikit.components
+
+// A tide tone that keeps `on_accent` readable: away from the label ink, never towards it.
+priv fn tide_ink(p: reduikit.Palette, k: f32) -> ui.Color {
+    let light_label = p.on_accent.r + p.on_accent.g + p.on_accent.b > 1.5
+    let far = if light_label { reduikit.fx.deep(p) } else { p.text }
+    reduikit.fx.blend(p.accent, far, k)
+}
+
+priv fn tide(mut c: ui.canvas.Ctx, w: f32, h: f32, level: f32, swell: f32, turn: f32, ink: ui.Color) {
+    for i in 0..20u64 {
+        let xa = i.to_f32() / 20.0
+        let xb = (i + 1u64).to_f32() / 20.0
+        let ya = h * (level + swell * reduikit.fx.sin(xa * 7.0 + turn))
+        let yb = h * (level + swell * reduikit.fx.sin(xb * 7.0 + turn))
+        reduikit.fx.quad(mut c, xa * w, ya, xb * w, yb, xb * w, h, xa * w, h, ink)
+    }
+}
+
+pub fn liquid_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, phase: u64, pressed: bool, p: reduikit.Palette, move msg: Msg) {
+    let turn = (phase % 64u64).to_f32() * reduikit.fx.TAU / 8.0
+    let font = ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+    let w = reduikit.fx.extent(v.measure_text(label, font), 90.0, 24.0, 480.0) + 52.0
+    let h: f32 = 52.0
+    // Pressing pushes the liquid down.
+    let level: f32 = if pressed { 0.74 } else { 0.42 }
+    let back = tide_ink(p, 0.22)
+    let front = tide_ink(p, 0.40)
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(20.0))
+        scale: if pressed { 0.97 } else { 1.0 }
+        clip_children: true
+        animate: true
+    })
+    let hit_sid = v.style(ui.Style {
+        font: font
+        color: .Some(p.on_accent)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.on_accent.with_alpha(0.08))
+        radii: .Some(reduikit.drop(20.0))
+        pad: ui.Insets.xy(20.0, 10.0)
+        focus_for: v.scope_id().child(key).child("hit")
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell_sid }) { mut v =>
+        v.canvas("tides", ui.Size { w, h }, |mut c, _| {
+            tide(mut c, w, h, level, 0.11, turn, back)
+            tide(mut c, w, h, level + 0.24, 0.09, 2.4 - turn, front)
+        })
+        v.decorative()
+        v.button_box("hit", label, .Fill, .Fill, hit_sid, move msg)
+    }
+}

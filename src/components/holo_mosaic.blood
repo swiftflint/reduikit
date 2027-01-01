@@ -1,0 +1,53 @@
+// A wall of tumbling blocks that flips between three bright foils as light passes over.
+namespace reduikit.components
+
+priv fn holo_mosaic_foil(k: f32, p: reduikit.Palette) -> ui.Color {
+    let f = reduikit.fx.fract(k) * 4.0
+    if f < 1.0 { return reduikit.fx.blend(p.accent, p.spark, reduikit.fx.smooth(f * 1.6 - 0.3)) }
+    if f < 2.0 { return reduikit.fx.blend(p.spark, p.cool, reduikit.fx.smooth(f * 1.6 - 1.9)) }
+    if f < 3.0 { return reduikit.fx.blend(p.cool, reduikit.fx.blend(p.cool, p.on_accent, 0.62), reduikit.fx.smooth(f * 1.6 - 3.5)) }
+    return reduikit.fx.blend(reduikit.fx.blend(p.cool, p.on_accent, 0.62), p.accent, reduikit.fx.smooth(f * 1.6 - 5.1))
+}
+
+pub fn holo_mosaic<Msg>(mut v: ui.View<Msg>, key: str, tiles: u64, shimmer: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let cols = 4.0 + reduikit.fx.floor((reduikit.art.whole(tiles, 2, 24) - 2.0) / 22.0 * 5.0)
+    let gleam = reduikit.fx.sat(shimmer)
+    let half = w / cols * 0.5
+    let side = half * 1.1547
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("A wall of blocks changing colour like foil")
+        for q_n in 0..5u64 {
+            let q = q_n.to_f32()
+            v.canvas("art${q_n}", ui.Size { w, h }, |mut c, _| {
+                for i_n in 0..21u64 {
+                    let i = i_n.to_f32()
+                    let at = q * 21.0 + i
+                    let row = reduikit.fx.floor(at / (cols + 1.0))
+                    let col = at % (cols + 1.0)
+                    let x = (col * 2.0 + row % 2.0) * half
+                    let y = row * side * 1.5 + side * 0.1
+                    if y < h + side {
+                        let u = x / w
+                        let v = y / h
+                        let wave = reduikit.fx.sin(u * 4.0 + v * 3.0 - t * 0.9)
+                        let hue = holo_mosaic_foil(u * 0.45 + v * 0.35 + reduikit.fx.floor(wave * 1.5 + 1.5) * 0.25 * gleam + t * 0.03, p)
+                        let flash = reduikit.fx.smooth(1.0 - reduikit.fx.mag(reduikit.fx.fract(t * 0.16) * 2.6 - 0.5 - u * 0.8 - v * 0.5) * 3.6) * gleam
+                        reduikit.fx.quad(mut c, x, y - side, x + half, y - side * 0.5, x, y, x - half, y - side * 0.5, reduikit.fx.blend(hue, p.on_accent, 0.16 + 0.8 * flash))
+                        reduikit.fx.quad(mut c, x - half, y - side * 0.5, x, y, x, y + side, x - half, y + side * 0.5, reduikit.fx.blend(hue, p.on_accent, 0.35 * flash))
+                        reduikit.fx.quad(mut c, x, y, x + half, y - side * 0.5, x + half, y + side * 0.5, x, y + side, reduikit.fx.blend(hue, reduikit.fx.deep(p), 0.32 - 0.2 * flash))
+                    }
+                }
+            })
+        }
+    }
+}

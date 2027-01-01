@@ -1,0 +1,47 @@
+/// A list beside one flowing line. The line bends out to hold a drop at the current entry and emits `select(index)`.
+namespace reduikit.components
+
+pub fn line_sidebar<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: reduikit.Palette, select: |u32| -> Msg) {
+    let items = ["Overview", "Visits", "Results", "Messages", "Settings"]
+    let sel = std.num.min(active, 4u32)
+    let row: f32 = 52.0
+    v.row(key, ui.Box { w: .Fixed { pt: 280.0 }, h: .Hug, gap: 4.0 }) { mut v =>
+        v.canvas("line", ui.Size { w: 56.0, h: row * 5.0 }, |mut c, _| {
+            let cy = (sel.to_f32() + 0.5) * row
+            let n: u64 = 60u64
+            let px: f32 = 0.0
+            let py: f32 = 0.0
+            for i in 0..(n + 1u64) {
+                let y = 4.0 + (row * 5.0 - 8.0) * i.to_f32() / n.to_f32()
+                let d = (y - cy) / 21.0
+                let bend = 1.0 / (1.0 + d * d * d * d)
+                let x = 8.0 + 34.0 * bend
+                if i > 0u64 {
+                    reduikit.fx.line(mut c, px, py, x, y, 6.0, reduikit.fx.blend(p.selected, p.accent, bend * 2.4))
+                }
+                px = x
+                py = y
+            }
+            reduikit.fx.disc(mut c, 24.0, cy, 11.0, p.spark)
+        })
+        v.decorative()
+        v.col("items", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+            for i in 0..5u64 {
+                let on = i == sel.to_u64()
+                let btn_sid = v.style(ui.Style {
+                    bg: .Some(ui.Color.clear())
+                    hover_bg: .Some(p.text.with_alpha(0.06))
+                    pressed_bg: .Some(p.text.with_alpha(0.12))
+                    color: .Some(if on { p.text } else { p.muted })
+                    hover_color: .Some(p.text)
+                    radii: .Some(reduikit.drop(14.0))
+                    font: ui.Font.aligned(if on { 24.0 } else { 17.0 }, if on { ui.FACE_BOLD } else { ui.FACE_MEDIUM }, .Left)
+                    pad: ui.Insets.xy(12.0, 0.0)
+                    animate: true
+                })
+                v.button_box("btn${i}", items[i], .Fill, .Fixed { pt: row }, btn_sid, select(i.to_u32()))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+    }
+}

@@ -1,0 +1,29 @@
+/// A solid red band of large words with coloured drops between them, moved along by `phase`.
+namespace reduikit.components
+
+pub fn marquee<Msg>(mut v: ui.View<Msg>, key: str, items: [str], phase: f32, width: f32, p: reduikit.Palette) {
+    if items.len() == 0u64 { return }
+    let w_req: f32 = if std.f32.is_finite(width) { std.num.max<f32>(4.0, width) } else { 4.0 }
+    let w: f32 = if v.width() > 32.0 { std.num.min<f32>(w_req, v.width() - 32.0) } else { w_req }
+    let shift = reduikit.unit(phase) * w
+    let band_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    let word_sid = v.style(reduikit.ink(24.0, ui.FACE_SEMIBOLD, p.on_accent))
+    let spark_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(8.0)) })
+    let cool_sid = v.style(ui.Style { bg: .Some(p.cool), radii: .Some(reduikit.drop(8.0)) })
+    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 64.0 }, style: band_sid }) { mut v =>
+        // Wider than any band, so words keep their full size and the band clips them.
+        v.row("track", ui.Box { w: .Fixed { pt: 6000.0 }, h: .Fill, align: .Center, gap: 18.0 }) { mut v =>
+            v.spacer("lead", .Fixed { pt: shift }, .Fill)
+            v.spring_size()
+            for i in 0..items.len() {
+                v.text("item_${i}", items[i], word_sid)
+                v.rect("sep_${i}", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, style: if i % 2u64 == 0u64 { spark_sid } else { cool_sid } })
+                v.decorative()
+            }
+        }
+    }
+}

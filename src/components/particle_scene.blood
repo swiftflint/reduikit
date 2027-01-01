@@ -1,0 +1,51 @@
+// A stage where beads gather into a drop, cube, sphere, heart or ring.
+// shape: 0 drop, 1 cube, 2 sphere, 3 heart, 4 ring. phase: 0 to 1, shown as the lit edge of the stage.
+namespace reduikit.components
+
+pub fn particle_scene<Msg>(
+    mut v: ui.View<Msg>, key: str, shape: u64, phase: f32, tick: u64, burst: f32, p: reduikit.Palette
+) {
+    let w = reduikit.art.fit(v.width(), 560.0)
+    let h = w * 0.6429
+    let t = reduikit.art.time(tick)
+    let s = reduikit.particles.shape_index(shape).to_f32()
+    let ph = reduikit.fx.sat(phase)
+    let b = reduikit.fx.sat(burst)
+    let x0 = w * 0.5
+    let y0 = h * 0.43
+    let r = h * 0.36
+    // White reads on the red and navy fields, near-black on the bright ones.
+    let dark = reduikit.fx.deep(p)
+    let name_ink = if s == 2.0 { p.on_accent } else if s == 4.0 { if dark.r == p.bg.r { p.text } else { p.bg } } else { dark }
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(reduikit.particles.field(s, p))
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    let name_sid = v.style(ui.Style { font: ui.Font.sized(22.0, ui.FACE_SEMIBOLD), color: .Some(name_ink) })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image(reduikit.particles.shape_label(shape))
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..36u64 {
+                let i = i_n.to_f32()
+                let a = i * reduikit.fx.TAU / 36.0
+                let z = a + 0.1745329
+                let back = i >= 18.0
+                if i < 18.0 { reduikit.fx.quad(mut c, x0 + reduikit.fx.cos(a) * w * 0.34, h * 0.82 + reduikit.fx.sin(a) * h * 0.085, x0 + reduikit.fx.cos(z) * w * 0.34, h * 0.82 + reduikit.fx.sin(z) * h * 0.085, x0 + reduikit.fx.cos(z) * w * 0.34, h * 0.875 + reduikit.fx.sin(z) * h * 0.085, x0 + reduikit.fx.cos(a) * w * 0.34, h * 0.875 + reduikit.fx.sin(a) * h * 0.085, reduikit.fx.tint(1.0 - (i + 0.5) / 18.0 < ph, p.accent, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.6))) }
+                reduikit.fx.tri(mut c, x0, h * 0.82, x0 + reduikit.fx.cos(a) * w * 0.34, h * 0.82 + reduikit.fx.sin(a) * h * 0.085, x0 + reduikit.fx.cos(z) * w * 0.34, h * 0.82 + reduikit.fx.sin(z) * h * 0.085, reduikit.fx.tint(back, reduikit.fx.blend(p.on_accent, p.spark, 0.1), p.on_accent))
+            }
+            reduikit.art.oval(mut c, x0, h * 0.825, w * (0.15 + 0.1 * b), h * 0.038, reduikit.fx.blend(p.on_accent, reduikit.fx.deep(p), 0.2 - 0.1 * b))
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            reduikit.particles.flock(mut c, s, x0, y0, r, t, b, 216.0, false, p)
+        })
+        v.canvas("front", ui.Size { w, h }, |mut c, _| {
+            reduikit.particles.flock(mut c, s, x0, y0, r, t, b, 216.0, true, p)
+        })
+        v.col("name", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(20.0, 16.0) }) { mut v =>
+            v.text("shape", reduikit.particles.shape_label(shape), name_sid)
+        }
+    }
+}

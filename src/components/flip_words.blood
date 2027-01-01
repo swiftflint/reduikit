@@ -1,0 +1,44 @@
+/// A headline whose last word changes on a solid plate. Pips under it show which word is up.
+namespace reduikit.components
+
+pub fn flip_words<Msg>(mut v: ui.View<Msg>, key: str, prefix: str, words: [str], index: u64, p: reduikit.Palette) {
+    if words.len() == 0u64 { return }
+    let sel: u64 = index % words.len()
+    // The plate leans one way, then the other, as the word changes.
+    let lean: f32 = if sel % 2u64 == 0u64 { -0.035 } else { 0.035 }
+    let plate_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(16.0))
+        pad: ui.Insets.xy(16.0, 6.0)
+        rotation: lean
+        animate: true
+    })
+    let word_sid = v.style(ui.Style {
+        font: ui.Font.sized(32.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.on_accent)
+        fade_enter: true
+        enter_dy: 12.0
+        animate: true
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 14.0 }) { mut v =>
+        v.row("line", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 12.0 }) { mut v =>
+            if prefix != "" { v.text("prefix", prefix, v.style(reduikit.ink(32.0, ui.FACE_SEMIBOLD, p.text))) }
+            v.row("plate", ui.Box { w: .Hug, h: .Hug, align: .Center, style: plate_sid }) { mut v =>
+                v.text("word_${sel}", words[sel], word_sid)
+            }
+        }
+        v.row("pips", ui.Box { w: .Hug, h: .Hug, gap: 5.0 }) { mut v =>
+            v.decorative()
+            for i in 0..std.num.min(words.len(), 12u64) {
+                let on = i == sel
+                let pip_sid = v.style(ui.Style {
+                    bg: .Some(if on { p.accent } else { p.selected })
+                    radii: .Some(reduikit.drop(4.0))
+                    animate: true
+                })
+                v.rect("pip${i}", ui.Box { w: .Fixed { pt: if on { 24.0 } else { 8.0 } }, h: .Fixed { pt: 8.0 }, style: pip_sid })
+                v.spring_size()
+            }
+        }
+    }
+}

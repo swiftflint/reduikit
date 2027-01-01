@@ -1,0 +1,18 @@
+/// Warm embers drift up and burn out.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn ember_rise<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 420.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 240.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        for i in 0..60u64 {
+            let f = i.to_f32()
+            let s = reduikit.fx.fract(reduikit.fx.sin(f * 12.99) * 437.5)
+            let u = reduikit.fx.fract(reduikit.fx.fract(f * 0.618) + t * (0.08 + s * 0.14))
+            let x = reduikit.fx.fract(reduikit.fx.sin(f * 78.2) * 957.3) * w + reduikit.fx.sin(t * 1.4 + f) * 14.0 * u
+            reduikit.fx.disc(mut c, x, h * (1.05 - u * 1.1), (1.2 + s * 3.4) * (1.0 - u * 0.7), reduikit.fx.fade(reduikit.fx.blend(p.spark, p.accent, u * 1.4), reduikit.fx.smooth(u * 8.0) * (1.0 - u)))
+        }
+    })
+}

@@ -1,0 +1,62 @@
+/// Two thick liquids reaching across a blue gap, pinching off drops and joining again.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn liquid_ether<Msg>(mut v: ui.View<Msg>, key: str, force: f32, viscosity: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let a = reduikit.unit(force)
+    let b = reduikit.unit(viscosity)
+    let q = t * (0.35 + a * 0.5)
+    let mx = w * (0.5 + 0.28 * reduikit.fx.sin(t * 0.6))
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(p.cool)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            for j in 0..2u64 {
+                let g = j.to_f32()
+                let side = reduikit.fx.pick(j == 0u64, 1.0, -1.0)
+                let wall = reduikit.fx.pick(j == 0u64, 0.0, w)
+                for i in 0..14u64 {
+                    let f = i.to_f32()
+                    let y0 = f * h / 14.0
+                    let y1 = (f + 1.0) * h / 14.0
+                    let e0 = 70.0 + a * 26.0 * reduikit.fx.sin(y0 * 0.021 + q + g * 2.0) + 9.0 * reduikit.fx.sin(y0 * 0.05 - q * 1.6)
+                    let e1 = 70.0 + a * 26.0 * reduikit.fx.sin(y1 * 0.021 + q + g * 2.0) + 9.0 * reduikit.fx.sin(y1 * 0.05 - q * 1.6)
+                    reduikit.fx.quad(mut c, wall, y0, wall + side * e0, y0, wall + side * e1, y1, wall, y1, reduikit.fx.tint(j == 0u64, p.accent, p.spark))
+                }
+            }
+            for j in 0..2u64 {
+                let g = j.to_f32()
+                let side = reduikit.fx.pick(j == 1u64, 1.0, -1.0)
+                let wall = reduikit.fx.pick(j == 1u64, 0.0, w)
+                let ink = reduikit.fx.tint(j == 1u64, p.accent, p.spark)
+                let k = 1.0 - g
+                for i in 0..3u64 {
+                    let f = i.to_f32()
+                    let r = 25.0 - 4.0 * f
+                    let y = h * (0.2 + 0.3 * f) + 14.0 * reduikit.fx.sin(q * 0.9 + f * 2.0 + k)
+                    let e = 70.0 + a * 26.0 * reduikit.fx.sin(y * 0.021 + q + k * 2.0) + 9.0 * reduikit.fx.sin(y * 0.05 - q * 1.6)
+                    let far = 66.0 + (0.5 - 0.5 * reduikit.fx.cos(q * 0.75 + f * 2.1 + k * 1.4)) * (80.0 + 130.0 * a)
+                    let neck = reduikit.fx.sat(1.0 - (far - r - e) / (34.0 + 60.0 * b))
+                    if far > e && neck > 0.05 {
+                        reduikit.fx.line(mut c, wall + side * (e - 12.0), y, wall + side * far, y, r * 1.9 * neck, ink)
+                    }
+                    reduikit.fx.disc(mut c, wall + side * far, y, r, ink)
+                    reduikit.fx.disc(mut c, wall + side * far - r * 0.32, y - r * 0.36, r * 0.2, reduikit.fx.blend(ink, p.on_accent, 0.7))
+                }
+            }
+            reduikit.fx.disc(mut c, mx, my, 19.0 + 9.0 * reduikit.fx.sat(1.0 - hit / 0.8), p.accent)
+            reduikit.fx.disc(mut c, mx - 6.0, my - 7.0, 4.0, reduikit.fx.blend(p.accent, p.on_accent, 0.7))
+        })
+        v.decorative()
+    }
+}

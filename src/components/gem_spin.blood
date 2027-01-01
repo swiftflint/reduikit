@@ -1,0 +1,38 @@
+/// A cut gem that catches the light as it turns.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn gem_spin<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 200.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..8u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 8.0 + t * 0.8
+            let b = a + reduikit.fx.TAU / 8.0
+            let z = reduikit.fx.sin((a + b) * 0.5)
+            if z > -0.05 {
+                let r = w * 0.34
+                let xa = x0 + reduikit.fx.cos(a) * r
+                let ya = y0 - h * 0.1 + reduikit.fx.sin(a) * r * 0.22
+                let xb = x0 + reduikit.fx.cos(b) * r
+                let yb = y0 - h * 0.1 + reduikit.fx.sin(b) * r * 0.22
+                let k = 0.5 + 0.5 * reduikit.fx.cos((a + b) * 0.5 - 0.9)
+                reduikit.fx.tri(mut c, xa, ya, xb, yb, x0, y0 + h * 0.36, reduikit.fx.blend(reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.45), p.accent, k))
+            }
+        }
+        for i in 0..8u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 8.0 + t * 0.8
+            let b = a + reduikit.fx.TAU / 8.0
+            let r = w * 0.34
+            let s = w * 0.18
+            let k = 0.5 + 0.5 * reduikit.fx.cos((a + b) * 0.5 - 2.2)
+            reduikit.fx.quad(mut c, x0 + reduikit.fx.cos(a) * r, y0 - h * 0.1 + reduikit.fx.sin(a) * r * 0.22, x0 + reduikit.fx.cos(b) * r, y0 - h * 0.1 + reduikit.fx.sin(b) * r * 0.22, x0 + reduikit.fx.cos(b) * s, y0 - h * 0.24 + reduikit.fx.sin(b) * s * 0.22, x0 + reduikit.fx.cos(a) * s, y0 - h * 0.24 + reduikit.fx.sin(a) * s * 0.22, reduikit.fx.blend(p.accent, p.on_accent, k * k * 0.75))
+            reduikit.fx.tri(mut c, x0 + reduikit.fx.cos(a) * s, y0 - h * 0.24 + reduikit.fx.sin(a) * s * 0.22, x0 + reduikit.fx.cos(b) * s, y0 - h * 0.24 + reduikit.fx.sin(b) * s * 0.22, x0, y0 - h * 0.24, reduikit.fx.blend(p.accent, p.on_accent, 0.35))
+        }
+    })
+}

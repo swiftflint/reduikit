@@ -1,0 +1,78 @@
+/// Files and folders with drawn icons. Folders are marigold, and the chosen file is a solid red row.
+namespace reduikit.components
+
+priv fn path_depth(path: str) -> u64 {
+    let parts = path.split("/")
+    let slashes = if parts.len() == 0u64 { 0u64 } else { parts.len() - 1u64 }
+    std.num.min(slashes, 4u64)
+}
+
+priv fn path_name(path: str) -> str {
+    let parts = path.split("/")
+    let name = path.clone()
+    for i in 0..parts.len() {
+        if !parts[i].is_empty() { name = parts[i].clone() }
+    }
+    name
+}
+
+priv fn path_is_folder(paths: [str], i: u64) -> bool {
+    let path = paths[i]
+    if path.ends_with("/") { return true }
+    let prefix = "${path}/"
+    for j in 0..paths.len() {
+        if j != i && paths[j].starts_with(prefix) { return true }
+    }
+    false
+}
+
+pub fn file_tree<Msg>(
+    mut v: ui.View<Msg>, key: str, paths: [str], selected: u64,
+    p: reduikit.Palette, pick: |u64| -> Msg
+) {
+    let count = paths.len()
+    if count == 0u64 { return }
+    let sel = std.num.min(selected, count - 1u64)
+    let tab_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(ui.CornerRadii.new(3.0, 3.0, 0.0, 0.0)) })
+    let case_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(ui.CornerRadii.new(0.0, 5.0, 5.0, 2.0)) })
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+        for i in 0..count {
+            let on = i == sel
+            let is_dir = path_is_folder(paths, i)
+            let indent = path_depth(paths[i]).to_f32() * 20.0
+            let fg = if on { p.on_accent } else { p.text }
+            let row_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { ui.Color.clear() })
+                hover_bg: .Some(if on { p.accent } else { p.selected })
+                radii: .Some(reduikit.drop(13.0))
+                font: ui.Font.sized(15.0, if on || is_dir { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM })
+                color: .Some(fg)
+                pad: ui.Insets { left: 46.0 + indent, top: 8.0, right: 14.0, bottom: 8.0 }
+                focus_for: v.scope_id().child("row${i}").child("hit")
+                animate: true
+            })
+            let sheet_sid = v.style(ui.Style {
+                bg: .Some(if on { p.on_accent } else { p.cool })
+                radii: .Some(ui.CornerRadii.new(3.0, 7.0, 3.0, 1.0))
+                animate: true
+            })
+            v.stack("row${i}", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 } }) { mut v =>
+                v.button_box("hit", path_name(paths[i]), .Fill, .Fill, row_sid, pick(i))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, paths[i])
+                v.row("icon", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                    v.decorative()
+                    v.spacer("indent", .Fixed { pt: 15.0 + indent }, .Fixed { pt: 1.0 })
+                    if is_dir {
+                        v.col("folder", ui.Box { w: .Fixed { pt: 20.0 }, h: .Hug }) { mut v =>
+                            v.rect("tab", ui.Box { w: .Fixed { pt: 9.0 }, h: .Fixed { pt: 4.0 }, style: tab_sid })
+                            v.rect("case", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 12.0 }, style: case_sid })
+                        }
+                    } else {
+                        v.spacer("nudge", .Fixed { pt: 3.0 }, .Fixed { pt: 1.0 })
+                        v.rect("file", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 18.0 }, style: sheet_sid })
+                    }
+                }
+            }
+        }
+    }
+}

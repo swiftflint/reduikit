@@ -1,0 +1,68 @@
+/// A red hero with the message on the left and a small city of blocks on the right.
+/// Emits `primary` and `secondary` from its two buttons.
+namespace reduikit.components
+
+pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p: reduikit.Palette, move primary: Msg, move secondary: Msg) {
+    let dark = reduikit.fx.deep(p)
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(32.0))
+        clip_children: true
+    })
+    let title_sid = v.style(ui.Style { font: ui.Font.sized(43.0, ui.FACE_BOLD), color: .Some(p.on_accent) })
+    let sub_sid = v.style(ui.Style { font: ui.Font.sized(17.0, ui.FACE_REGULAR), color: .Some(p.on_accent) })
+    let (pri_hover, pri_press) = reduikit.hover_pair(p.on_accent, p.accent)
+    let pri_sid = v.style(ui.Style {
+        bg: .Some(p.on_accent)
+        hover_bg: pri_hover
+        pressed_bg: pri_press
+        radii: .Some(reduikit.drop(16.0))
+        color: .Some(p.accent)
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(0.0, reduikit.mid(52.0, 16.0))
+        animate: true
+    })
+    let (sec_hover, sec_press) = reduikit.hover_pair(p.spark, dark)
+    let sec_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        hover_bg: sec_hover
+        pressed_bg: sec_press
+        radii: .Some(reduikit.drop(16.0))
+        color: .Some(dark)
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(0.0, reduikit.mid(52.0, 16.0))
+        animate: true
+    })
+    let h: f32 = 400.0
+    v.row(key, ui.Box { w: .Fixed { pt: 740.0 }, h: .Fixed { pt: h }, style: shell_sid }) { mut v =>
+        v.col("message", ui.Box { w: .Fill, h: .Fill, gap: 16.0, justify: .Center, pad: ui.Insets { left: 40.0, top: 32.0, right: 0.0, bottom: 32.0 } }) { mut v =>
+            v.text("title", if title == "" { "Give blood near you this week" } else { title }, title_sid)
+            v.text("sub", if sub == "" { "Pick a centre, choose a time and we’ll remind you the day before." } else { sub }, sub_sid)
+            v.row("actions", ui.Box { w: .Hug, h: .Hug, gap: 10.0, pad: ui.Insets { left: 0.0, top: 10.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.button_box("cta_primary", "Find a centre", .Fixed { pt: 148.0 }, .Fixed { pt: 52.0 }, pri_sid, primary)
+                v.button_box("cta_secondary", "How it works", .Fixed { pt: 148.0 }, .Fixed { pt: 52.0 }, sec_sid, secondary)
+            }
+        }
+        v.canvas("city", ui.Size { w: 350.0, h }, |mut c, _| {
+            // Nine columns on an isometric grid, back to front. Six triangles each.
+            let rise: [f32; 9] = [168.0, 96.0, 128.0, 62.0, 138.0, 44.0, 92.0, 26.0, 62.0]
+            let tone: [ui.Color; 9] = [p.cool, p.on_accent, p.spark, p.spark, p.on_accent, p.cool, p.on_accent, p.cool, p.spark]
+            let a: f32 = 53.0
+            let b: f32 = 29.0
+            for row in 0..3u64 {
+                for q in 0..3u64 {
+                    let i = row * 3u64 + q
+                    let x = 178.0 + (q.to_f32() - row.to_f32()) * a
+                    let ground = 242.0 + (q.to_f32() + row.to_f32()) * b
+                    let y = ground - rise[i]
+                    reduikit.fx.quad(mut c, x - a, y, x, y + b, x, ground + b, x - a, ground, reduikit.fx.blend(tone[i], dark, 0.24))
+                    reduikit.fx.quad(mut c, x, y + b, x + a, y, x + a, ground, x, ground + b, reduikit.fx.blend(tone[i], dark, 0.46))
+                    reduikit.fx.quad(mut c, x - a, y, x, y - b, x + a, y, x, y + b, tone[i])
+                }
+            }
+        })
+        v.decorative()
+    }
+}

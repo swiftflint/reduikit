@@ -1,0 +1,73 @@
+// Goo that rises and falls between two pools, stretching into strings before it snaps.
+namespace reduikit.components
+
+priv fn meta_balls_ball(i: f32, n: f32, t: f32, w: f32, h: f32) -> (f32, f32, f32) {
+    let x = w * ((i + 0.5) / n + 0.035 * reduikit.fx.sin(t * 0.6 + i * 1.7))
+    let y = h * (0.5 - 0.47 * reduikit.fx.cos(t * (0.34 + 0.22 * reduikit.art.seed(i + 1.0)) + i * 2.1))
+    let r = h * (0.075 + 0.05 * reduikit.art.seed(i * 2.0 + 3.0)) * reduikit.fx.least(1.0, 6.0 / n + 0.15)
+    return (x, y, r)
+}
+
+priv fn meta_balls_string(mut c: ui.canvas.Ctx, xa: f32, ya: f32, ra: f32, xb: f32, yb: f32, rb: f32, far: f32, ink: ui.Color) {
+    let d = reduikit.fx.sqrt((xb - xa) * (xb - xa) + (yb - ya) * (yb - ya))
+    if d < far {
+        let thin = reduikit.fx.sat((d - ra * 0.5) / (far - ra * 0.5))
+        for j_n in 0..9u64 {
+            let j = j_n.to_f32()
+            let u = (j + 1.0) / 10.0
+            let waist = 1.0 - thin * 4.0 * u * (1.0 - u)
+            reduikit.fx.disc(mut c, reduikit.fx.mix(xa, xb, u), reduikit.fx.mix(ya, yb, u), reduikit.fx.mix(ra, rb, u) * reduikit.fx.most(waist, 0.0) * 0.96, ink)
+        }
+    }
+}
+
+pub fn meta_balls<Msg>(mut v: ui.View<Msg>, key: str, count: u64, merge: f32, tick: u64, p: reduikit.Palette) {
+    let w = reduikit.art.fit(v.width(), 440.0)
+    let h = w * 0.6364
+    let t = reduikit.art.time(tick)
+    let n = reduikit.art.whole(count, 2, 8)
+    let sticky = reduikit.fx.sat(merge)
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.describe_image("Red goo moving between two pools")
+        v.canvas("back", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..13u64 {
+                let i = i_n.to_f32()
+                let x = w * (i / 12.0)
+                reduikit.fx.disc(mut c, x, h * (-0.14 + 0.03 * reduikit.fx.sin(t * 1.1 + i * 1.1)), h * 0.24, p.accent)
+                reduikit.fx.disc(mut c, x, h * (1.14 + 0.03 * reduikit.fx.sin(t * 0.9 + i * 1.6)), h * 0.24, p.accent)
+            }
+            for i_n in 0..n.to_u64() {
+                let i = i_n.to_f32()
+                let (x, y, r) = meta_balls_ball(i, n, t, w, h)
+                reduikit.fx.disc(mut c, x, y, r, p.accent)
+                let far = h * (0.16 + 0.26 * sticky)
+                meta_balls_string(mut c, x, y, r, x, h * 0.02, r * 1.25, far, p.accent)
+                meta_balls_string(mut c, x, y, r, x, h * 0.98, r * 1.25, far, p.accent)
+                if i + 1.0 < n {
+                    let (x2, y2, r2) = meta_balls_ball(i + 1.0, n, t, w, h)
+                    meta_balls_string(mut c, x, y, r, x2, y2, r2, (r + r2) * (1.1 + 0.9 * sticky), p.accent)
+                }
+            }
+        })
+        v.canvas("middle", ui.Size { w, h }, |mut c, _| {
+            for i_n in 0..n.to_u64() {
+                let i = i_n.to_f32()
+                let (x, y, r) = meta_balls_ball(i, n, t, w, h)
+                reduikit.fx.arc(mut c, x, y, r * 0.66, 3.5, 4.6, r * 0.17, reduikit.fx.fade(p.on_accent, 0.9))
+                reduikit.fx.disc(mut c, x + r * 0.34, y + r * 0.36, r * 0.13, reduikit.fx.blend(p.accent, reduikit.fx.deep(p), 0.35))
+            }
+            for i_n in 0..9u64 {
+                let i = i_n.to_f32()
+                let u = reduikit.fx.fract(t * 0.07 * (0.6 + reduikit.art.seed(i)) + reduikit.art.seed(i * 3.0))
+                reduikit.fx.disc(mut c, w * reduikit.art.seed(i * 5.0 + 1.0), h * (0.85 - 0.7 * u), h * (0.008 + 0.012 * reduikit.art.seed(i * 2.0)), reduikit.fx.fade(p.on_accent, 0.85 * reduikit.fx.smooth(u * 6.0) * reduikit.fx.smooth((1.0 - u) * 6.0)))
+            }
+        })
+    }
+}

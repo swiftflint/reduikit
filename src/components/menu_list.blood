@@ -1,0 +1,26 @@
+/// Dropdown or context menu rows with optional shortcuts.
+namespace reduikit.components
+
+pub fn menu_list<Msg>(mut v: ui.View<Msg>, key: str, items: [str], shortcuts: [str], danger_from: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.raised), border: .Some(p.border), border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(16.0)), pad: ui.Insets.all(6.0)
+        shadow_blur: 24.0, shadow_dy: 10.0, shadow_alpha: 0.4
+    })
+    let keys_sid = v.style(reduikit.ink(12.0, ui.FACE_MEDIUM, p.faint))
+    v.col(key, ui.Box { w: .Fixed { pt: 232.0 }, h: .Hug, gap: 2.0, style: shell_sid }) { mut v =>
+        for i in 0..items.len() {
+            let tint = if i >= danger_from { p.danger } else { p.text }
+            let row_sid = v.style(ui.Style {
+                bg: .Some(ui.Color.clear()), hover_bg: .Some(tint.with_alpha(0.12)), pressed_bg: .Some(tint.with_alpha(0.2))
+                radii: .Some(reduikit.drop(10.0)), pad: ui.Insets.xy(11.0, 0.0)
+            })
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, style: row_sid }) { mut v =>
+                v.on_click(pick(i))
+                v.text("label", items[i], v.style(reduikit.ink(13.5, ui.FACE_MEDIUM, tint)))
+                v.spacer("gap", .Fill, .Fill)
+                if i < shortcuts.len() && shortcuts[i] != "" { v.text("keys", shortcuts[i], keys_sid) }
+            }
+        }
+    }
+}

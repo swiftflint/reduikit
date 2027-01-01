@@ -1,0 +1,51 @@
+/// A halftone pond: dots in four sizes and colours show rings spreading from a moving point.
+/// `tick` is a frame counter. At most 256 dots are drawn, 32 to a side.
+namespace reduikit.components
+
+priv const DITHER_MAX_CELLS: u64 = 256u64
+
+// Ordered 2x2 threshold, which breaks the steps between sizes into a pattern.
+priv fn dither_step(x: u64, y: u64) -> f32 {
+    match (y % 2u64) * 2u64 + x % 2u64 {
+        0u64 => 0.125
+        1u64 => 0.625
+        2u64 => 0.875
+        _ => 0.375
+    }
+}
+
+pub fn dither_grid<Msg>(mut v: ui.View<Msg>, key: str, cols: u64, rows: u64, tick: u64, p: reduikit.Palette) {
+    let c = std.num.clamp(cols, 1u64, 32u64)
+    let r = std.num.clamp(std.num.min(rows, DITHER_MAX_CELLS / c), 1u64, 32u64)
+    let t = (tick % 6283u64).to_f32() * 0.1
+    let avail: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 64.0, 120.0, 420.0) } else { 420.0 }
+    let cell = std.num.clamp<f32>(avail / c.to_f32(), 4.0, 24.0)
+    let w = cell * c.to_f32()
+    let h = cell * r.to_f32()
+    let pond_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(16.0)
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Hug, style: pond_sid }) { mut v =>
+        v.canvas("dots", ui.Size { w, h }, |mut g, _| {
+            let px = c.to_f32() * (0.5 + 0.28 * reduikit.fx.cos(t * 0.31))
+            let py = r.to_f32() * (0.5 + 0.24 * reduikit.fx.sin(t * 0.43))
+            for y in 0..r {
+                for x in 0..c {
+                    let dx = x.to_f32() + 0.5 - px
+                    let dy = y.to_f32() + 0.5 - py
+                    let d = reduikit.fx.sqrt(dx * dx + dy * dy)
+                    let wave = 1.12 * (0.5 + 0.5 * reduikit.fx.cos(d * 0.95 - t * 1.6)) / (1.0 + d * 0.03)
+                    let level = reduikit.fx.floor(wave * 3.0 + dither_step(x, y))
+                    let ink = if level >= 3.0 { p.accent } else if level >= 2.0 { p.spark } else if level >= 1.0 { p.cool } else { p.selected }
+                    let size = 0.16 + reduikit.fx.least(level, 3.0) * 0.1
+                    reduikit.fx.disc(mut g, (x.to_f32() + 0.5) * cell, (y.to_f32() + 0.5) * cell, cell * size, ink)
+                }
+            }
+        })
+        v.decorative()
+    }
+}

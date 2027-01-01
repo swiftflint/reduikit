@@ -1,0 +1,23 @@
+/// Three sine signals layered into one moving band.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn live_signal<Msg>(mut v: ui.View<Msg>, key: str, at: f32, width: f32, height: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(width, 360.0, 40.0, 2400.0)
+    let h = reduikit.fx.extent(height, 150.0, 24.0, 1600.0)
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let y0 = h * 0.5
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            for j in 0..60u64 {
+                let g = j.to_f32()
+                let x = g / 60.0
+                let z = (g + 1.0) / 60.0
+                let e = reduikit.fx.sin(x * 3.1415927)
+                let q = reduikit.fx.sin(z * 3.1415927)
+                reduikit.fx.line(mut c, x * w, y0 + reduikit.fx.sin(x * (7.0 + f * 2.5) + t * (2.2 - f * 0.6) + f) * e * h * (0.38 - f * 0.08), z * w, y0 + reduikit.fx.sin(z * (7.0 + f * 2.5) + t * (2.2 - f * 0.6) + f) * q * h * (0.38 - f * 0.08), 4.0 - f, reduikit.fx.tint(i == 0u64, p.accent, reduikit.fx.tint(i == 1u64, p.spark, p.cool)))
+            }
+        }
+    })
+}

@@ -1,0 +1,59 @@
+/// A tilted pinwheel of round stars turning on a red sky, with one blue planet.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+// Repeatable scatter in 0..1 for any seed.
+priv fn galaxy_rnd(x: f32) -> f32 { reduikit.fx.fract(reduikit.fx.sin(x * 12.9898 + 4.1) * 437.585) }
+
+pub fn galaxy<Msg>(mut v: ui.View<Msg>, key: str, density: f32, warp: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let a = reduikit.unit(density)
+    let b = reduikit.unit(warp)
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(p.accent)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            let x0 = w * 0.6
+            let y0 = h * 0.52
+            let squash = 0.42 + 0.22 * reduikit.fx.sat(my / h)
+            let push = b * 0.5 + 0.9 * reduikit.fx.sat(1.0 - hit / 1.1)
+            let count = 34.0 + a * 74.0
+            reduikit.fx.disc(mut c, w * 0.14, h * 0.3, 34.0, p.cool)
+            reduikit.fx.disc(mut c, w * 0.14 + 11.0, h * 0.3 - 9.0, 9.0, reduikit.fx.blend(p.cool, p.on_accent, 0.45))
+            for j in 0..2u64 {
+                if j == 1u64 {
+                    reduikit.fx.disc(mut c, x0, y0, 31.0, p.spark)
+                    reduikit.fx.disc(mut c, x0 - 8.0, y0 - 9.0, 10.0, reduikit.fx.blend(p.spark, p.on_accent, 0.6))
+                }
+                for i in 0..108u64 {
+                    let f = i.to_f32()
+                    let k = reduikit.fx.sqrt((f + 3.0) / count)
+                    let r = k * 215.0
+                    let a1 = reduikit.fx.pick(i % 3u64 == 0u64, 0.0, reduikit.fx.pick(i % 3u64 == 1u64, 2.0943951, 4.1887902)) + k * 4.2 + reduikit.fx.sin(f * 2.4) * 0.13 / (k + 0.3) - t * 0.42
+                    let a2 = a1 - push * 0.34 * k
+                    let z = reduikit.fx.sin(a1)
+                    if f < count && r > 42.0 && (z > 0.0) == (j == 1u64) {
+                        let px = reduikit.fx.cos(a1) * r
+                        let py = z * r * squash
+                        let qx = reduikit.fx.cos(a2) * r
+                        let qy = reduikit.fx.sin(a2) * r * squash
+                        let s = (3.0 + 2.5 * k + 3.0 * galaxy_rnd(f * 9.1)) * (0.8 + 0.35 * z)
+                        let ink = reduikit.fx.tint(i % 7u64 == 0u64, p.cool, reduikit.fx.tint(i % 3u64 == 0u64, p.spark, p.on_accent))
+                        reduikit.fx.line(mut c, x0 + px * 0.94 + py * 0.34, y0 + py * 0.94 - px * 0.34, x0 + qx * 0.94 + qy * 0.34, y0 + qy * 0.94 - qx * 0.34, s * 0.9, reduikit.fx.fade(ink, 0.55))
+                        reduikit.fx.disc(mut c, x0 + px * 0.94 + py * 0.34, y0 + py * 0.94 - px * 0.34, s, ink)
+                    }
+                }
+            }
+        })
+        v.decorative()
+    }
+}

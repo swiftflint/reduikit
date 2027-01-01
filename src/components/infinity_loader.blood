@@ -1,0 +1,26 @@
+/// A glowing trail runs round a figure of eight.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn infinity_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..60u64 {
+            let f = i.to_f32()
+            let a = f * reduikit.fx.TAU / 60.0
+            let b = (f + 1.0) * reduikit.fx.TAU / 60.0
+            reduikit.fx.line(mut c, x0 + reduikit.fx.sin(a) * w * 0.4, y0 + reduikit.fx.sin(a * 2.0) * h * 0.18, x0 + reduikit.fx.sin(b) * w * 0.4, y0 + reduikit.fx.sin(b * 2.0) * h * 0.18, w * 0.05, p.selected)
+        }
+        for i in 0..26u64 {
+            let f = i.to_f32()
+            let a = t * 2.4 - f * 0.055
+            let b = a - 0.06
+            reduikit.fx.line(mut c, x0 + reduikit.fx.sin(a) * w * 0.4, y0 + reduikit.fx.sin(a * 2.0) * h * 0.18, x0 + reduikit.fx.sin(b) * w * 0.4, y0 + reduikit.fx.sin(b * 2.0) * h * 0.18, w * 0.05, reduikit.fx.fade(p.accent, 1.0 - f / 26.0))
+        }
+        reduikit.fx.disc(mut c, x0 + reduikit.fx.sin(t * 2.4) * w * 0.4, y0 + reduikit.fx.sin(t * 4.8) * h * 0.18, w * 0.04, p.spark)
+    })
+}

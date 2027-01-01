@@ -1,0 +1,23 @@
+/// Five columns of beads. Each column lights from the bottom and carries one bright bead on top.
+namespace reduikit.components
+
+pub fn equaliser<Msg>(mut v: ui.View<Msg>, key: str, levels: [f32; 5], p: reduikit.Palette) {
+    let lit_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(3.0)), animate: true })
+    let top_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(reduikit.drop(3.0)), animate: true })
+    let off_sid = v.style(ui.Style { bg: .Some(p.selected), radii: .Some(reduikit.drop(3.0)), animate: true })
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 3.0 }) { mut v =>
+        v.decorative()
+        for i in 0..5u64 {
+            let level = reduikit.unit(levels[i])
+            let lit = (level * 5.0 + 0.5).to_u64()
+            v.col("bar${i}", ui.Box { w: .Fixed { pt: 9.0 }, h: .Hug, gap: 2.0 }) { mut v =>
+                v.decorative()
+                for r in 0..5u64 {
+                    let at = 5u64 - r
+                    let sid = if at > lit { off_sid } else if at == lit { top_sid } else { lit_sid }
+                    v.rect("bead${r}", ui.Box { w: .Fixed { pt: 9.0 }, h: .Fixed { pt: 6.0 }, style: sid })
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,71 @@
+/// A board of large choices. A solid plate with a bright corner slides to the one in use.
+namespace reduikit.components
+
+pub fn highlight_grid<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: reduikit.Palette, pick: |u64| -> Msg) {
+    if labels.len() == 0u64 { return }
+    let count = labels.len()
+    let cols = if count <= 4u64 { std.num.min(count, 2u64) } else { 3u64 }
+    let rows = (count + cols - 1u64) / cols
+    let sel = std.num.min(active, count - 1u64)
+    let pad: f32 = 7.0
+    let gap: f32 = 5.0
+    let gaps = (cols - 1u64).to_f32() * gap + 2.0 * pad
+    let cell_w: f32 = if v.width() > 32.0 {
+        std.num.clamp<f32>((v.width() - 32.0 - gaps) / cols.to_f32(), 24.0, 148.0)
+    } else { 148.0 }
+    let cell_h: f32 = 72.0
+    let total_w = cols.to_f32() * cell_w + gaps
+    let total_h = rows.to_f32() * cell_h + (rows - 1u64).to_f32() * gap + 2.0 * pad
+    let board_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_PANEL))
+        pad: ui.Insets.all(pad)
+    })
+    let plate_sid = v.style(ui.Style { bg: .Some(p.accent), radii: .Some(reduikit.drop(reduikit.R_CARD)), animate: true })
+    let corner_sid = v.style(ui.Style { bg: .Some(p.spark), radii: .Some(ui.CornerRadii.new(0.0, reduikit.R_CARD, 0.0, 26.0)), animate: true })
+    v.stack(key, ui.Box { w: .Fixed { pt: total_w }, h: .Fixed { pt: total_h }, style: board_sid }) { mut v =>
+        v.col("plate_rail", ui.Box.fill()) { mut v =>
+            v.decorative()
+            v.spacer("top", .Fill, .Fixed { pt: (sel / cols).to_f32() * (cell_h + gap) })
+            v.spring_size()
+            v.row("plate_row", ui.Box { w: .Fill, h: .Fixed { pt: cell_h } }) { mut v =>
+                v.decorative()
+                v.spacer("left", .Fixed { pt: (sel % cols).to_f32() * (cell_w + gap) }, .Fill)
+                v.spring_size()
+                v.stack("plate", ui.Box { w: .Fixed { pt: cell_w }, h: .Fixed { pt: cell_h } }) { mut v =>
+                    v.decorative()
+                    v.rect("fill", ui.Box { style: plate_sid, w: .Fill, h: .Fill })
+                    v.row("corner_row", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 } }) { mut v =>
+                        v.spacer("air", .Fill, .Fill)
+                        v.rect("corner", ui.Box { style: corner_sid, w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 } })
+                    }
+                }
+            }
+        }
+        v.col("cells", ui.Box { w: .Fill, h: .Fill, gap: gap }) { mut v =>
+            for r in 0..rows {
+                v.row("r${r}", ui.Box { w: .Fill, h: .Fixed { pt: cell_h }, gap: gap }) { mut v =>
+                    for c in 0..cols {
+                        let i = r * cols + c
+                        if i < count {
+                            let on = i == sel
+                            let cell_sid = v.style(ui.Style {
+                                font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, .Center)
+                                pad: ui.Insets.xy(0.0, reduikit.mid(cell_h, 15.0))
+                                focus_for: v.scope_id().child("cell${i}")
+                                radii: .Some(reduikit.drop(reduikit.R_CARD))
+                                bg: .Some(ui.Color.clear())
+                                hover_bg: .Some(if on { ui.Color.clear() } else { p.text.with_alpha(0.08) })
+                                color: .Some(if on { p.on_accent } else { p.text })
+                            })
+                            v.button_box("cell${i}", labels[i], .Fixed { pt: cell_w }, .Fill, cell_sid, pick(i))
+                            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

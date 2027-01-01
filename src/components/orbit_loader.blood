@@ -1,0 +1,25 @@
+/// Three drops chase each other around tilted orbits.
+/// `t` is the time in seconds; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn orbit_loader<Msg>(mut v: ui.View<Msg>, key: str, at: f32, size: f32, p: reduikit.Palette) {
+    let t = reduikit.fx.clock(at)
+    let w = reduikit.fx.extent(size, 180.0, 24.0, 800.0)
+    let h = w
+    v.canvas(key, ui.Size { w, h }, |mut c, _| {
+        let x0 = w * 0.5
+        let y0 = h * 0.5
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            let b = f * reduikit.fx.TAU / 3.0 + 0.5
+            for j in 0..18u64 {
+                let g = j.to_f32()
+                let a = t * (2.6 + f * 0.3) - g * 0.09 + f * 2.0
+                let ex = reduikit.fx.cos(a) * w * 0.38
+                let ey = reduikit.fx.sin(a) * w * 0.14
+                reduikit.fx.disc(mut c, x0 + ex * reduikit.fx.cos(b) - ey * reduikit.fx.sin(b), y0 + ex * reduikit.fx.sin(b) + ey * reduikit.fx.cos(b), w * 0.042 * (1.0 - g / 20.0), reduikit.fx.fade(reduikit.fx.tint(i == 1u64, p.spark, p.accent), 1.0 - g / 18.0))
+            }
+        }
+        reduikit.fx.disc(mut c, x0, y0, w * (0.05 + 0.012 * reduikit.fx.sin(t * 4.0)), p.text)
+    })
+}

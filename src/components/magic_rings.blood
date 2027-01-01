@@ -1,0 +1,60 @@
+/// A chain of solid rings bobbing in step, linked through each other.
+/// `tick` is a frame count at 60 per second; pass a growing value to animate it.
+namespace reduikit.components
+
+pub fn magic_rings<Msg>(mut v: ui.View<Msg>, key: str, rings: u64, pulse: f32, tick: u64, p: reduikit.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() / 60.0
+    let n = std.num.clamp(rings, 2u64, 8u64)
+    let nf = n.to_f32()
+    let b = reduikit.unit(pulse)
+    let mx = w * (0.5 + 0.28 * reduikit.fx.sin(t * 0.6))
+    let my = h * (0.46 + 0.2 * reduikit.fx.cos(t * 0.8))
+    let hit = reduikit.fx.fract(t / 5.0) * 5.0
+    let frame = v.style(ui.Style {
+        bg: .Some(p.spark)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(reduikit.R_CARD))
+        clip_children: true
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame }) { mut v =>
+        v.canvas("art", ui.Size { w, h }, |mut c, _| {
+            let r = reduikit.fx.most(26.0, reduikit.fx.least(62.0, 300.0 / (nf + 1.4)))
+            let span = reduikit.fx.least(r * 1.34, (w - r * 2.0 - 20.0) / reduikit.fx.most(nf - 1.0, 1.0))
+            let hop = reduikit.fx.smooth(1.0 - hit / 1.4)
+            for j in 0..2u64 {
+                for i in 0..n {
+                    let f = i.to_f32()
+                    let x = w * 0.5 + (f - (nf - 1.0) * 0.5) * span
+                    let y = h * 0.5 + (6.0 + 20.0 * b) * reduikit.fx.sin(t * 1.5 - f * 0.9) - hop * 34.0 * reduikit.fx.mag(reduikit.fx.sin(hit * 5.0 - f * 0.6)) + reduikit.fx.smooth(1.0 - reduikit.fx.mag(x - mx) / 80.0) * (my - h * 0.5) * 0.3
+                    let xn = x + span
+                    let yn = h * 0.5 + (6.0 + 20.0 * b) * reduikit.fx.sin(t * 1.5 - f * 0.9 - 0.9) - hop * 34.0 * reduikit.fx.mag(reduikit.fx.sin(hit * 5.0 - f * 0.6 - 0.6)) + reduikit.fx.smooth(1.0 - reduikit.fx.mag(xn - mx) / 80.0) * (my - h * 0.5) * 0.3
+                    let ink = reduikit.fx.tint(i % 3u64 == 0u64, p.accent, reduikit.fx.tint(i % 3u64 == 1u64, p.on_accent, p.cool))
+                    let fat = r * 0.24
+                    if j == 0u64 {
+                        reduikit.fx.arc(mut c, x, y, r, 0.0, reduikit.fx.TAU, fat, ink)
+                        reduikit.fx.arc(mut c, x, y, r + fat * 0.16, 3.7, 4.6, fat * 0.22, reduikit.fx.blend(ink, p.on_accent, 0.6))
+                    }
+                    if j == 1u64 && f + 1.5 < nf {
+                        let dx = xn - x
+                        let dy = yn - y
+                        let half = reduikit.fx.least(reduikit.fx.sqrt(dx * dx + dy * dy) / (2.0 * r), 0.98)
+                        let a0 = std.f32.atan2(dy, dx) - std.f32.atan2(reduikit.fx.sqrt(1.0 - half * half), half)
+                        reduikit.fx.arc(mut c, x, y, r, a0 - 0.34, a0 + 0.34, fat, ink)
+                        let sx = x + reduikit.fx.cos(a0) * r
+                        let sy = y + reduikit.fx.sin(a0) * r
+                        let z = 13.0 * reduikit.fx.smooth(reduikit.fx.sin(t * 2.2 - f * 1.3) * 1.6 - 0.5)
+                        if z > 0.5 {
+                            reduikit.fx.line(mut c, sx - z, sy, sx + z, sy, z * 0.24, p.on_accent)
+                            reduikit.fx.line(mut c, sx, sy - z, sx, sy + z, z * 0.24, p.on_accent)
+                            reduikit.fx.disc(mut c, sx, sy, z * 0.34, p.on_accent)
+                        }
+                    }
+                }
+            }
+        })
+        v.decorative()
+    }
+}

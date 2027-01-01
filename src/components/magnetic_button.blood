@@ -1,0 +1,42 @@
+/// A label plate and a loose drop that snap together when the pointer comes near.
+namespace reduikit.components
+
+pub fn magnetic_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, hovered: bool, p: reduikit.Palette, move msg: Msg) {
+    let gap: f32 = if hovered { 0.0 } else { 9.0 }
+    let bead: f32 = if hovered { 46.0 } else { 32.0 }
+    let plate_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radii: .Some(reduikit.drop(15.0))
+        pad: ui.Insets.xy(22.0, 0.0)
+        animate: true
+    })
+    let bead_sid = v.style(ui.Style {
+        bg: .Some(if hovered { p.accent } else { p.spark })
+        radii: .Some(reduikit.drop(bead * 0.5))
+        animate: true
+    })
+    let core_sid = v.style(ui.Style {
+        bg: .Some(if hovered { p.spark } else { p.accent })
+        radii: .Some(reduikit.drop(7.0))
+        animate: true
+    })
+    let shell_sid = v.style(ui.Style {
+        pressed_opacity: .Some(0.86)
+        radii: .Some(reduikit.drop(15.0))
+        focus_for: v.scope_id().child(key)
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, align: .Center, style: shell_sid }) { mut v =>
+        v.on_click(move msg)
+        v.describe(0u8, label)
+        v.row("plate", ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, align: .Center, style: plate_sid }) { mut v =>
+            v.text("label", label, v.style(reduikit.ink(15.0, ui.FACE_SEMIBOLD, p.on_accent)))
+        }
+        v.spacer("gap", .Fixed { pt: gap }, .Fill)
+        v.spring_size()
+        v.row("bead", ui.Box { w: .Fixed { pt: bead }, h: .Fixed { pt: bead }, align: .Center, justify: .Center, style: bead_sid }) { mut v =>
+            v.decorative()
+            v.rect("core", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }, style: core_sid })
+        }
+        v.spring_size()
+    }
+}

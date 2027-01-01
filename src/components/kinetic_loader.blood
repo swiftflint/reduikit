@@ -1,0 +1,29 @@
+/// Three drops hopping in turn: one in the air, one landing, one at rest.
+namespace reduikit.components
+
+pub fn kinetic_loader<Msg>(
+    mut v: ui.View<Msg>, key: str, label: str, tick: u64, p: reduikit.Palette
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 16.0, align: .Center }) { mut v =>
+        v.row("drops", ui.Box { w: .Hug, h: .Fixed { pt: 44.0 }, gap: 5.0 }) { mut v =>
+            v.decorative()
+            for i in 0..3u64 {
+                let step = (tick % 3u64 + 3u64 - i) % 3u64
+                let lift: f32 = if step == 0u64 { 26.0 } else if step == 1u64 { 8.0 } else { 0.0 }
+                // A landing drop spreads; a flying one stretches.
+                let (dw, dh): (f32, f32) = if step == 0u64 { (16.0, 18.0) } else if step == 1u64 { (17.0, 16.0) } else { (20.0, 13.0) }
+                let ink = if i == 0u64 { p.accent } else if i == 1u64 { p.spark } else { p.cool }
+                let drop_sid = v.style(ui.Style { bg: .Some(ink), radii: .Some(reduikit.drop(8.0)), animate: true })
+                v.col("lane${i}", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fill, align: .Center }) { mut v =>
+                    v.decorative()
+                    v.spacer("sky", .Fixed { pt: 1.0 }, .Fill)
+                    v.rect("drop", ui.Box { w: .Fixed { pt: dw }, h: .Fixed { pt: dh }, style: drop_sid })
+                    v.spring_size()
+                    v.spacer("lift", .Fixed { pt: 1.0 }, .Fixed { pt: lift })
+                    v.spring_size()
+                }
+            }
+        }
+        if label != "" { v.text("label", label, v.style(reduikit.ink(16.0, ui.FACE_SEMIBOLD, p.text))) }
+    }
+}

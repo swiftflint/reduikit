@@ -1,0 +1,165 @@
+/// A full keyboard with tall sculpted keys in a coloured case and a strip that names the key going down.
+/// Themes recolour the case: Classic is marigold, Crimson red, Dolch sky blue and Scarlet red keys in a dark case.
+namespace reduikit.components
+
+pub enum KeyboardTheme {
+    Classic,
+    Crimson,
+    Dolch,
+    Scarlet,
+}
+
+priv struct KeyInk { bg: ui.Color, fg: ui.Color, side: ui.Color }
+
+priv fn key_ink(bg: ui.Color, fg: ui.Color, p: reduikit.Palette) -> KeyInk {
+    KeyInk { bg, fg, side: ui.Color.mix_srgb(bg, ui.Color.from_rgb(0x1a0004u32, 1.0), if reduikit.fx.deep(p).r == p.bg.r { 0.55 } else { 0.3 }) }
+}
+
+// Case, then action keys, modifier keys and letter keys.
+priv fn kb_colors(theme: KeyboardTheme, p: reduikit.Palette) -> (ui.Color, KeyInk, KeyInk, KeyInk) {
+    let dark = reduikit.fx.deep(p)
+    let wine = reduikit.fx.blend(p.accent, dark, 0.45)
+    let letters = key_ink(p.surface, p.text, p)
+    let mods = key_ink(p.selected, p.text, p)
+    let action = key_ink(p.accent, p.on_accent, p)
+    match theme {
+        .Classic => (p.spark, action, mods, letters)
+        .Crimson => (p.accent, key_ink(wine, p.on_accent, p), mods, letters)
+        .Dolch => (p.cool, action, mods, letters)
+        .Scarlet => (dark, letters, key_ink(wine, p.on_accent, p), action)
+    }
+}
+
+priv fn kb_scale(vw: f32) -> f32 {
+    if vw <= 0.0 { return 1.0 }
+    // Widest row: 704pt of keys plus 15 gaps, inside 30pt of case and a 16pt gutter.
+    let s = (vw - 32.0 - 30.0 - 30.0) / 704.0
+    if s >= 0.7 { return std.num.min<f32>(1.0, s) }
+    // Narrow screens use a 16pt case and 1pt gaps.
+    std.num.clamp<f32>((vw - 32.0 - 16.0 - 15.0) / 704.0, 0.3, 0.7)
+}
+
+priv fn keycap<Msg>(mut v: ui.View<Msg>, key: str, label: str, w: f32, ink: KeyInk, down: bool, move msg: Msg) {
+    let s = kb_scale(v.width())
+    let narrow = s < 0.7
+    let h = std.num.max<f32>(32.0, 50.0 * s)
+    let lip: f32 = if narrow { 4.0 } else { 7.0 }
+    let sunk: f32 = if down { lip - 1.0 } else { 0.0 }
+    let side: f32 = if narrow { 0.5 } else { 2.0 }
+    let shown = if narrow && label == "caps lock" { "caps" } else if narrow && label == "option" { "opt" } else { label }
+    let round: f32 = if narrow { 3.0 } else { 10.0 }
+    // The side of the key shows below its face and closes up as it goes down.
+    let side_sid = v.style(ui.Style {
+        bg: .Some(ink.side)
+        radii: .Some(reduikit.drop(round))
+        pad: ui.Insets { top: 0.0, right: side, bottom: lip - sunk, left: side }
+        animate: true
+    })
+    let face_sid = v.style(ui.Style { bg: .Some(ink.bg), radii: .Some(reduikit.drop(round)) })
+    let name_sid = v.style(ui.Style {
+        font: ui.Font.aligned(if narrow { std.num.clamp<f32>(18.0 * s, 5.5, 10.0) } else { 13.0 }, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(ink.fg)
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: w * s }, h: .Fixed { pt: h }, pad: ui.Insets { top: sunk, right: 0.0, bottom: 0.0, left: 0.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.col("side", ui.Box { w: .Fill, h: .Fill, style: side_sid }) { mut v =>
+            v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: face_sid }) { mut v =>
+                v.text("lbl", shown, name_sid)
+            }
+        }
+    }
+}
+
+pub fn mechanical_keyboard<Msg>(
+    mut v: ui.View<Msg>, key: str, active_code: str, theme: KeyboardTheme,
+    p: reduikit.Palette, on_key: |str| -> Msg
+) {
+    let (case_bg, action, mods, letters) = kb_colors(theme, p)
+    let narrow = kb_scale(v.width()) < 0.7
+    let key_gap: f32 = if narrow { 1.0 } else { 2.0 }
+    let case_sid = v.style(ui.Style {
+        bg: .Some(case_bg)
+        border: .Some(p.border)
+        border_w: reduikit.edge(p)
+        radii: .Some(reduikit.drop(if narrow { 14.0 } else { 28.0 }))
+        pad: ui.Insets.all(if narrow { 6.0 } else { 14.0 })
+    })
+    let strip_sid = v.style(ui.Style { bg: .Some(p.surface), radii: .Some(reduikit.drop(if narrow { 8.0 } else { 14.0 })), pad: ui.Insets.xy(14.0, 0.0) })
+
+    let r0: [str; 16] = ["esc","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","scr","del","lit"]
+    let r1: [str; 14] = ["`","1","2","3","4","5","6","7","8","9","0","-","=","pgup"]
+    let r2: [str; 12] = ["Q","W","E","R","T","Y","U","I","O","P","[","]"]
+    let r3: [str; 11] = ["A","S","D","F","G","H","J","K","L",";","'"]
+    let r4: [str; 10] = ["Z","X","C","V","B","N","M",",",".","/"]
+
+    v.col(key, ui.Box { w: .Hug, h: .Hug, style: case_sid }) { mut v =>
+        v.row("strip", ui.Box { w: .Fill, h: .Fixed { pt: if narrow { 30.0 } else { 46.0 } }, gap: 10.0, align: .Center, style: strip_sid }) { mut v =>
+            v.rect("light", ui.Box {
+                w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }
+                style: v.style(ui.Style { bg: .Some(if active_code == "" { p.selected } else { p.accent }), radii: .Some(ui.CornerRadii.new(7.0, 1.0, 7.0, 7.0)), animate: true })
+            })
+            v.decorative()
+            v.text("pressed", if active_code == "" { "Press a key" } else if active_code == " " { "Space" } else { active_code }, v.style(reduikit.ink(if narrow { 14.0 } else { 20.0 }, ui.FACE_BOLD, p.text)))
+        }
+        v.spacer("strip_gap", .Fill, .Fixed { pt: if narrow { 5.0 } else { 10.0 } })
+        v.col("plate", ui.Box { w: .Hug, h: .Hug, gap: if narrow { 2.0 } else { 4.0 } }) { mut v =>
+            v.row("row0", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                for i in 0..r0.len() {
+                    let lbl = r0[i]
+                    let is_esc = i == 0u64
+                    let is_dark = (i >= 5u64 && i <= 9u64) || i >= 13u64
+                    let cap = if is_esc { action } else if is_dark { mods } else { letters }
+                    keycap(mut v, "k0_${i}", lbl, 44.0, cap, active_code == lbl, on_key(lbl))
+                }
+            }
+            v.row("row1", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                for i in 0..13u64 {
+                    let lbl = r1[i]
+                    keycap(mut v, "k1_${i}", lbl, 44.0, letters, active_code == lbl, on_key(lbl))
+                }
+                keycap(mut v, "bksp", "←", 88.0, mods, active_code == "Backspace", on_key("Backspace"))
+                keycap(mut v, "pgup", "pgup", 44.0, mods, active_code == "PageUp", on_key("PageUp"))
+            }
+            v.row("row2", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                keycap(mut v, "tab", "tab", 66.0, mods, active_code == "Tab", on_key("Tab"))
+                for i in 0..r2.len() {
+                    let lbl = r2[i]
+                    keycap(mut v, "k2_${i}", lbl, 44.0, letters, active_code == lbl, on_key(lbl))
+                }
+                keycap(mut v, "bslash", "\\", 66.0, mods, active_code == "\\", on_key("\\"))
+                keycap(mut v, "pgdn", "pgdn", 44.0, mods, active_code == "PageDown", on_key("PageDown"))
+            }
+            v.row("row3", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                keycap(mut v, "caps", "caps lock", 88.0, mods, active_code == "CapsLock", on_key("CapsLock"))
+                for i in 0..r3.len() {
+                    let lbl = r3[i]
+                    keycap(mut v, "k3_${i}", lbl, 44.0, letters, active_code == lbl, on_key(lbl))
+                }
+                keycap(mut v, "enter", "return", 88.0, action, active_code == "Enter", on_key("Enter"))
+                keycap(mut v, "home", "home", 44.0, mods, active_code == "Home", on_key("Home"))
+            }
+            v.row("row4", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                keycap(mut v, "lshift", "shift", 108.0, mods, active_code == "ShiftLeft", on_key("ShiftLeft"))
+                for i in 0..r4.len() {
+                    let lbl = r4[i]
+                    keycap(mut v, "k4_${i}", lbl, 44.0, letters, active_code == lbl, on_key(lbl))
+                }
+                keycap(mut v, "rshift", "shift", 68.0, mods, active_code == "ShiftRight", on_key("ShiftRight"))
+                keycap(mut v, "up", "↑", 44.0, action, active_code == "ArrowUp", on_key("ArrowUp"))
+                keycap(mut v, "end", "end", 44.0, mods, active_code == "End", on_key("End"))
+            }
+            v.row("row5", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
+                keycap(mut v, "lctrl", "ctrl", 55.0, mods, active_code == "ControlLeft", on_key("ControlLeft"))
+                keycap(mut v, "lalt", "option", 55.0, mods, active_code == "AltLeft", on_key("AltLeft"))
+                keycap(mut v, "lmeta", "⌘", 55.0, mods, active_code == "MetaLeft", on_key("MetaLeft"))
+                keycap(mut v, "space", " ", 274.0, letters, active_code == "Space", on_key("Space"))
+                keycap(mut v, "rmeta", "⌘", 44.0, mods, active_code == "MetaRight", on_key("MetaRight"))
+                keycap(mut v, "fn", "fn", 44.0, mods, active_code == "Fn", on_key("Fn"))
+                keycap(mut v, "rctrl", "ctrl", 44.0, mods, active_code == "ControlRight", on_key("ControlRight"))
+                keycap(mut v, "left", "←", 44.0, action, active_code == "ArrowLeft", on_key("ArrowLeft"))
+                keycap(mut v, "down", "↓", 44.0, action, active_code == "ArrowDown", on_key("ArrowDown"))
+                keycap(mut v, "right", "→", 44.0, action, active_code == "ArrowRight", on_key("ArrowRight"))
+            }
+        }
+    }
+}
