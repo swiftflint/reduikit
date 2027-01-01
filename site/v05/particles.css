@@ -1,0 +1,28 @@
+/* Red UI Kit: the stage and controls shared by the art, particle and agent previews. */
+.r-demo:has(> .stage-inner.ra) { grid-template-columns: minmax(0, 100%); justify-items: center; }
+.r-demo > .stage-inner.ra { width: 100%; max-width: 760px !important; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0; background: none; border: 0; }
+.r-demo > .stage-inner.ra-small { max-width: 420px !important; }
+.ra-art { position: relative; width: 100%; border-radius: 26px 26px 26px 6px; overflow: hidden; line-height: 0; user-select: none; }
+.ra-art canvas { display: block; width: 100%; height: auto; }
+.ra-art:active { cursor: grabbing; }
+.ra-dock { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; }
+.ra-slide { flex: 1 1 170px; max-width: 260px; display: flex; align-items: center; gap: 12px; color: var(--text); font: 500 14px/1.2 var(--font); }
+.ra-slide input { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ra-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ra button { font: 600 14px/1 var(--font); border: 0; cursor: pointer; }
+.ra-pick button, .ra-hold, .ra-go { min-height: 38px; padding: 0 15px; border-radius: 11px 11px 11px 3px; background: var(--raised); color: var(--text); transition: background .16s, transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.ra-pick button:hover, .ra-hold:hover { background: var(--selected); }
+.ra-pick button[aria-pressed="true"], .ra-go { background: var(--accent); color: var(--on-accent); }
+.ra-pick button:active, .ra-hold:active, .ra-go:active { transform: scale(.95); }
+.ra :focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+.is-light .r-view .ra-pick button:not([aria-pressed="true"]), .is-light .r-view .ra-hold { background: var(--surface); }
+.is-light .r-view .ra-pick button:not([aria-pressed="true"]):hover, .is-light .r-view .ra-hold:hover { background: var(--selected); }
+.ra-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 560px) { .ra-slide { flex-basis: 100%; max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .ra button { transition: none; } }
+.ra-name { position: absolute; left: 24px; top: 20px; font: 700 26px/1 var(--font); color: #2b060d; color: color-mix(in srgb, var(--on-accent) 0%, #2b060d); pointer-events: none; }
+.ra-art[data-s="2"] .ra-name, .ra-art[data-s="4"] .ra-name { color: var(--on-accent); }
+.ra-file { display: inline-flex; align-items: center; position: relative; overflow: hidden; font: 600 14px/1 var(--font); cursor: pointer; }
+.ra-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ra-file:focus-within { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+.ra [hidden] { display: none; }

@@ -1,0 +1,19 @@
+/* Red UI Kit previews, set B. Shared controls live in demos-a.css. */
+.k4-lamp { width: min(380px, 100%); background: var(--k4-card); border-radius: 26px 26px 26px 6px; overflow: hidden; }
+.k4-lamp-foot { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 24px 20px; } .k4-lamp-foot b { font-size: 19px; font-weight: 600; } .k4-lamp-foot strong { font-size: 30px; letter-spacing: -.02em; color: var(--accent-ink); }
+
+.k4-pond { width: min(660px, 100%); box-sizing: border-box; padding: 18px; background: var(--k4-card); border-radius: 26px 26px 26px 6px; cursor: crosshair; touch-action: pan-y; }
+
+.k4-vessel { width: min(700px, 100%); background: var(--accent); border-radius: 26px 26px 26px 6px; overflow: hidden; touch-action: pan-y; }
+.k4-field b { min-width: 2ch; font-size: 18px; color: var(--text); }
+
+.k4-magnet { width: min(380px, 100%); background: var(--k4-card); border-radius: 26px 26px 26px 6px; overflow: hidden; }
+.k4-magnet-copy { padding: 10px 24px 24px; } .k4-magnet-copy h3 { font-size: 27px; } .k4-magnet-copy p { margin: 8px 0 18px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+
+.k4-lap { position: relative; width: min(440px, 100%); background: var(--k4-card); border-radius: 32px 32px 32px 7px; overflow: hidden; }
+.k4-lap > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 44px; } .k4-lap h3 { font-size: clamp(21px, 6vw, 30px); } .k4-lap p { margin: 7px 0 16px; font-size: 15px; color: var(--muted); } .k4-lap p b { color: var(--text); }
+
+.k4-round { position: relative; width: min(340px, 100%); aspect-ratio: 1; }
+.k4-round-hub { position: absolute; left: 50%; top: 50%; width: 27%; height: 27%; translate: -50% -50%; border: 0; border-radius: 50%; background: none; } .k4-round-hub:hover { background: color-mix(in srgb, var(--on-accent) 14%, transparent); }
+.k4-round-item { position: absolute; left: 0; top: 0; width: 76px; height: 76px; padding: 0; border: 0; transform-origin: 0 0; border-radius: 33px 33px 33px 6px; background: var(--k4-card); color: var(--text); font-size: 15px; font-weight: 600; transition: background .2s, color .2s; }
+.k4-round-item:hover { background: var(--selected); } .k4-round-item[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }

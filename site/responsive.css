@@ -1,0 +1,64 @@
+/* Small-screen fixes for component demos. Loaded last so it overrides the demo sheets. */
+
+.toast-demo { min-width: min(300px, 100%); }
+.slide { max-width: 100%; }
+
+@media (max-width: 640px) {
+  .k4-story { grid-template-columns: minmax(0, 1fr); max-width: 380px; }
+  .k4-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k4-foot-brand { grid-column: 1 / -1; grid-row: auto; min-height: 210px; }
+  .k4-trays { grid-template-columns: minmax(0, 320px); justify-content: center; gap: 12px; }
+}
+
+@media (max-width: 560px) {
+  .k4-empty { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px; }
+  .k4 .k4-empty canvas { width: 150px; }
+  .k4-side section { padding: 18px 14px; }
+  .k4-side[data-open=true] nav { width: 168px; }
+  .k4-side-bars { gap: 5px; }
+  .k4-diff { padding: 14px 10px; }
+  .k4-diff li.add { padding-left: 16px; }
+  .k4-diff li.del { padding-right: 16px; }
+  .k4-diff code { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .k4-diff-sum { font-size: 16px; }
+  .k4 .k4-folder-page { left: 10px; padding-left: 9px; }
+  .k4 .k4-folder-page b { font-size: 14px; }
+  .k4-lap > div { padding: 0 28px; }
+  .k4-lap p { margin: 3px 0 9px; font-size: 14px; }
+  .k4-tile { padding: 13px; }
+  .k4-tile b { font-size: 34px; }
+  .k4 .k4-tile canvas { width: 50px; right: 13px; bottom: 50px; }
+  .k4 .k4-tile[data-i="0"] canvas { width: 72px; }
+  .k4-month-days { padding: 10px 8px 14px; }
+  .k4-month-head strong { font-size: 62px; }
+  .k4-tilt-room { padding: 20px 14px; }
+
+  .hrev { grid-template-columns: minmax(0, 1fr); }
+
+  /* The featured page's description and file path don't fit side by side */
+  .feat-docs-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .feat-docs-foot .mono { white-space: normal !important; overflow-wrap: anywhere; }
+
+  .spotnav { flex-wrap: wrap; gap: 8px; padding: 8px; }
+  .spotnav-items { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .spotnav-items button { flex: 1 0 auto; }
+
+  #mdGrid { grid-template-columns: minmax(0, 1fr) !important; }
+  #mdInput { border-right: 0 !important; border-bottom: var(--bw) solid var(--border) !important; }
+}
+
+/* The full header doesn't fit between the mobile breakpoint and 1180px */
+@media (min-width: 941px) and (max-width: 1180px) {
+  .pack-btn .lbl { display: none; }
+}
+
+@media (max-width: 400px) {
+  .stepper { justify-content: center; gap: 14px; }
+  .stepper .conn { display: none; }
+  .sparkle-txt { font-size: 16px; gap: 5px; flex-wrap: wrap; justify-content: center; }
+}
+
+@media (pointer: coarse) {
+  .stage-inner input[type="range"] { min-height: 32px; }
+  .stage-inner #cpQuery { min-height: 32px; }
+}
